@@ -210,18 +210,32 @@
     .return-controls { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; scroll-margin-top: 12px; }
     #return-count { font-weight: 750; }
     #return-status { font-size: .86rem; min-height: 2.9em; }
-    .bookcase.large.returning-books { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding-top: 24px; }
-    .returning-books .cubby { padding-inline: clamp(3px, 1vw, 10px); }
-    .shelf-row-label { font-size: .7rem; color: #ffe8c5; }
-    .returning-books .rail { padding-inline: 1px; gap: 1px; }
-    .returning-books .rail .book { flex: 1 1 0; max-width: 28px; padding-inline: 0; border-left-width: 1px; }
-    .returning-books .book[data-in-place] .book-mark { font-size: .58rem; }
-    .returning-books .book-number { min-width: 0; font-size: .65rem; padding-inline: 1px; }
-    .returning-books .book:not(.departing-book, .book-landed, .found) .book-number { font-size: .6rem; }
-    .returning-books .book.departing-book { outline: 2px solid #ffdb89; z-index: 2; }
-    .bookcase .book.arrival-slot { background: #ddad6230; border: 1px dashed #ffdf90; box-shadow: none; }
-    .bookcase .book.arrival-slot > span { visibility: hidden; }
+    .bookcase.large.returning-books { grid-template-columns: minmax(122px, .78fr) minmax(0, 1.22fr); gap: 8px; align-items: start; }
+    .return-sources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+    .return-sources .rail { padding-inline: 0; gap: 1px; margin-top: 4px; }
+    .return-sources .rail .book { flex: 1 1 0; max-width: 20px; height: 34px; padding: 3px 0; border-left-width: 1px; }
+    .return-sources .book-number { min-width: 0; font-size: .61rem; padding-inline: 1px; }
+    .returning-books .book.departing-book { outline: 1px solid #ffdb89; z-index: 2; }
     .returning-books .book.departing-gap { visibility: hidden; }
+    .shelf-inventory { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; color: #fff5da; font-size: .8rem; margin: 1px 0 7px; }
+    .shelf-inventory strong { font-size: 1rem; }
+    .shelf-inventory .gap-count { color: #ffd986; font-weight: 750; }
+    .bookcase.large .full-shelf .rail { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: clamp(2px, .55vw, 7px); padding: 0 3px; margin: 0 0 3px; border-bottom-width: 3px; box-shadow: 0 1px 0 #352018; }
+    .bookcase.large .full-shelf .book { width: 100%; height: 27px; min-height: 0; padding: 0; border-left-width: 2px; }
+    .full-shelf .book-mark, .full-shelf .book-number { display: none; }
+    .bookcase.large .full-shelf .book[data-in-place] { background: var(--cover); }
+    .bookcase.large .full-shelf .book.found { background: #f5cf75; box-shadow: inset 0 0 0 1px #ffdf91; }
+    .bookcase.large .full-shelf .arrival-slot { display: grid; place-items: center; background: #261b17; border: 1px dashed #ffcc6e; box-shadow: inset 0 2px 4px #140d0b9e; }
+    .full-shelf .arrival-slot > span { display: none; }
+    .full-shelf .arrival-slot::after { content: '空'; color: #ffdf95; font-size: .68rem; font-weight: 800; }
+    .full-shelf.shelf-complete { border-color: #ffd578; box-shadow: inset 0 0 16px #f4c46055, 0 0 13px #ffd5788a; }
+    @media (max-width: 560px) {
+      .bookcase.large.returning-books { grid-template-columns: 1fr; }
+      .return-sources { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .return-sources .rail .book { height: 24px; }
+      .return-sources .cubby h3 { padding-inline: 4px; }
+      .bookcase.large .full-shelf .book { height: 22px; }
+    }
     .book-landed { z-index: 2; }
     .book-landed::after { content: ''; pointer-events: none; position: absolute; inset: -5px; border: 3px solid #ffdda1; border-radius: 50%; animation: landing-ring .48s ease-out both; }
     @media (prefers-reduced-motion: reduce) { .book-landed::after { opacity: .65; } }
@@ -385,9 +399,13 @@
       const ON_LOAN = '貸し出し中';
       const RETURNED = '返きゃく台';
       const HOME_SHELF = 3;
-      const STORY_MISPLACED = [3, 5];
-      const OTHER_MISPLACED = 5;
-      const REPAIR_TOTAL = STORY_MISPLACED.reduce((sum, n) => sum + n, OTHER_MISPLACED);
+      // 3番のたなの位置（1〜100）と、そこから動いてしまった先のたな。
+      const MISPLACED = [
+        [3, 1], [19, 1], [54, 1],
+        [8, 2], [26, 2], [48, 2], [77, 2], [96, 2],
+        [14, 28], [35, 30], [63, 46], [82, 72], [91, 94]
+      ];
+      const REPAIR_TOTAL = MISPLACED.length;
       const COLORS = ['#47776c', '#af684e', '#677d9b', '#a28147', '#766786', '#68845c', '#ae7566', '#477f8c'];
       const SMALL_TITLES = ['雨の日の冒険', '月あかりの地図', '森の郵便屋さん', '雲の上の教室', '海辺のひみつ', '風と旅するノート', '小さな発明家', '虹のむこうの町'];
       const STARTER = `// すべての本を1冊ずつ調べる
@@ -516,7 +534,8 @@ for (const book of books) {
             : `${places[Math.floor(index / 100) % 10]}の${things[Math.floor(index / 10) % 10]} 第${id}巻`;
           const section = total === 8 ? index % 4 : Math.floor(index / 100);
           const home = `${section + 1}番のたな`;
-          const status = total === 8 ? ON_SHELF : index % 19 === 0 ? ON_LOAN : index % 19 === 2 ? RETURNED : ON_SHELF;
+          const status = total === 8 || section + 1 === HOME_SHELF
+            ? ON_SHELF : index % 19 === 0 ? ON_LOAN : index % 19 === 2 ? RETURNED : ON_SHELF;
           const actual = status === ON_SHELF ? home : status;
           return { id, title, status, home, actual };
         });
@@ -529,12 +548,8 @@ for (const book of books) {
           const index = random(0, 7);
           moveToWrongShelf(index, (index % 4 + random(1, 3)) % 4 + 1);
         } else {
-          let index = (HOME_SHELF - 1) * 100;
-          STORY_MISPLACED.forEach((count, n) => {
-            for (let i = 0; i < count; i++) moveToWrongShelf(index++, n + 1);
-          });
-          const otherShelf = random(HOME_SHELF + 1, 100);
-          for (let i = 0; i < OTHER_MISPLACED; i++) moveToWrongShelf(index++, otherShelf);
+          const shelfStart = (HOME_SHELF - 1) * 100;
+          MISPLACED.forEach(([position, wrongShelf]) => moveToWrongShelf(shelfStart + position - 1, wrongShelf));
         }
         return records;
       }
@@ -563,6 +578,7 @@ for (const book of books) {
         returning = null;
         previousReturn?.flights.forEach(flight => flight.cancel());
         $('return-controls').hidden = true;
+        $('skip-magic').hidden = false;
         stopRun();
         stage = nextStage;
         books = stage === 1 ? makeBooks(8) : inspectionBooks;
@@ -674,60 +690,72 @@ for (const book of books) {
         return button;
       }
 
+      function updateShelfInventory(section, filled, total) {
+        const inventory = section.querySelector('.shelf-inventory');
+        const count = document.createElement('strong');
+        count.textContent = `${filled} / ${total}冊`;
+        const gaps = document.createElement('span');
+        gaps.className = 'gap-count';
+        gaps.textContent = filled === total ? 'ぜんぶそろった！' : `空き ${total - filled}か所`;
+        inventory.replaceChildren(count, gaps);
+        section.classList.toggle('shelf-complete', filled === total);
+      }
+
       function renderBooks(movingBooks = []) {
         const fragment = document.createDocumentFragment();
         const groupReturn = movingBooks.length > 0;
-        const numbers = groupReturn
-          ? [...new Set(movingBooks.map(book => parseInt(book.actual)))].sort((a, b) => a - b).concat(HOME_SHELF)
+        const sources = groupReturn
+          ? [...new Set(movingBooks.map(book => parseInt(book.actual)))].sort((a, b) => a - b)
+          : [];
+        const numbers = groupReturn ? sources.concat(HOME_SHELF)
           : inspectionShelf ? [inspectionShelf]
           : stage === 1 ? [1, 2, 3, 4] : [shelf + 1];
         const records = inspectionShelf ? inspectionBooks : books;
         const movingIds = new Set(movingBooks.map(book => book.id));
+        const sourceGrid = document.createElement('div');
+        sourceGrid.className = 'return-sources';
+        if (groupReturn) fragment.append(sourceGrid);
+
         for (const n of numbers) {
           const section = document.createElement('section');
-          section.className = 'cubby';
+          const fullShelf = n === HOME_SHELF && (inspectionShelf === HOME_SHELF || stage === 2);
+          section.className = fullShelf ? 'cubby full-shelf' : 'cubby';
           section.dataset.shelf = n;
           const name = n + '番のたな';
           const heading = document.createElement('h3');
           heading.textContent = name;
           section.append(heading);
-          const destination = groupReturn && n === HOME_SHELF;
-          let residents = records.filter(book => book.actual === name || (destination && movingIds.has(book.id)));
-          if (inspectionShelf && n < HOME_SHELF) residents = residents.slice(-10);
-          if (inspectionShelf === HOME_SHELF) {
-            residents = records.filter(book => book.home === name && (spotted.has(book.id) || book.actual === name)).slice(0, 10);
+
+          let residents;
+          if (fullShelf) {
+            residents = records.filter(book => book.home === name);
+            const inventory = document.createElement('p');
+            inventory.className = 'shelf-inventory';
+            section.append(inventory);
+            updateShelfInventory(section, residents.filter(book => book.actual === name).length, residents.length);
+          } else if (groupReturn) {
+            const parked = records.filter(book => book.actual === name && !movingIds.has(book.id));
+            residents = parked.slice(0, 1).concat(movingBooks.filter(book => book.actual === name), parked.slice(1, 2));
+          } else {
+            residents = records.filter(book => book.actual === name);
+            if (inspectionShelf) residents = residents.slice(-10);
           }
-          if (groupReturn) {
-            const firstMove = residents.findIndex(book => movingIds.has(book.id));
-            const lastMove = residents.findLastIndex(book => movingIds.has(book.id));
-            // 戻す本と、そのとなりにある本が見える段を切り出す。
-            const firstVisible = Math.min(firstMove, Math.max(0, lastMove - 9));
-            const rowCount = Math.ceil((lastMove - firstVisible + 1) / 10);
-            residents = residents.slice(firstVisible, firstVisible + rowCount * 10);
-            const rowLabel = document.createElement('p');
-            rowLabel.className = 'shelf-row-label';
-            rowLabel.textContent = destination ? 'みんなが戻るたな' : '本が今いるたな';
-            section.append(rowLabel);
-          }
+
           const perRow = stage === 1 && !inspectionShelf ? 3 : 10;
           for (let start = 0; start < residents.length; start += perRow) {
             const rail = document.createElement('div');
             rail.className = 'rail';
             for (const book of residents.slice(start, start + perRow)) {
               const spine = makeSpine(book);
-              if (inspectionShelf && spotted.has(book.id)) {
-                if (n === HOME_SHELF) makeShelfGap(spine, book.id);
-                else markDiscovery(spine);
-              }
-              if (movingIds.has(book.id)) {
-                if (destination) makeShelfGap(spine, book.id);
-                else spine.classList.add('departing-book');
-              }
+              if (inspectionShelf === HOME_SHELF) spine.disabled = true;
+              if (fullShelf && book.actual !== name) makeShelfGap(spine, book.id);
+              else if (groupReturn && movingIds.has(book.id)) spine.classList.add('departing-book');
+              else if (inspectionShelf && spotted.has(book.id)) markDiscovery(spine);
               rail.append(spine);
             }
             section.append(rail);
           }
-          fragment.append(section);
+          (groupReturn && !fullShelf ? sourceGrid : fragment).append(section);
         }
         $('books').classList.toggle('returning-books', groupReturn);
         $('books').replaceChildren(fragment);
@@ -786,7 +814,8 @@ for (const book of books) {
           $('program-status').textContent = '';
           $('program-invite').hidden = true;
           $('completion').hidden = false;
-          $('completion-title').focus();
+          $('completion-title').focus({preventScroll: true});
+          $('completion').scrollIntoView({behavior: motion() ? 'smooth' : 'instant', block: 'start'});
         }
         updateControls();
         if (stage === 1) celebrate();
@@ -821,7 +850,10 @@ for (const book of books) {
       }
 
       function inspectNextShelf() {
-        if (!inspectionBooks) inspectionBooks = makeBooks(10000);
+        if (!inspectionBooks) {
+          inspectionBooks = makeBooks(10000);
+          document.querySelectorAll('.confetti').forEach(piece => piece.remove());
+        }
         inspectionShelf++;
         const name = `${inspectionShelf}番のたな`;
         $('title').textContent = '廊下のたなを点けんしよう';
@@ -841,8 +873,8 @@ for (const book of books) {
           : '1番のたなでは3冊。2番のたなには何冊あるかな？';
         $('mission-bridge').hidden = true;
         if (inspectionShelf === HOME_SHELF) {
-          $('mission-note').textContent = '見つけた8冊が入る場所が、空いているよ。';
-          $('feedback').textContent = '1番と2番で見つけた本は、ぜんぶこのたなの本だった！';
+          $('mission-note').textContent = '100冊分の場所があるよ。「空」は本が抜けた場所だよ。';
+          $('feedback').textContent = '1番と2番で見つけた8冊に加えて、まだ5冊がどこかにあるよ！';
           showBridge('3番のたなの本がない！',
             'ブックリン「3番のたなにあるはずの本がなくなってる！ あと1万冊も本があるのに、どうしよう！！」',
             'assets/libel.webp');
@@ -872,7 +904,7 @@ for (const book of books) {
         markDiscovery(button);
         const count = [...spotted].filter(id => inspectionBooks[id - 1].actual === book.actual).length;
         $('feedback').textContent = `${book.actual}で、ちがう番号の本を${count}冊見つけたよ！`;
-        if (count !== STORY_MISPLACED[inspectionShelf - 1]) return;
+        if (count !== MISPLACED.filter(([, shelf]) => shelf === inspectionShelf).length) return;
         if (inspectionShelf === 1) {
           showBridge('1番のたなだけで3冊も！',
             'ブックリン「1冊だけだと思ったのに、3冊もあったね。おとなりの2番のたなも心配になってきたよ」');
@@ -1048,7 +1080,13 @@ for (const book of books) {
         shelf = HOME_SHELF - 1;
         $('return-count').textContent = `戻った本 ${queue.length} / ${queue.length}冊`;
         $('return-status').textContent = `${HOME_SHELF}番のたなに、ぜんぶそろったよ！`;
-        if (!sequence.skip) await new Promise(resolve => setTimeout(resolve, 980));
+        if (!sequence.skip) await new Promise(resolve => setTimeout(resolve, 400));
+        if (returning !== sequence) return;
+
+        $('skip-magic').hidden = true;
+        renderBooks();
+        $('return-controls').scrollIntoView({block: 'start'});
+        await new Promise(resolve => setTimeout(resolve, 2300));
         if (returning !== sequence) return;
         returning = null;
         $('return-controls').hidden = true;
