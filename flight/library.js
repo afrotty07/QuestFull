@@ -400,6 +400,7 @@ export function buildLibrary(scene) {
   }
   // Each small shelf is a physical launch point. All coordinates are in the same room.
   const sourceSlots = new Map();
+  const shelfBooks = new Map();
   const centers = [
     [1, -6.0, 1.03, -0.05],
     [2, 6.0, 1.03, -0.05],
@@ -449,24 +450,30 @@ export function buildLibrary(scene) {
     const count = routes.filter((r) => r[1] === num).length;
     const special = count === 3 ? [2, 6, 9] : count === 2 ? [3, 8] : [5];
     const places = [];
+    const spines = [];
     for (let i = 0; i < 12; i++) {
       const sx = x + (i - 5.5) * 0.242;
       if (special.includes(i)) {
-        places.push(v(sx, base + 0.405, z + 0.075));
+        const origin = v(sx, base + 0.405, z + 0.075);
+        places.push(origin);
+        spines.push({center: origin, height: 0.79, visitor: true});
         continue;
       }
+      const height = 0.62 + noise(i * 13 + num) * 0.43;
+      spines.push({center: v(sx, base + height / 2, z + 0.03), height, visitor: false});
       standing(
         sx,
         base,
         z + 0.03,
         0.19 + noise(i + num) * 0.036,
-        0.62 + noise(i * 13 + num) * 0.43,
+        height,
         0.57,
         colors[(i + num) % 8],
         i,
       );
     }
     sourceSlots.set(num, places);
+    shelfBooks.set(num, spines);
   }
   const missing = new Set(routes.map((r) => r[0]));
   const destination = new Map();
@@ -555,7 +562,7 @@ export function buildLibrary(scene) {
   const moving = routes.map(([place, from], i) => {
     const origin = sourceSlots.get(from).shift(),
       goal = destination.get(place);
-    return { place, from, origin, goal, i, group: new T.Object3D() };
+    return { place, from, origin, goal, i, title: editions[i % editions.length].title, group: new T.Object3D() };
   });
   const cover = coverArt();
   const coverMaterial = new T.MeshBasicMaterial({ map: cover, toneMapped: false });
@@ -646,5 +653,5 @@ export function buildLibrary(scene) {
     new T.LineBasicMaterial({ color: 0xffe095, transparent: true, opacity: 0.85, toneMapped: false }),
   );
   scene.add(gaps);
-  return { moving, syncBooks, gaps, glow: floorGlow };
+  return { moving, syncBooks, gaps, shelfBooks, glow: floorGlow };
 }
