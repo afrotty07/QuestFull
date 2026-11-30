@@ -11,6 +11,17 @@
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   const motion = () => !matchMedia('(prefers-reduced-motion: reduce)').matches;
   const flights = new Set();
+  const lessons = [
+    {key:'scan', line:'どのたなを見る？ scan(1) で、まず1番のたなをえらぼう。'},
+    {key:'for', line:'for は「くり返す」。たなの本を1冊ずつ調べて、数えてみよう。'},
+    {key:'if', line:'if は「もし」。ラベルとたなの番号がちがう本だけ見つけよう。'},
+    {key:'mark', line:'mark は「印をつける」。まいごの本と、その本が帰る場所に星をつけよう。'},
+    {key:'range', line:'数字を2に変えてみよう。2番のたなまで調べると、何冊見つかるかな？'},
+    {key:'sendhome', line:'星をつけた本がそろったね。sendhome で、まとめて元の場所へ送ろう！'}
+  ];
+  const word = $('word');
+  let step = 0, scope = 1;
+
   let version = 0, phase = '', smallBooks = [], books = [], worker = null;
 
   function el(tag, className, text) {
@@ -76,6 +87,8 @@
     for (const id of ['examples','magic','spell','second-speaker','next-scene','reward','prize']) $(id).hidden = true;
     $('open-reward').hidden = false;
     $('records').open = false;
+    $('range-caption').hidden = $('scope-bar').hidden = true;
+    $('instruction').hidden = false;
     $('manual').hidden = false;
     $('manual').inert = false;
     $('manual').replaceChildren();
@@ -227,6 +240,7 @@
   function renderMagicBoard() {
     const local = books.filter(book => book.home === homeShelf);
     const visitors = local.filter(book => book.shelf !== book.home);
+    $('sources').classList.remove('scanning');
     $('sources').replaceChildren();
     for (const n of new Set(visitors.map(book => book.shelf).sort((a,b) => a-b))) {
       const source = el('div', 'source');
@@ -241,7 +255,7 @@
         token.title = book.title + '（' + book.shelf + '番から）';
         tokens.append(token);
       }
-      tokens.hidden = !known;
+      tokens.hidden = true;
       source.append(heading,tokens);
       $('sources').append(source);
     }
@@ -273,15 +287,12 @@
     $('board-title').textContent = '3番のたなに本を戻そう';
     $('instruction').textContent = '「空」は、まいごの本が帰ってくる場所。あと13冊だよ。';
     $('sources-title').textContent = '本をさがすたな';
-    guide('libel','本を戻す方法を思いついたリベル','リベル','「もし、番号がちがったら戻す」。きみの決まりで、1万冊を調べよう！');
-    $('word').value = '';
-    $('word').className = '';
-    $('word').readOnly = false;
-    $('word').removeAttribute('aria-invalid');
-    $('spell-hint').textContent = 'sendhome は「本をたなに戻す」命令だよ。';
-    $('run').disabled = false;
+    guide('libel','プログラムを教えるリベル','リベル', lessons[0].line);
+    step = 0;
+    scope = 1;
+    $('checked-count').textContent = $('found-count').textContent = $('marked-count').textContent = '0';
     renderMagicBoard();
-    $('word').focus({preventScroll:true});
+    presentStep();
   }
 
   $('next-scene').addEventListener('click', () => {
@@ -289,68 +300,204 @@
     else if (phase === 'examples') openProgram();
   });
 
-  $('word').addEventListener('input', () => {
-    $('word').classList.toggle('has-text', !!$('word').value);
-    $('word').removeAttribute('aria-invalid');
-    $('spell-hint').textContent = 'sendhome は「本をたなに戻す」命令だよ。';
+  function presentStep(triedRange = false) {
+    phase = 'code';
+    const {key, line} = lessons[step];
+    const range = key === 'range';
+    $('scope-bar').hidden = !range;
+    $('scope-bar').value = scope;
+    $('dialogue').textContent = triedRange
+      ? '好きな数字でも試せるよ。最後は100にして、図書室ぜんぶに広げよう！' : line;
+    $('model').textContent = range ? (triedRange ? '100' : '2') : key;
+    $('step-count').textContent = (step + 1) + ' / ' + lessons.length;
+    $('type-prompt').textContent = range ? '数字を変えよう' : '打ってみよう';
+    for (const [i, lesson] of lessons.entries()) {
+      const host = $('listing').querySelector('[data-part="' + lesson.key + '"]');
+      host.classList.toggle('written', i < step);
+      if (i === step) host.replaceChildren(word);
+      else host.textContent = lesson.key === 'range' ? String(scope) : lesson.key;
+    }
+    for (const row of $('listing').children) row.classList.toggle('later', Number(row.dataset.step) > step);
+    word.style.setProperty('--word-width', ((range ? 3 : key.length) + 1.3) + 'ch');
+    word.value = range ? String(scope) : '';
+    word.className = '';
+    word.readOnly = false;
+    word.inputMode = range ? 'numeric' : 'text';
+    word.removeAttribute('aria-invalid');
+    $('spell-hint').textContent = range ? '1から100までの数字を試せるよ。' : '小文字で打ったら、Enterで実行。';
+    $('run').textContent = key === 'sendhome' ? '実行して本を戻す ✦' : '実行する ↵';
+    $('run').disabled = false;
+    word.focus({preventScroll:true});
+    if (range) word.select();
+  }
+
+  function validScope(value) {
+    return /^[1-9]\d{0,2}$/.test(value) && Number(value) <= 100;
+  }
+
+  word.addEventListener('input', () => {
+    const value = word.value.normalize('NFKC').trim();
+    const {key} = lessons[step];
+    const range = key === 'range';
+    const matches = range ? validScope(value) : key.startsWith(value);
+    if (range) {
+      $('scope-bar').value = matches ? Number(value) : scope;
+      $('instruction').hidden = matches;
+      $('range-caption').hidden = !matches;
+      if (matches) $('range-caption').textContent = '次に調べるのは、1番から' + value + '番のたな！';
+    }
+    word.classList.toggle('has-text', !!value && matches);
+    word.classList.toggle('typo', !!value && !matches);
+    word.removeAttribute('aria-invalid');
+    if (!value) $('spell-hint').textContent = range ? '1から100までの数字を打とう。' : '見本と同じ小文字を打ってね。';
+    else if (!matches) $('spell-hint').textContent = range ? '1から100までの数字にしよう。' : '見本の ' + key + ' と見くらべよう。';
+    else if (range) $('spell-hint').textContent = '1番から' + value + '番のたなまで。Enterで試そう。';
+    else $('spell-hint').textContent = value === key ? 'できた！ Enterを押して動かそう。' : 'あと' + (key.length - value.length) + '文字。';
   });
 
-  // Run the visible program, including the command the player entered.
-  function scanLibrary(command) {
+  // The worker instruments the iterator and game commands. The lesson itself is
+  // the currently enabled part of the on-screen program, including the learner's input.
+  function runLesson(records, program) {
+    const result = {limit:0, available:0, checked:0, found:[], marked:[], sent:[]};
+    function scan(limit) {
+      result.limit = limit;
+      const selected = records.filter(book => book.shelf <= limit);
+      result.available = selected.length;
+      return (function* () {
+        for (const book of selected) {
+          result.checked++;
+          yield book;
+        }
+      })();
+    }
+    function isLost(book) {
+      if (book.home === book.shelf) return false;
+      result.found.push(book.id);
+      return true;
+    }
+    program(scan, isLost, book => result.marked.push(book.id), book => result.sent.push(book.id));
+    self.postMessage(result);
+  }
+
+  function executeLesson(command) {
     const current = version;
-    const source = document.querySelector('.code code').cloneNode(true);
-    source.querySelector('input').replaceWith(command);
-    const script = 'self.onmessage = ({data: 本たち}) => {\n' +
-      'const 選んだ本 = [];\nconst たながちがう = 本 => 本.たな !== 本.ラベル;\nconst sendhome = 本 => 選んだ本.push(本.id);\n' +
-      source.textContent + '\nself.postMessage(選んだ本);\n};';
+    const listing = $('listing').cloneNode(true);
+    listing.querySelector('input').replaceWith(command);
+    const source = [...listing.children].filter(row => Number(row.dataset.step) <= step)
+      .map(row => row.textContent).join('\n');
+    const script = 'self.onmessage = event => (' + runLesson.toString() +
+      ')(event.data, (scan, まいご, mark, sendhome) => {\n' + source + '\n});';
     const url = URL.createObjectURL(new Blob([script], {type:'text/javascript'}));
     try { worker = new Worker(url); } finally { URL.revokeObjectURL(url); }
     worker.onmessage = event => {
       if (version !== current) return;
       worker.terminate();
       worker = null;
-      const found = event.data.map(id => books[id - 1]);
-      void returnGroup(found);
+      void showRun(event.data);
     };
     worker.onerror = event => {
       event.preventDefault();
-      if (version !== current) return;
-      worker.terminate();
-      worker = null;
-      retryScan();
+      if (version === current) retryRun();
     };
-    worker.postMessage(books.map(book => ({id: book.id, たな: book.shelf, ラベル: book.home})));
+    worker.postMessage(books.map(({id, home, shelf}) => ({id, home, shelf})));
   }
 
-  function retryScan() {
+  function retryRun() {
+    worker?.terminate();
+    worker = null;
     phase = 'code';
-    $('word').readOnly = false;
+    word.readOnly = false;
+    word.className = 'has-text';
     $('run').disabled = false;
-    $('spell-hint').textContent = 'もう一度「実行して本を戻す」を押してね。';
-    $('feedback').textContent = '';
+    $('spell-hint').textContent = 'もう一度、実行ボタンを押してみてね。';
     $('run').focus();
   }
 
   $('spell').addEventListener('submit', event => {
     event.preventDefault();
     if (phase !== 'code') return;
-    const command = $('word').value.normalize('NFKC').trim();
-    if (command !== 'sendhome') {
-      $('spell-hint').textContent = '小文字で send と home を続けて打とう。';
-      $('word').setAttribute('aria-invalid','true');
-      $('word').focus();
-      $('word').select();
+    const {key} = lessons[step];
+    const command = word.value.normalize('NFKC').trim();
+    if (key === 'range' ? !validScope(command) : command !== key) {
+      $('spell-hint').textContent = key === 'range' ? '1から100までの数字を打ってね。' : '見本は ' + key + '。小文字を順に打ってね。';
+      word.setAttribute('aria-invalid','true');
+      word.focus();
+      word.select();
       return;
     }
-    $('word').value = command;
-    $('word').className = 'accepted';
-    $('word').readOnly = true;
+    $('range-caption').hidden = true;
+    $('instruction').hidden = false;
+    word.value = command;
+    word.className = 'accepted';
+    word.readOnly = true;
     $('run').disabled = true;
-    $('spell-hint').textContent = 'きみの「戻す」命令が入ったよ！';
-    $('feedback').textContent = '1冊ずつ、ラベルとたなを見くらべているよ…';
+    $('spell-hint').textContent = 'きみのコードを実行中…';
     phase = 'scan';
-    try { scanLibrary(command); } catch { retryScan(); }
+    try { executeLesson(command); } catch { retryRun(); }
   });
+
+  function paintFindings(result) {
+    const found = new Set(result.found);
+    const marked = new Set(result.marked);
+    for (const group of $('sources').children) {
+      const n = Number(group.dataset.source);
+      const tokens = [...group.lastChild.children];
+      const detected = tokens.some(token => found.has(Number(token.dataset.id)));
+      const known = n <= 2 || detected;
+      group.classList.toggle('unknown', !known);
+      group.classList.toggle('in-range', known && n <= result.limit);
+      group.firstChild.textContent = known ? n + '番' : '？';
+      group.lastChild.hidden = !detected;
+      for (const token of tokens) {
+        const id = Number(token.dataset.id);
+        token.hidden = !found.has(id);
+        token.classList.toggle('starred', marked.has(id));
+      }
+    }
+    for (const slot of $('target').querySelectorAll('.gap')) {
+      const starred = marked.has(Number(slot.dataset.place));
+      slot.classList.toggle('starred', starred);
+      slot.textContent = starred ? '★' : '空';
+    }
+    $('target').setAttribute('aria-label', '13冊分の空き場所のうち、' + marked.size + 'か所に星の印');
+    $('found-count').textContent = found.size;
+    $('marked-count').textContent = marked.size;
+  }
+
+  async function showRun(result) {
+    const current = version;
+    const {key} = lessons[step];
+    if (key === 'sendhome') {
+      $('spell-hint').textContent = 'きみのプログラムが完成！';
+      await returnGroup(result.sent.map(id => books[id - 1]));
+      return;
+    }
+    if ((key === 'for' || key === 'range') && motion()) {
+      $('instruction').textContent = '1冊、また1冊……たなの本を調べているよ。';
+      $('sources').classList.add('scanning');
+      for (let tick = 0; tick <= 8; tick++) {
+        $('checked-count').textContent = Math.round(result.checked * tick / 8).toLocaleString('ja-JP');
+        await wait(90);
+        if (current !== version) return;
+      }
+    }
+    $('sources').classList.remove('scanning');
+    $('checked-count').textContent = result.checked.toLocaleString('ja-JP');
+    paintFindings(result);
+    scope = result.limit;
+    const last = scope === 1 ? '1番のたな' : '1〜' + scope + '番のたな';
+    const messages = {
+      scan: '緑のわくは1番のたな。中には' + result.available + '冊の本があるよ。',
+      for: result.checked + '冊を1冊ずつ調べたよ。どの本がまいごかな？',
+      if: '1番のたなで、ラベルがちがう' + result.found.length + '冊が見えたよ！',
+      mark: '本と帰る場所に、同じ星がついたよ。まだ本は動かないよ。',
+      range: last + 'を調べたら、星が' + result.marked.length + 'こ！'
+    };
+    $('instruction').textContent = messages[key];
+    const tryAgain = key === 'range' && scope < 100;
+    if (!tryAgain) step++;
+    presentStep(tryAgain);
+  }
 
   async function returnGroup(found) {
     const current = version;
@@ -379,7 +526,7 @@
     for (const [i, book] of found.entries()) {
       const {source,target} = moves[i];
       source.remove();
-      target.classList.remove('gap');
+      target.classList.remove('gap','starred');
       target.textContent = '';
       target.classList.add('landed');
       const row = el('li');
