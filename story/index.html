@@ -5,8 +5,11 @@
   <meta name="theme-color" content="#12252c">
   <title>星あかりの図書館｜まいごの本をたなに戻そう</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%23101e27'/%3E%3Cpath fill='%23ffe3a4' d='m20 3 4 12 12 5-12 4-4 13-4-13-12-4 12-5z'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css?v=title1">
-  <script src="../lesson-core.js" defer></script><script type="module" src="app.js?v=homecoming1"></script>
+  <link rel="stylesheet" href="style.css?v=guide1">
+  <script src="../lesson-core.js" defer></script>
+  <script type="module">
+    if (location.protocol !== 'file:') await import('./app.js?v=guide1');
+  </script>
 </head>
 <body>
 <main id="title-screen" aria-labelledby="game-title">
@@ -15,8 +18,15 @@
     <h1 id="game-title" aria-label="星あかりの図書館">星あかりの<span>図書館</span></h1>
     <p class="cover-subtitle">まいごの本を、たなに戻そう。</p>
     <div class="cover-action">
-      <button id="start" type="button" disabled>はじめる <span aria-hidden="true">→</span></button>
+      <button id="start" class="guided-button" type="button" disabled><small aria-hidden="true">ここをクリック</small><span>はじめる</span></button>
+      <a id="public-start" class="guided-button" href="https://afrotty07.github.io/QuestFull/story/#play" hidden><small aria-hidden="true">ここをクリック</small><span>公開版ではじめる</span></a>
       <p id="start-status" role="status"></p>
+      <script>
+        if (location.protocol === 'file:') {
+          document.getElementById('start').hidden = true;
+          document.getElementById('public-start').hidden = false;
+        }
+      </script>
     </div>
     <noscript>ゲームを開くにはJavaScriptをオンにしてください。</noscript>
   </div>
@@ -31,7 +41,7 @@
       <canvas id="scene" aria-label="星あかりの図書館" role="img"></canvas>
       <div class="shade"></div>
       <div class="hud"><p id="place">読書会の本棚</p><strong id="inventory">8冊の本</strong></div>
-      <div id="book-buttons" aria-label="本をえらぶ"></div>
+      <div id="book-buttons" role="group" aria-label="調べる本を1冊えらぶ"></div>
       <div id="titles" hidden></div>
       <ul id="shelf-stars" aria-label="まいごの本が見つかったたな" hidden></ul>
       <div id="caption" role="status" hidden></div>
@@ -57,14 +67,14 @@
   <footer>
     <div class="portrait"><img id="character" src="../assets/bookrin-worried.webp" alt=""></div>
     <div class="speech"><strong id="speaker">ブックリン</strong><p id="line" role="status">白いラベルとたなの番号がちがう本を、見つけてくれる？</p></div>
-    <button id="next" class="gold" type="button" hidden></button>
+    <button id="next" class="gold guided-button" type="button" hidden><small aria-hidden="true">ここをクリック</small><span id="next-label"></span></button>
   </footer>
 </div>
 <section id="ending" hidden aria-labelledby="ending-title">
   <div class="letter"><img src="../assets/bookrin-thanks.webp" alt="喜ぶブックリン"><div>
     <p class="signature">ブックリンからのお礼</p><h2 id="ending-title" tabindex="-1">読書会にまにあったよ！</h2>
     <p>きみとリベルのおかげで、もうどの本もまいごじゃないよ。ありがとう！</p>
-    <button type="button" id="gift" class="gold">お礼のキーワードを受け取る ✦</button>
+    <button type="button" id="gift" class="gold guided-button"><small aria-hidden="true">ここをクリック</small><span>お礼のキーワードを受け取る</span></button>
     <div id="prize" hidden tabindex="-1"><small>お礼のキーワード</small><strong>グローバル</strong><span>スタンプラリーの台紙に書こう。</span></div>
     <details id="records"><summary>13冊はどのたなから戻った？</summary><ul id="routes"></ul></details>
   </div></div>
