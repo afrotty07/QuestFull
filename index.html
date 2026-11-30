@@ -116,21 +116,12 @@
     dialog::backdrop { background: #1b302b99; }
     .record-card { margin: 15px 0; padding: 15px; border-left: 4px solid var(--yellow); background: #f5f0de; border-radius: 5px; }
     .record-card p + p { margin-top: 4px; }
-    .magic-dialog { width: min(620px, calc(100% - 24px)); padding: clamp(14px, 4vw, 27px); border-color: #665786; background: #211b38; color: #fff7e5; }
     .thank-you { float: right; width: clamp(80px,17vw,144px); height: auto; margin: 0 0 8px 12px; }
     .completion { display: flow-root; }
-    .casting-guide { float: right; width: 65px; height: 65px; object-fit: contain; margin-left: 12px; }
-    #magic-stage { clear: both; }
-    #magic-trail { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
-    .magic-book::before { content: ''; position: absolute; inset: 4px; border: 1px solid #ffe6a488; border-radius: 2px; }
-    .magic-book::after { content: ''; position: absolute; inset: auto 1px 1px 1px; height: 3px; border-radius: 1px; background: #ffe9bc; }
-    .magic-target[data-landed] .magic-slot { box-shadow: 0 0 22px 8px #ffdaa8bb; }
     .shelf-ok { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-top: 10px; background: #e5f1df; border-radius: 9px; color: #285136; font-weight: 650; }
     .ok-spine { position: relative; flex: 0 0 24px; height: 32px; display: grid; place-items: center; background: var(--ok-cover, #468370); color: #fff; border: 2px solid #365f4e; border-radius: 2px 5px 3px 2px; animation: ok-glow .85s ease-out 2; }
     .ok-spine::after { content: ''; position: absolute; width: 40px; height: 4px; bottom: -5px; border-radius: 2px; background: #a8794a; }
     @keyframes ok-glow { 0%,100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 0 5px #8abf6855, 0 0 14px #8abf68; } }
-    .magic-target[data-landed] .magic-slot::after { content: ''; position: absolute; inset: -5px; border: 3px solid #ffdda1; border-radius: 50%; animation: landing-ring .44s ease-out both; }
-    .magic-slot { position: relative; }
     @keyframes landing-ring { from { transform: scale(.65); opacity: 1; } to { transform: scale(2.25); opacity: 0; } }
     #typing { margin-top: 14px; padding: 13px; border-radius: 10px; background: #fffcf2; border: 1px solid #ded4ac; }
     .typing-guide { float: right; width: 62px; height: 62px; object-fit: contain; margin-left: 8px; }
@@ -141,31 +132,6 @@
     #typed-word { flex: 1; min-width: 100px; width: 7em; padding: 8px; border-radius: 6px; border: 1px solid #717d76; font: 1.1rem ui-monospace, monospace; }
     #spell-preview { margin: 10px 0 0; padding: 10px; background: #243730; border-radius: 6px; color: #f2f0db; font-size: .8rem; }
     #typing-progress, #typing-note { font-size: .8rem; }
-    .magic-dialog::backdrop { background: #181126cc; }
-    .magic-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; }
-    .magic-header h2 { font-size: clamp(1.12rem, 4vw, 1.6rem); }
-    .magic-counter { padding: 3px 9px; border-radius: 8px; background: #46365f; font-size: .83rem; }
-    .magic-title { margin-top: 9px; color: #ffdc91; font-weight: 750; }
-    .magic-stage { position: relative; display: grid; grid-template-columns: 1fr 1fr; column-gap: clamp(18px, 11vw, 110px); align-items: end; min-height: 186px; overflow: hidden; padding: 0 6px 10px; margin: 9px 0; border-radius: 12px; background: radial-gradient(ellipse at 50% 25%, #50376b, #2b2143 74%); }
-    .magic-shelf { position: relative; text-align: center; }
-    .magic-shelf p { margin-top: 7px; font-size: .74rem; color: #e5daef; }
-    .magic-shelf strong { display: block; font-size: .95rem; }
-    .magic-case { position: relative; display: grid; place-items: end center; height: 83px; border: 6px solid #956b66; border-bottom: 9px solid #bc916b; border-radius: 8px 8px 3px 3px; background: #362632; box-shadow: inset 0 7px 12px #1b1325, 0 4px 0 #191226; }
-    .magic-case::before, .magic-case::after { content: ''; position: absolute; bottom: 0; width: 17%; height: 36px; border-radius: 3px 3px 0 0; }
-    .magic-case::before { left: 5%; background: #7b6396; box-shadow: 5px 0 0 #ae7956; }
-    .magic-case::after { right: 5%; height: 28px; background: #497c79; box-shadow: -5px 0 0 #95717b; }
-    .magic-slot { display: block; width: 31px; height: 47px; border-radius: 4px; }
-    .magic-target .magic-slot { border: 1px dashed #efc474a8; background: #c99a4924; }
-    .magic-target[data-landed] .magic-case { border-color: #efc474; box-shadow: 0 0 21px #ffdb7680; }
-    .magic-book { position: absolute; top: 0; left: 0; z-index: 2; display: grid; place-items: center; width: 31px; height: 47px; border: 1px solid #f8d398; border-left: 5px solid #604223; border-radius: 3px 6px 6px 3px; background: var(--magic-cover, #8d674b); color: #ffedb0; box-shadow: 0 0 15px #ffd78790; }
-    .magic-path { position: absolute; inset: 12px 25% auto; display: flex; justify-content: space-around; color: #ffd787; text-shadow: 0 0 12px #e399ff; pointer-events: none; }
-    .magic-path span { opacity: .3; }
-    .magic-stage[data-flying] .magic-path span { animation: magic-shine .55s ease-in-out infinite alternate; }
-    .magic-path span:nth-child(2) { animation-delay: .16s; }
-    .magic-path span:nth-child(3) { animation-delay: .3s; }
-    @keyframes magic-shine { to { opacity: 1; transform: translateY(-7px) scale(1.22); } }
-    .magic-status { min-height: 1.6em; font-size: .88rem; }
-    .magic-dialog .secondary { margin-top: 12px; color: #fff7e5; background: #46365f; border-color: #80709a; }
     .completion { margin-top: 22px; padding: 26px; background: #eaf0df; border: 1px solid #cbd7bc; border-radius: 16px; }
     .completion h2 { font-size: 1.4rem; margin-bottom: 10px; }
     .completion p { font-size: .88rem; }
@@ -195,6 +161,23 @@
     .bookcase.large { grid-template-columns: 1fr; }
     .bookcase.large .rail { gap: 2px; margin-top: 8px; }
     .bookcase.large .book { flex: 0 1 9.7%; height: 48px; min-width: 0; min-height: 0; }
+    .return-controls { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; scroll-margin-top: 12px; }
+    #return-count { font-weight: 750; }
+    #return-status { font-size: .86rem; min-height: 2.9em; }
+    .bookcase.large.returning-books { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding-top: 24px; }
+    .returning-books .cubby { padding-inline: clamp(3px, 1vw, 10px); }
+    .shelf-row-label { font-size: .7rem; color: #ffe8c5; }
+    .returning-books .rail { padding-inline: 1px; gap: 1px; }
+    .returning-books .rail .book { flex: 1 1 0; max-width: 28px; padding-inline: 0; border-left-width: 1px; }
+    .returning-books .book[data-in-place] .book-mark { font-size: .58rem; }
+    .returning-books .book-number { min-width: 0; font-size: .65rem; padding-inline: 1px; }
+    .returning-books .book:not(.departing-book, .book-landed, .found) .book-number { font-size: .6rem; }
+    .returning-books .book.departing-book { outline: 2px solid #ffdb89; z-index: 2; }
+    .returning-books .book.arrival-slot { visibility: hidden; }
+    .returning-books .book.departing-gap { visibility: hidden; }
+    .book-landed { z-index: 2; }
+    .book-landed::after { content: ''; pointer-events: none; position: absolute; inset: -5px; border: 3px solid #ffdda1; border-radius: 50%; animation: landing-ring .48s ease-out both; }
+    @media (prefers-reduced-motion: reduce) { .book-landed::after { opacity: .65; } }
     .shelf-trail { position:absolute; inset:0; width:100%; height:100%; z-index:3; pointer-events:none; }
     .choices { display:flex; gap:6px; margin:8px 0; }
     .choices button { flex:1; padding:8px 3px; border:1px solid #9c714a; background:#f7e2be; color:#4b382a; border-radius:6px; font-weight:700; }
@@ -242,6 +225,10 @@
             <button id="reshelve" class="primary" type="button" hidden>魔法で5冊を戻す</button>
           </section>
           <div id="pagination" class="pagination" hidden><button id="prev" type="button" aria-label="前のたなへ">← 前へ</button><label><span class="small">見ているたな </span><select id="shelf-select" aria-label="見ているたな"></select></label><button id="next" type="button" aria-label="次のたなへ">次へ →</button></div>
+          <div id="return-controls" class="return-controls" hidden>
+            <div><p id="return-count"></p><p id="return-status" role="status"></p></div>
+            <button id="skip-magic" type="button" class="secondary">結果を見る</button>
+          </div>
           <div id="books" class="books bookcase" aria-label="8冊の本"></div>
           <p id="feedback" class="feedback" role="status" aria-live="polite" aria-atomic="true"></p>
           <div class="actions"><p class="tip" id="tip"></p><button id="next-stage" class="primary" type="button" hidden>1万冊も調べる →</button></div>
@@ -302,22 +289,6 @@
         <button type="button" data-home="3">3番</button><button type="button" data-home="4">4番</button></div></div>
       <p id="record-message" class="tip" role="status"></p>
       <div class="actions"><button id="close-book" class="secondary" type="button" autofocus>閉じる</button><button id="flag-book" class="primary" type="button">戻す本に選ぶ</button></div>
-    </dialog>
-    <dialog id="magic-dialog" class="magic-dialog" aria-labelledby="magic-heading">
-      <img class="casting-guide" src="assets/bookrin-magic.webp" alt="魔法をかけるブックリン"><div class="magic-header">
-        <h2 id="magic-heading" tabindex="-1">本を運ぶ魔法</h2>
-        <p class="magic-counter">戻った本 <strong id="magic-count">0</strong> / <span id="magic-total"></span>冊</p>
-      </div>
-      <p id="magic-title" class="magic-title"></p>
-      <div id="magic-stage" class="magic-stage">
-        <canvas id="magic-trail" aria-hidden="true"></canvas>
-        <div class="magic-path" aria-hidden="true"><span>✦</span><span>✧</span><span>✦</span></div>
-        <div class="magic-shelf"><div class="magic-case" aria-hidden="true"><span id="magic-start" class="magic-slot"></span></div><p>出発するたな</p><strong id="magic-from"></strong></div>
-        <div id="magic-target" class="magic-shelf magic-target"><div class="magic-case" aria-hidden="true"><span id="magic-end" class="magic-slot"></span></div><p>いつものたな</p><strong id="magic-to"></strong></div>
-        <div id="magic-book" class="magic-book" aria-hidden="true">✦</div>
-      </div>
-      <p id="magic-status" class="magic-status" role="status" aria-atomic="true"></p>
-      <button id="skip-magic" class="secondary" type="button">結果を見る</button>
     </dialog>
     <section id="completion" class="completion" aria-labelledby="completion-title" hidden>
       <img class="thank-you" src="assets/bookrin-thanks.webp" alt="両手を上げてお礼を言うブックリン"><h2 id="completion-title" tabindex="-1">ブックリンからのお礼</h2>
@@ -438,7 +409,7 @@ for (const book of books) {
         const previousReturn = returning;
         returning = null;
         previousReturn?.flight?.cancel();
-        $('magic-dialog').close();
+        $('return-controls').hidden = true;
         stopRun();
         stage = nextStage; books = makeBooks(stage === 1 ? 8 : 10000);
         checked = new Set(); flagged = new Map(); found = false; shelf = 0; activeBook = null;
@@ -538,9 +509,11 @@ for (const book of books) {
         return button;
       }
 
-      function renderBooks() {
+      function renderBooks(movingBook) {
         const fragment = document.createDocumentFragment();
-        const numbers = stage === 1 ? [1, 2, 3, 4] : [shelf + 1];
+        const numbers = movingBook
+          ? [parseInt(movingBook.actual), parseInt(movingBook.home)]
+          : stage === 1 ? [1, 2, 3, 4] : [shelf + 1];
         for (const n of numbers) {
           const section = document.createElement('section');
           section.className = 'cubby';
@@ -549,20 +522,43 @@ for (const book of books) {
           const heading = document.createElement('h3');
           heading.textContent = name;
           section.append(heading);
-          const residents = books.filter(book => book.actual === name);
+          const destination = movingBook?.home === name;
+          const residents = books.filter(book => book.actual === name || (destination && book === movingBook));
           const perRow = stage === 1 ? 3 : 10;
-          for (let start = 0; start < residents.length; start += perRow) {
+          let rowStart = 0;
+          let rowEnd = residents.length;
+          if (movingBook) {
+            rowStart = Math.floor(residents.indexOf(movingBook) / perRow) * perRow;
+            rowEnd = rowStart + perRow;
+            const rowLabel = document.createElement('p');
+            rowLabel.className = 'shelf-row-label';
+            rowLabel.textContent = `${destination ? 'いつものたな' : '今いるたな'} · ${rowStart / perRow + 1}段目`;
+            section.append(rowLabel);
+          }
+          for (let start = rowStart; start < rowEnd; start += perRow) {
             const rail = document.createElement('div');
             rail.className = 'rail';
-            residents.slice(start, start + perRow).forEach(book => rail.append(makeSpine(book)));
+            for (const book of residents.slice(start, start + perRow)) {
+              const spine = makeSpine(book);
+              if (book === movingBook) {
+                if (destination) {
+                  spine.classList.add('arrival-slot');
+                  spine.removeAttribute('data-id');
+                } else {
+                  spine.classList.add('departing-book');
+                }
+              }
+              rail.append(spine);
+            }
             section.append(rail);
           }
           fragment.append(section);
         }
+        $('books').classList.toggle('returning-books', Boolean(movingBook));
         $('books').replaceChildren(fragment);
         $('shelf-select').value = shelf;
-        $('prev').disabled = shelf === 0 || running;
-        $('next').disabled = shelf === 99 || running;
+        $('prev').disabled = shelf === 0 || running || !!returning;
+        $('next').disabled = shelf === 99 || running || !!returning;
       }
 
       function updateProgress() {
@@ -621,17 +617,7 @@ for (const book of books) {
         celebrate();
       }
 
-      function shelfSlot(id) {
-        const stageRect = $('magic-stage').getBoundingClientRect();
-        const slot = $(id).getBoundingClientRect();
-        return { x: slot.left - stageRect.left, y: slot.top - stageRect.top };
-      }
-
-      function bookPose(point, angle = 0) {
-        return `translate(${point.x}px, ${point.y}px) rotate(${angle}deg)`;
-      }
-
-      function lightTrail(sprite, canvas = $('magic-trail')) {
+      function lightTrail(sprite, canvas) {
         const pen = canvas.getContext('2d');
         if (!pen) return () => {};
         const bounds = canvas.getBoundingClientRect();
@@ -643,7 +629,8 @@ for (const book of books) {
         let frameId;
         function paint(now) {
           const rect = sprite.getBoundingClientRect();
-          path.push({ x: rect.left + rect.width / 2 - bounds.left, y: rect.top + rect.height / 2 - bounds.top, time: now });
+          const origin = canvas.getBoundingClientRect();
+          path.push({ x: rect.left + rect.width / 2 - origin.left, y: rect.top + rect.height / 2 - origin.top, time: now });
           while (path.length && now - path[0].time > 280) path.shift();
           pen.clearRect(0, 0, bounds.width, bounds.height);
           pen.lineCap = 'round';
@@ -676,35 +663,58 @@ for (const book of books) {
         };
       }
 
-      async function returnOnShelf(book) {
+      async function flyBook(sequence, spine, target) {
         const grid = $('books');
-        const spine = grid.querySelector(`[data-id="${book.id}"]`);
         const first = spine.getBoundingClientRect();
-        const target = grid.querySelector(`[data-shelf="${parseInt(book.home)}"] .rail`);
-        // 本を行き先に置き、見た目だけを元の場所から飛ばす。
-        target.append(spine);
+        const slot = target.classList.contains('arrival-slot') ? target : null;
+        if (slot) {
+          const gap = spine.cloneNode(true);
+          gap.removeAttribute('data-id');
+          gap.className = 'book departing-gap';
+          gap.setAttribute('aria-hidden', 'true');
+          gap.tabIndex = -1;
+          spine.replaceWith(gap);
+          slot.replaceWith(spine);
+        } else {
+          target.append(spine);
+        }
+        spine.classList.remove('departing-book');
         const last = spine.getBoundingClientRect();
+        if (!motion()) return;
+
         const dx = first.left - last.left, dy = first.top - last.top;
+        const canvas = document.createElement('canvas');
+        canvas.className = 'shelf-trail';
+        canvas.setAttribute('aria-hidden', 'true');
+        grid.append(canvas);
+        spine.style.zIndex = 4;
+        const arc = Array.from({length: 25}, (_, i) => {
+          const t = i / 24;
+          const lift = Math.sin(t * Math.PI);
+          return {
+            transform: `translate(${dx * (1-t)}px, ${dy * (1-t) - 36 * lift}px) rotate(${-12*lift}deg) scale(${1+.12*lift})`,
+            filter: `drop-shadow(0 0 ${lift*12}px #ffdc7a)`
+          };
+        });
+        sequence.flight = spine.animate(arc, {duration: 1280, easing:'ease-in-out'});
+        const clear = lightTrail(spine, canvas);
+        try { await sequence.flight.finished; }
+        catch { /* リセットやスキップで止まる。 */ }
+        finally {
+          sequence.flight = null;
+          clear();
+          canvas.remove();
+          spine.style.removeProperty('z-index');
+        }
+      }
+
+      async function returnOnShelf(book) {
         const sequence = { flight: null };
         returning = sequence;
         updateControls();
-        if (motion()) {
-          const canvas = document.createElement('canvas');
-          canvas.className = 'shelf-trail';
-          canvas.setAttribute('aria-hidden', 'true');
-          grid.append(canvas);
-          spine.style.zIndex = 4;
-          const arc = Array.from({length: 25}, (_, i) => {
-            const t = i / 24, lift = Math.sin(t * Math.PI);
-            return { transform: `translate(${dx * (1-t)}px, ${dy * (1-t) - 36 * lift}px) rotate(${-12*lift}deg) scale(${1+.12*lift})`,
-              filter: `drop-shadow(0 0 ${lift*12}px #ffdc7a)` };
-          });
-          sequence.flight = spine.animate(arc, {duration: 1280, easing:'ease-in-out'});
-          const clear = lightTrail(spine, canvas);
-          try { await sequence.flight.finished; }
-          catch { /* 最初から遊びなおした場合 */ }
-          finally { clear(); canvas.remove(); }
-        }
+        const spine = $('books').querySelector(`[data-id="${book.id}"]`);
+        const target = $('books').querySelector(`[data-shelf="${parseInt(book.home)}"] .rail`);
+        await flyBook(sequence, spine, target);
         if (returning !== sequence) return;
         book.actual = book.home;
         returning = null;
@@ -712,77 +722,48 @@ for (const book of books) {
       }
 
       async function returnBooksWithMagic() {
-        if (returning || found || running) return;
+        if (returning || found || running || !flagged.size) return;
         const queue = [...flagged.values()];
-        if (!queue.length) return;
         const sequence = { flight: null, skip: false };
         returning = sequence;
-        const dialog = $('magic-dialog');
-        const scene = $('magic-stage');
-        const sprite = $('magic-book');
-        scene.removeAttribute('data-flying');
-        $('magic-count').textContent = '0';
-        $('magic-total').textContent = queue.length;
-        $('magic-status').textContent = '';
-        dialog.showModal();
-        $('magic-heading').focus();
+        $('return-count').textContent = `戻った本 0 / ${queue.length}冊`;
+        $('return-controls').hidden = false;
         updateControls();
+        $('skip-magic').focus({preventScroll: true});
 
         for (const [index, { book, previousShelf }] of queue.entries()) {
           if (!sequence.skip) {
-            $('magic-title').textContent = `『${book.title}』`;
-            $('magic-from').textContent = previousShelf;
-            $('magic-to').textContent = book.home;
-            $('magic-target').removeAttribute('data-landed');
-            sprite.style.setProperty('--magic-cover', COLORS[(book.id - 1) % COLORS.length]);
-            const start = shelfSlot('magic-start');
-            const end = shelfSlot('magic-end');
-            sprite.style.transform = bookPose(start);
-            $('magic-status').textContent = `${previousShelf}から、${book.home}へ。`;
-            if (motion()) {
-              const arc = Array.from({ length: 25 }, (_, i) => {
-                const t = i / 24;
-                const lift = Math.sin(Math.PI * t);
-                const point = { x: start.x + (end.x - start.x) * t, y: start.y + (end.y - start.y) * t - 64 * lift };
-                return { transform: bookPose(point, -19 * Math.sin(2 * Math.PI * t)) + ` scale(${1 + .17 * lift})` };
-              });
-              scene.setAttribute('data-flying', '');
-              sequence.flight = sprite.animate(arc, { duration: 1160, easing: 'cubic-bezier(.48,0,.22,1)' });
-              const clearTrail = lightTrail(sprite);
-              try { await sequence.flight.finished; }
-              catch { /* スキップやリセットで演出を止める。 */ }
-              finally { clearTrail(); }
+            shelf = parseInt(previousShelf) - 1;
+            renderBooks(book);
+            if (index === 0) $('return-controls').scrollIntoView({block: 'start'});
+            const spine = $('books').querySelector('.departing-book');
+            $('return-status').textContent = `『${book.title}』を、${previousShelf}から${book.home}へ。`;
+            await new Promise(resolve => setTimeout(resolve, motion() ? 480 : 320));
+            if (returning !== sequence) return;
+            if (!sequence.skip) {
+              await flyBook(sequence, spine, $('books').querySelector('.arrival-slot'));
               if (returning !== sequence) return;
-              scene.removeAttribute('data-flying');
-              sequence.flight = null;
+              spine.classList.add('book-landed');
             }
           }
 
           book.actual = book.home;
-          $('magic-count').textContent = index + 1;
-          if (!sequence.skip) {
-            sprite.style.transform = bookPose(shelfSlot('magic-end'));
-            $('magic-target').setAttribute('data-landed', '');
-            $('magic-status').textContent = `${book.home}に戻ったよ！`;
-            await new Promise((resolve) => setTimeout(resolve, motion() ? 480 : 250));
-            if (returning !== sequence) return;
-          }
+          shelf = parseInt(book.home) - 1;
+          $('return-count').textContent = `戻った本 ${index + 1} / ${queue.length}冊`;
+          $('return-status').textContent = `『${book.title}』が${book.home}に戻ったよ！`;
+          if (!sequence.skip) await new Promise(resolve => setTimeout(resolve, motion() ? 560 : 320));
+          if (returning !== sequence) return;
         }
 
         returning = null;
-        dialog.close();
+        $('return-controls').hidden = true;
         finishReshelving();
       }
 
-      function skipMagic() {
+      $('skip-magic').addEventListener('click', () => {
         if (!returning) return;
         returning.skip = true;
         returning.flight?.cancel();
-      }
-      $('skip-magic').addEventListener('click', skipMagic);
-      $('magic-dialog').addEventListener('cancel', (event) => {
-        event.preventDefault();
-        skipMagic();
       });
 
       function showCorrectShelf(element, book) {
