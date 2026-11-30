@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#22594d">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2322594d'/%3E%3Cpath d='M32 17v33M10 15c9-2 15 0 22 5 7-5 13-7 22-5v31c-9-2-15 0-22 5-7-5-13-7-22-5Z' fill='none' stroke='%23fffdf7' stroke-width='4'/%3E%3C/svg%3E">
-  <title>ライブラリークエスト｜消えた地図の本</title>
+  <title>ライブラリークエスト｜まいごの本をたなに戻そう</title>
   <style>
     :root { --ink: #233e37; --green: #22594d; --muted: #64736b; --line: #dce2d8; --cream: #f6f5ee; --yellow: #f4cb68; }
     * { box-sizing: border-box; }
@@ -182,6 +182,34 @@
       .guide p { padding: 9px 12px; }
     }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+    .books.bookcase { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 9px; border: 2px solid #67452f; border-radius: 10px; background: linear-gradient(90deg,#89603f,#b8885f 48%,#926744); box-shadow: 0 4px 0 #63462e; }
+    .cubby { min-width: 0; padding: 8px 10px 0; background: linear-gradient(#442f29,#634736 37%,#77573c); border: 1px solid #64432e; border-radius: 4px; box-shadow: inset 0 5px 8px #281a1960; }
+    .cubby h3 { display: table; margin: 0 0 6px; padding: 1px 10px; border: 1px solid #c9aa75; border-radius: 4px; color: #482e23; background: #ffe8b6; font-size: .84rem; }
+    .rail { display: flex; align-items: flex-end; gap: 5px; padding: 0 4px; border-bottom: 8px solid #c59568; box-shadow: 0 3px 0 #4d3328; margin-bottom: 4px; }
+    .bookcase .book { position: relative; flex: 0 1 58px; min-height: 0; height: 120px; border-left: 3px solid #0003; border-radius: 3px 5px 2px 2px; padding: 5px 2px; gap: 2px; box-shadow: inset -3px 0 #0002; }
+    .bookcase .book-title { writing-mode: vertical-rl; font-size: .72rem; line-height: 1; letter-spacing: .03em; }
+    .bookcase .book-number { flex-shrink: 0; width: auto; min-width: 1.65em; padding: 0 3px; border: 0; border-top: 2px solid #ddac63; border-radius: 2px; background: #fffaf0; color: #302d2a; font-size: .86rem; font-weight: 800; line-height: 1.25; }
+    .bookcase .book-mark { font-size: .64rem; line-height: 1; }
+    .bookcase:not(.large) .book-mark { position: absolute; right: 3px; top: 4px; }
+    .bookcase:not(.large) .book-title { white-space: nowrap; margin: auto 0; }
+    .bookcase.large { grid-template-columns: 1fr; }
+    .bookcase.large .rail { gap: 2px; margin-top: 8px; }
+    .bookcase.large .book { flex: 0 1 9.7%; height: 48px; min-width: 0; min-height: 0; }
+    .shelf-trail { position:absolute; inset:0; width:100%; height:100%; z-index:3; pointer-events:none; }
+    .choices { display:flex; gap:6px; margin:8px 0; }
+    .choices button { flex:1; padding:8px 3px; border:1px solid #9c714a; background:#f7e2be; color:#4b382a; border-radius:6px; font-weight:700; }
+    body[data-stage="1"] .request { padding: 10px 18px; }
+    body[data-stage="1"] .request-label,body[data-stage="1"] .target-cover {display:none}
+    body[data-stage="1"] .guide img { width:100px; height:100px; }
+    @media(max-width:700px) {
+      body[data-stage="1"] .guide img { width:55px;height:55px; }
+      body[data-stage="1"] .hero, body[data-stage="1"] .steps { margin-bottom:12px; }
+      .books.bookcase { gap:5px;padding:5px; }
+      .cubby { padding:5px 4px 0; }
+      .rail { gap:2px;padding:0 2px; }
+      .bookcase .book { flex-basis:31%; height:112px; }
+      .cubby h3 { font-size:.74rem; }
+    }
   </style>
 </head>
 <body>
@@ -196,7 +224,7 @@
       <span id="step1" class="step active" aria-current="step">まずは8冊</span><span class="step-divider" aria-hidden="true"></span><span id="step2" class="step">今度は1万冊</span>
     </nav>
     <section class="hero" aria-labelledby="title">
-      <div><h1 id="title" tabindex="-1">消えた地図の本</h1><p class="intro" id="intro"></p></div>
+      <div><h1 id="title" tabindex="-1">まいごの本をたなに戻そう</h1><p class="intro" id="intro"></p></div>
       <div class="guide"><img id="guide-image" src="assets/bookrin-worried.webp" alt="こまっているブックリン"><p id="guide-text"></p></div>
     </section>
     <div id="layout" class="layout">
@@ -213,10 +241,10 @@
             <ul id="repair-list" class="repair-list"></ul>
             <button id="reshelve" class="primary" type="button" hidden>魔法で5冊を戻す</button>
           </section>
+          <div id="pagination" class="pagination" hidden><button id="prev" type="button" aria-label="前のたなへ">← 前へ</button><label><span class="small">見ているたな </span><select id="shelf-select" aria-label="見ているたな"></select></label><button id="next" type="button" aria-label="次のたなへ">次へ →</button></div>
+          <div id="books" class="books bookcase" aria-label="8冊の本"></div>
           <p id="feedback" class="feedback" role="status" aria-live="polite" aria-atomic="true"></p>
           <div class="actions"><p class="tip" id="tip"></p><button id="next-stage" class="primary" type="button" hidden>1万冊も調べる →</button></div>
-          <div id="pagination" class="pagination" hidden><button id="prev" type="button" aria-label="前の100件へ">← 前へ</button><label><span class="small">表示範囲 </span><select id="shelf-select" aria-label="表示範囲"></select></label><button id="next" type="button" aria-label="次の100件へ">次へ →</button></div>
-          <div id="books" class="books" aria-label="8冊の本"></div>
           <div class="progress-track" role="progressbar" aria-label="調べた本の割合" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0" id="progress"><div id="progress-fill" class="progress-fill"></div></div>
         </div>
       </section>
@@ -269,6 +297,9 @@
       <h2 id="book-dialog-title"></h2>
       <div id="record-card" class="record-card"></div>
       <div id="shelf-ok-book" class="shelf-ok" hidden></div>
+      <div id="choose-shelf" hidden><p>どのたなへ戻す？</p><div class="choices">
+        <button type="button" data-home="1">1番</button><button type="button" data-home="2">2番</button>
+        <button type="button" data-home="3">3番</button><button type="button" data-home="4">4番</button></div></div>
       <p id="record-message" class="tip" role="status"></p>
       <div class="actions"><button id="close-book" class="secondary" type="button" autofocus>閉じる</button><button id="flag-book" class="primary" type="button">戻す本に選ぶ</button></div>
     </dialog>
@@ -362,7 +393,7 @@ for (const book of books) {
             : `${places[Math.floor(index / 100) % 10]}の${things[Math.floor(index / 10) % 10]} 第${id}巻`;
           const section = total === 8 ? index % 4 : Math.floor(index / 100);
           const home = `${section + 1}番のたな`;
-          const status = index % 19 === 0 ? ON_LOAN : index % 19 === 2 ? RETURNED : ON_SHELF;
+          const status = total === 8 ? ON_SHELF : index % 19 === 0 ? ON_LOAN : index % 19 === 2 ? RETURNED : ON_SHELF;
           const actual = status === ON_SHELF ? home : status;
           return { id, title, status, home, actual };
         });
@@ -372,8 +403,8 @@ for (const book of books) {
           records[index].actual = `${wrongShelf}番のたな`;
         };
         if (total === 8) {
-          // 読者が探している『月あかりの地図』は棚2から棚4へ移っている。
-          moveToWrongShelf(1, 4);
+          const index = random(0, 7);
+          moveToWrongShelf(index, (index % 4 + random(1, 3)) % 4 + 1);
         } else {
           for (let zone = 0; zone < REPAIR_TOTAL; zone++) {
             const index = zone * 2000 + random(200, 1999);
@@ -417,40 +448,41 @@ for (const book of books) {
         $('step1').toggleAttribute('aria-current', stage === 1);
         $('step2').toggleAttribute('aria-current', stage === 2);
         (stage === 1 ? $('step1') : $('step2')).setAttribute('aria-current', 'step');
-        $('title').textContent = stage === 1 ? '消えた地図の本' : '今度は、図書室の1万冊';
+        $('title').textContent = stage === 1 ? 'まいごの本をたなに戻そう' : '今度は、図書室の1万冊';
         $('intro').textContent = stage === 1
-          ? 'ブックリン「こまったなあ。明日の読書会で使う『月あかりの地図』が、いつもの2番のたなにないんだ。いっしょにさがしてくれる？」'
-          : 'ブックリン「地図の本が戻ったね！ 今度は1万冊。ちがうたなに入った本だけを見つけて、魔法で戻そう」';
+          ? 'ブックリン「こまったなあ。読書会の本をならべたら、1冊ちがうたなに入っちゃった。見つけて戻してくれる？」'
+          : 'ブックリン「これで読書会の本はばっちり！ 今度は1万冊。ちがうたなに入った本だけを見つけて、魔法で戻そう」';
         $('guide-image').src = stage === 1 ? 'assets/bookrin-worried.webp' : 'assets/bookrin-magic.webp';
         $('guide-image').alt = stage === 1 ? 'こまっているブックリン' : '魔法を教えるブックリン';
         $('guide-text').textContent = stage === 1
-          ? '本についた魔法のラベルが、今いる場所を教えてくれるよ。'
+          ? '背中の白いラベルは、その本が帰るたなの番号だよ。'
           : '本のラベルを1冊ずつ読む仕事を、コンピューターにたのもう。';
         $('mission-label').textContent = 'ブックリンからのおねがい';
-        $('mission-title').textContent = stage === 1 ? '地図の本は、どこにある？' : 'ちがうたなにある5冊を戻そう';
+        $('mission-title').textContent = stage === 1 ? 'たなの番号と、本の番号を見くらべよう' : 'ちがうたなにある5冊を戻そう';
         $('mission-note').textContent = stage === 1
-          ? '下の本をえらんで、「いつものたな」と「今いる場所」を見くらべよう。'
+          ? '番号がちがう本をタップして、戻すたなをえらぼう。'
           : 'プログラムの決まりに合う本だけが、いつものたなへ飛んでいくよ。';
         $('shelf-title').textContent = stage === 1 ? '子どもの本コーナー（8冊）' : '図書室ぜんぶの本（10,000冊）';
         $('total-count').textContent = format(books.length);
         $('pagination').hidden = stage === 1;
-        $('books').className = 'books' + (stage === 2 ? ' large' : '');
-        $('books').setAttribute('aria-label', stage === 1 ? '8冊の本' : '1万冊のうち、今見ている100冊');
+        $('books').className = 'books bookcase' + (stage === 2 ? ' large' : '');
+        $('books').setAttribute('aria-label', stage === 1 ? '8冊の本' : '図書室の本だな');
         $('next-stage').hidden = true;
         $('repair-board').hidden = stage === 1;
         renderRepairList();
         $('program-invite').hidden = stage === 1;
         $('program').hidden = true; $('completion').hidden = true;
         $('layout').classList.remove('with-program');
-        $('tip').textContent = stage === 1 ? '' : '記録は蔵書番号順に100件ずつ表示。';
+        document.body.dataset.stage = stage;
+        $('tip').textContent = stage === 1 ? '' : 'たなを切りかえると、その場所にある本が見られるよ。';
         $('feedback').className = 'feedback';
-        $('feedback').textContent = stage === 1 ? 'まず、本を1冊えらんでみよう。' : '「プログラミングを始める」を押してみよう。';
+        $('feedback').textContent = stage === 1 ? '4つのたなに、8冊。ちがうたなにいる本はどれかな？' : '「プログラミングを始める」を押してみよう。';
         resetLesson();
         $('shelf-select').replaceChildren();
         if (stage === 2) {
           for (let i = 0; i < 100; i++) {
             const option = document.createElement('option'); option.value = i;
-            option.textContent = `No. ${format(i * 100 + 1)}〜${format((i + 1) * 100)}`;
+            option.textContent = `${i + 1}番のたな`;
             $('shelf-select').append(option);
           }
         }
@@ -464,7 +496,7 @@ for (const book of books) {
         button.className = 'book' + (saved ? ' found' : opened ? ' checked' : '');
         button.toggleAttribute('data-in-place', opened && !saved && book.status === ON_SHELF && book.home === book.actual);
         button.disabled = running || !!returning;
-        button.setAttribute('aria-label', `『${book.title}』の場所を見る${saved ? (found ? '、たなに戻した本' : '、戻すリストに入れた本') : opened ? '、調べた本' : ''}`);
+        button.setAttribute('aria-label', `『${book.title}』、ラベルは${book.home}、今は${book.actual}${saved ? (found ? '、たなに戻した本' : '、戻すリストに入れた本') : opened ? '、調べた本' : ''}`);
         button.title = book.title;
         button.querySelector('.book-mark').textContent = saved ? '★' : opened ? '✓' : '✦';
         button.querySelector('.book-title').textContent = book.title;
@@ -493,17 +525,40 @@ for (const book of books) {
         flagged.set(book.id, { book, previousShelf: book.actual });
       }
 
+      function makeSpine(book) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.id = book.id;
+        button.style.setProperty('--cover', COLORS[(book.id - 1) % COLORS.length]);
+        const mark = document.createElement('span'); mark.className = 'book-mark'; mark.setAttribute('aria-hidden', 'true');
+        const title = document.createElement('span'); title.className = 'book-title';
+        const number = document.createElement('span'); number.className = 'book-number'; number.textContent = parseInt(book.home);
+        button.append(mark, title, number);
+        paintBook(button, book);
+        return button;
+      }
+
       function renderBooks() {
         const fragment = document.createDocumentFragment();
-        const start = stage === 1 ? 0 : shelf * 100;
-        books.slice(start, start + (stage === 1 ? 8 : 100)).forEach((book) => {
-          const button = document.createElement('button'); button.type = 'button'; button.dataset.id = book.id;
-          button.style.setProperty('--cover', COLORS[(book.id - 1) % COLORS.length]);
-          const mark = document.createElement('span'); mark.className = 'book-mark'; mark.setAttribute('aria-hidden', 'true');
-          const title = document.createElement('span'); title.className = 'book-title';
-          const number = document.createElement('span'); number.className = 'book-number'; number.textContent = `No. ${format(book.id)}`;
-          button.append(mark, title, number); paintBook(button, book); fragment.append(button);
-        });
+        const numbers = stage === 1 ? [1, 2, 3, 4] : [shelf + 1];
+        for (const n of numbers) {
+          const section = document.createElement('section');
+          section.className = 'cubby';
+          section.dataset.shelf = n;
+          const name = n + '番のたな';
+          const heading = document.createElement('h3');
+          heading.textContent = name;
+          section.append(heading);
+          const residents = books.filter(book => book.actual === name);
+          const perRow = stage === 1 ? 3 : 10;
+          for (let start = 0; start < residents.length; start += perRow) {
+            const rail = document.createElement('div');
+            rail.className = 'rail';
+            residents.slice(start, start + perRow).forEach(book => rail.append(makeSpine(book)));
+            section.append(rail);
+          }
+          fragment.append(section);
+        }
         $('books').replaceChildren(fragment);
         $('shelf-select').value = shelf;
         $('prev').disabled = shelf === 0 || running;
@@ -544,9 +599,11 @@ for (const book of books) {
 
       function finishReshelving() {
         found = true;
+        renderBooks();
         $('feedback').className = 'feedback success';
         if (stage === 1) {
-          $('feedback').textContent = '4番にあった『月あかりの地図』を、2番のたなに戻したよ！ ほかの本も、まちがった場所に入っていないかな？';
+          const { book, previousShelf } = [...flagged.values()][0];
+          $('feedback').textContent = `『${book.title}』が、${previousShelf}から${book.home}に戻ったよ！ これで8冊ともぴったり。`;
           $('next-stage').hidden = false;
           $('next-stage').focus();
         } else {
@@ -574,8 +631,7 @@ for (const book of books) {
         return `translate(${point.x}px, ${point.y}px) rotate(${angle}deg)`;
       }
 
-      function lightTrail(sprite) {
-        const canvas = $('magic-trail');
+      function lightTrail(sprite, canvas = $('magic-trail')) {
         const pen = canvas.getContext('2d');
         if (!pen) return () => {};
         const bounds = canvas.getBoundingClientRect();
@@ -618,6 +674,41 @@ for (const book of books) {
           cancelAnimationFrame(frameId);
           pen.clearRect(0, 0, bounds.width, bounds.height);
         };
+      }
+
+      async function returnOnShelf(book) {
+        const grid = $('books');
+        const spine = grid.querySelector(`[data-id="${book.id}"]`);
+        const first = spine.getBoundingClientRect();
+        const target = grid.querySelector(`[data-shelf="${parseInt(book.home)}"] .rail`);
+        // 本を行き先に置き、見た目だけを元の場所から飛ばす。
+        target.append(spine);
+        const last = spine.getBoundingClientRect();
+        const dx = first.left - last.left, dy = first.top - last.top;
+        const sequence = { flight: null };
+        returning = sequence;
+        updateControls();
+        if (motion()) {
+          const canvas = document.createElement('canvas');
+          canvas.className = 'shelf-trail';
+          canvas.setAttribute('aria-hidden', 'true');
+          grid.append(canvas);
+          spine.style.zIndex = 4;
+          const arc = Array.from({length: 25}, (_, i) => {
+            const t = i / 24, lift = Math.sin(t * Math.PI);
+            return { transform: `translate(${dx * (1-t)}px, ${dy * (1-t) - 36 * lift}px) rotate(${-12*lift}deg) scale(${1+.12*lift})`,
+              filter: `drop-shadow(0 0 ${lift*12}px #ffdc7a)` };
+          });
+          sequence.flight = spine.animate(arc, {duration: 1280, easing:'ease-in-out'});
+          const clear = lightTrail(spine, canvas);
+          try { await sequence.flight.finished; }
+          catch { /* 最初から遊びなおした場合 */ }
+          finally { clear(); canvas.remove(); }
+        }
+        if (returning !== sequence) return;
+        book.actual = book.home;
+        returning = null;
+        finishReshelving();
       }
 
       async function returnBooksWithMagic() {
@@ -722,7 +813,8 @@ for (const book of books) {
           return paragraph;
         }));
         $('record-message').textContent = flagged.has(book.id) ? (found ? 'いつものたなに戻したよ。' : '戻す本のリストに入っているよ。') : '';
-        $('flag-book').hidden = flagged.has(book.id) || found;
+        $('choose-shelf').hidden = stage !== 1 || !needsReshelving(book) || found;
+        $('flag-book').hidden = stage === 1 || flagged.has(book.id) || found;
         $('flag-book').textContent = stage === 1 ? '魔法でこの本を戻す' : '戻す本に選ぶ';
         const inPlace = book.status === ON_SHELF && book.actual === book.home;
         $('shelf-ok-book').hidden = !inPlace;
@@ -737,6 +829,17 @@ for (const book of books) {
         if (button) button.classList.add('shelf-pulse');
       });
       $('close-book').addEventListener('click', () => $('book-dialog').close());
+      $('choose-shelf').addEventListener('click', event => {
+        const choice = event.target.closest('[data-home]');
+        if (!choice || !activeBook || found || returning || stage !== 1) return;
+        if (Number(choice.dataset.home) !== parseInt(activeBook.home)) {
+          $('record-message').textContent = `背中のラベルは「${parseInt(activeBook.home)}」だよ。同じ番号のたなをえらんでね。`;
+          return;
+        }
+        flagBook(activeBook);
+        $('book-dialog').close();
+        void returnOnShelf(activeBook);
+      });
       $('flag-book').addEventListener('click', () => {
         if (!activeBook || found || running) return;
         if (!needsReshelving(activeBook)) {
@@ -749,13 +852,9 @@ for (const book of books) {
         }
         flagBook(activeBook);
         $('book-dialog').close();
-        if (stage === 1) {
-          void returnBooksWithMagic();
-        } else {
-          updateControls();
-          renderRepairList();
-          $('feedback').textContent = `戻す本のリストに入れたよ（${flagged.size} / 5冊）。`;
-        }
+        updateControls();
+        renderRepairList();
+        $('feedback').textContent = `戻す本のリストに入れたよ（${flagged.size} / 5冊）。`;
       });
       $('reshelve').addEventListener('click', () => {
         if (stage === 2 && flagged.size === REPAIR_TOTAL) void returnBooksWithMagic();
