@@ -161,8 +161,7 @@ nav {
     0 0 12px #ffe4a76b;
   outline: 0;
 }
-.hud,
-#camera-controls {
+.hud {
   position: absolute;
   top: 10px;
   z-index: 2;
@@ -218,34 +217,6 @@ nav {
   border: 1px solid #abc2ac;
   border-radius: 8px;
   padding: 14px 18px;
-}
-#camera-controls {
-  right: 12px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-fieldset {
-  border: 1px solid #9c906d;
-  background: #102029e8;
-  border-radius: 6px;
-  padding: 2px;
-}
-legend {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  clip-path: inset(50%);
-  overflow: hidden;
-}
-fieldset button {
-  border: 0;
-  background: transparent;
-  padding: 4px 8px;
-}
-[aria-pressed='true'] {
-  color: #2e3024;
-  background: #ead29c;
 }
 footer {
   min-height: 83px;
@@ -561,15 +532,6 @@ kbd {
     font-size: 0.84rem;
     padding: 4px 7px;
   }
-  #camera-controls {
-    top: 7px;
-    right: 5px;
-    font-size: 0.86rem;
-    gap: 3px;
-  }
-  #pause {
-    padding: 4px;
-  }
   .letter img {
     width: 52px;
   }
@@ -604,7 +566,6 @@ kbd {
 
 @media (max-width: 500px) {
   header .brand,
-  header nav a,
   header nav button {
     white-space: nowrap;
   }
@@ -620,4 +581,63 @@ kbd {
   #titles span {
     white-space: normal;
   }
+}
+
+#shelf-stars {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+#shelf-stars li {
+  position: absolute;
+  width: 0;
+  height: 0;
+  white-space: nowrap;
+}
+#shelf-stars span {
+  position: absolute;
+  left: var(--dx);
+  bottom: var(--rise);
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 4px;
+  color: #fff4c7;
+  background: #382d20;
+  border: 1px solid #ffe390;
+  border-radius: 6px;
+  font: bold clamp(11px, 1vw, 15px)/1.15 'Hiragino Sans', sans-serif;
+  animation: star-rise .52s ease-out both;
+}
+#shelf-stars span::before {
+  content: '★';
+  color: #ffdb57;
+  font-size: 1.4em;
+}
+#shelf-stars li::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: -1px;
+  width: 2px;
+  height: var(--stem);
+  background: #ffe195;
+  transform-origin: bottom center;
+  transform: rotate(var(--angle));
+}
+@keyframes star-rise {
+  from { opacity: 0; transform: translateY(7px) scale(.8); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #shelf-stars span { animation: none; }
+}
+
+@media (max-width: 700px) {
+  #shelf-stars span { gap: 1px; padding: 0 3px; font-size: 11px; }
+  #shelf-stars small { display: none; }
 }

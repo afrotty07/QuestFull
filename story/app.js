@@ -47,7 +47,7 @@ function playWithout3D() {
   room?.stop();
   chapter('unavailable');
   $('book-buttons').inert = true;
-  for (const id of ['editor', 'camera-controls', 'ending', 'next', 'caption', 'titles']) $(id).hidden = true;
+  for (const id of ['editor', 'shelf-stars', 'ending', 'next', 'caption', 'titles']) $(id).hidden = true;
   const link = document.createElement('a');
   link.href = '../';
   link.textContent = '2D版で物語を遊ぶ';
@@ -151,10 +151,12 @@ function present() {
   const first = 'わたしはリベル。きみが見つけた決まりを、コードにしよう！ scan で1番のたなをえらんでね。';
   sayLibel(
     triedRange && range
-      ? '星が増えたかな？ 最後は100にして、図書室ぜんぶのたなを調べよう！'
+      ? '星が浮かんだのは、まいごの本がいるたなだよ。最後は100にしてみよう！'
       : step === 0
         ? first
-        : line,
+        : key === 'mark'
+          ? 'mark は「印をつける」。まいごの本に印をつけると、そのたなの上に星が出るよ。'
+          : line,
   );
   word.focus({ preventScroll: true });
   if (range) word.select();
@@ -239,14 +241,13 @@ async function result(data) {
   }
   const close = ['scan', 'for', 'if'].includes(key);
   room.setView(close ? 'source' : 'wide');
-  room.findings(data);
+
   locationText(close ? '1番のたな' : '調べたたな', close ? data.available + ' 冊' : scope + ' / 100 たな');
   const messages = {
     scan: '1番のたなをえらんだよ。',
     for: '1冊ずつ調べたよ。',
     if: '番号がちがう3冊が青く光ったよ！',
-    mark: '本と帰る場所に、金色の星をつけたよ。',
-    range: '1〜' + scope + '番を調べたら、星が' + data.marked.length + 'こ！',
+    mark: '1番のたなの上に星が出たよ。見つけた本は3冊！',
   };
   if ((key === 'for' || key === 'range') && !reduced.matches) {
     caption('本を1冊ずつ調べているよ…');
@@ -258,8 +259,9 @@ async function result(data) {
     }
     $('stage').classList.remove('scanning');
   }
+  const shelves = room.findings(data);
   stats(data.checked, data.found.length, data.marked.length);
-  caption(messages[key]);
+  caption(key === 'range' ? shelves + 'このたなで、まいごの本を' + data.found.length + '冊見つけたよ！' : messages[key]);
   if (key === 'range' && scope < 100) triedRange = true;
   else step++;
   present();
@@ -278,25 +280,6 @@ function buildRoutes(ids) {
   );
 }
 
-let cameraMode,
-  paused = false;
-const flyingCaption = () => (cameraMode === 'cinema' ? '1番のたな → 3番のたな' : '10か所のたな → 3番のたな');
-const cameraButtons = [...document.querySelectorAll('[data-camera]')];
-function cameraModeTo(value) {
-  cameraMode = value;
-  room.setCamera(value);
-  if (phase === 'flight' && !paused) caption(flyingCaption());
-  for (const b of cameraButtons) b.setAttribute('aria-pressed', String(b.dataset.camera === value));
-}
-cameraButtons.forEach((b) => b.addEventListener('click', () => cameraModeTo(b.dataset.camera)));
-$('pause').addEventListener('click', () => {
-  if (phase !== 'flight') return;
-  paused = room.pause();
-  $('pause').textContent = paused ? '続きから' : '一時停止';
-  if (paused) caption('飛行中にひと休み');
-  else caption(flyingCaption());
-});
-
 async function homecoming() {
   chapter('flight');
   $('ending').hidden = true;
@@ -304,22 +287,16 @@ async function homecoming() {
   $('records').open = false;
   $('gift').hidden = false;
   $('editor').hidden = true;
-  $('camera-controls').hidden = false;
-  $('pause').disabled = false;
-  $('pause').textContent = '一時停止';
-  paused = false;
   window.scrollTo({ top: 0, behavior: 'instant' });
   locationText('3番のたな', '87 / 100 冊');
-  caption(flyingCaption());
+  caption('10か所のたなから、3番のたなへ！');
   sayLibel('sendhome！ きみのコードで、13冊がいっせいに帰っていくよ。');
-  $('pause').focus({ preventScroll: true });
   await room.fly((count) => {
     $('inventory').textContent = count + ' / 100 冊';
   });
   if (phase !== 'flight') return;
   for (const b of room.library.moving) catalogue[b.id - 1].shelf = catalogue[b.id - 1].home;
   chapter('shelf-full');
-  $('pause').disabled = true;
   caption('3番のたなに100冊、ぜんぶそろった！');
   sayBook('わあ、どの本も自分の場所に帰れたね！', true);
   await delay(2200);
@@ -335,9 +312,6 @@ $('gift').addEventListener('click', () => {
   $('gift').hidden = true;
   $('prize').hidden = false;
   $('prize').focus({ preventScroll: true });
-});
-$('replay').addEventListener('click', () => {
-  if (phase === 'done') void homecoming();
 });
 $('next').addEventListener('click', () => {
   if (phase === 'welcome') {
@@ -358,9 +332,8 @@ $('scene').addEventListener('webglcontextlost', (e) => {
   playWithout3D();
 });
 try {
-  const { openRoom } = await import('./room.js?v=hall1');
+  const { openRoom } = await import('./room.js?v=stars1');
   room = await openRoom($('scene'), $('book-buttons'), small, catalogue, choose);
-  cameraModeTo(room.mode);
   $('loading').hidden = true;
   chapter('welcome');
   sayBook('ぼくはブックリン。この図書館の案内役だよ！ 読書会で使う本を、いっしょに見てくれる？');

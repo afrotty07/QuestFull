@@ -1,9 +1,9 @@
 import * as T from '../flight/vendor/three-r187.min.js';
 import { buildLibrary, v } from '../flight/library.js?v=hall1';
-import { makeFlight, duration } from '../flight/flight.js?v=hall1';
+import { makeFlight, duration } from '../flight/flight.js?v=stars1';
 
 import { buildStacks, hallView } from './stacks.js';
-import { loadGuides } from './guides.js';
+import { loadGuides } from './guides.js?v=stars1';
 
 const ease = T.MathUtils.smoothstep;
 const covers = ['#355e53', '#714756', '#354f76', '#785231', '#61436d', '#3a6353', '#804d42', '#35616c'];
@@ -196,9 +196,7 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
     elapsed = 0,
     previous = 0,
     raf = 0;
-  let mode = reduced.matches ? 'wide' : 'cinema',
-    paused = false,
-    dirty = true,
+  let dirty = true,
     flightRatio = 1.4,
     guideTime = 0;
   let flightTime = 0,
@@ -218,6 +216,95 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
   edges.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
   const outlines = new T.LineSegments(edges,new T.LineBasicMaterial({color:0x95ffd4,toneMapped:false}));
   scene.add(outlines);
+  const shelfStars = document.getElementById('shelf-stars');
+  const starLabels = new Map();
+  function updateStars(byShelf) {
+    for (const [number, label] of starLabels) {
+      if (!byShelf.has(number)) {
+        label.remove();
+        starLabels.delete(number);
+      }
+    }
+    for (const [number, count] of byShelf) {
+      if (starLabels.has(number)) continue;
+      const label = document.createElement('li');
+      label.dataset.shelf = number;
+      label.setAttribute('aria-label', number + '番のたな、' + count + '冊');
+      const tag = document.createElement('span');
+      tag.append(String(number));
+      const suffix = document.createElement('small');
+      suffix.textContent = '番';
+      tag.append(suffix);
+      label.append(tag);
+      shelfStars.append(label);
+      starLabels.set(number, label);
+    }
+  }
+  function positionStars() {
+    if (shelfStars.hidden) return;
+    const blocked = [];
+    const stageBox = shelfStars.getBoundingClientRect();
+    const hud = canvas.parentElement.querySelector('.hud').getBoundingClientRect();
+    blocked.push({
+      left: hud.left - stageBox.left,
+      right: hud.right - stageBox.left,
+      top: hud.top - stageBox.top,
+      bottom: hud.bottom - stageBox.top,
+    });
+    const projected = [];
+    for (const [number, label] of starLabels) {
+      const { x, y, z, h } = fronts.get(number);
+      screen.set(x, y + h / 2 + 0.15, z).project(camera);
+      label.hidden = Math.abs(screen.z) > 1 || Math.abs(screen.x) > 1 || Math.abs(screen.y) > 1;
+      if (!label.hidden)
+        projected.push({ label, x: ((screen.x + 1) * width) / 2, y: ((1 - screen.y) * height) / 2 });
+    }
+    // Keep each pointer on its cabinet. Move the tag when neighbouring tags would touch.
+    projected.sort((a, b) => a.y - b.y || a.x - b.x);
+    for (const { label, x, y } of projected) {
+      const tag = label.firstElementChild,
+        w = tag.offsetWidth,
+        h = tag.offsetHeight;
+      const gutter = 3;
+      let dx = 0,
+        rise = 6;
+      let shortest = Infinity;
+      for (let level = 0; level < projected.length; level++) {
+        const bottom = Math.max(h + gutter, y - 6 - level * (h + gutter));
+        const lift = y - bottom;
+        if (lift >= shortest) break;
+        for (const shift of [0, -0.3, 0.3, -0.65, 0.65, -1, 1, -1.4, 1.4, -1.9, 1.9, -2.4, 2.4]) {
+          const center = Math.max(w / 2 + gutter, Math.min(width - w / 2 - gutter, x + shift * w));
+          const offset = center - x;
+          const distance = Math.hypot(offset, lift);
+          if (distance >= shortest) continue;
+          const left = center - w / 2,
+            right = center + w / 2,
+            top = bottom - h;
+          if (
+            blocked.some(
+              (r) =>
+                right + gutter > r.left &&
+                r.right + gutter > left &&
+                bottom + gutter > r.top &&
+                r.bottom + gutter > top,
+            )
+          )
+            continue;
+          dx = offset;
+          rise = lift;
+          shortest = distance;
+        }
+      }
+      blocked.push({ left: x + dx - w / 2, right: x + dx + w / 2, top: y - rise - h, bottom: y - rise });
+      label.style.left = x + 'px';
+      label.style.top = y + 'px';
+      label.style.setProperty('--dx', dx + 'px');
+      label.style.setProperty('--rise', rise + 'px');
+      label.style.setProperty('--stem', Math.hypot(dx, rise) + 'px');
+      label.style.setProperty('--angle', Math.atan2(dx, rise) + 'rad');
+    }
+  }
   function showScope() {
     outlines.visible = view === 'source' || view === 'wide';
     edges.setDrawRange(0,scope*8);
@@ -306,7 +393,7 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
     requestFrame();
   }
   function fitBuffer() {
-    const flying = (view === 'flight' && !paused) || (view === 'tour' && guideTime < 5.2 && !reduced.matches);
+    const flying = view === 'flight' || (view === 'tour' && guideTime < 5.2 && !reduced.matches);
     // Use the extra Retina pixels for reading spines and smaller frames for the moving camera.
     const pixelBudget = flying ? 1300000 : 2600000;
     const scale = Math.min(
@@ -339,7 +426,8 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
     buttons.hidden = next !== 'manual';
     for (const [num, group] of tags) group.visible = (next === 'inspect' || next === 'source') && n === num;
     gapBadges.visible = next === 'target' || next === 'wide';
-    halos.visible = next !== 'manual' && next !== 'flight' && next !== 'complete';
+    halos.visible = next === 'source' || next === 'inspect';
+    shelfStars.hidden = next !== 'wide';
     showScope();
   }
   function targets() {
@@ -394,9 +482,16 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
       to.visible = markedIds.has(id);
       from.material.color.set(markedIds.has(id) ? 0xffd068 : 0x91faff);
     }
+    const byShelf = new Map();
+    for (const id of markedIds) {
+      const n = catalogue[id - 1].shelf;
+      byShelf.set(n, (byShelf.get(n) || 0) + 1);
+    }
+    updateStars(byShelf);
     for (const badge of gapBadges.children) badge.visible = !markedIds.has(badge.userData.id);
     showScope();
     invalidate();
+    return byShelf.size;
   }
   function peek(n) {
     setView('inspect', n);
@@ -446,9 +541,9 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
   }
   function fly(onCount) {
     setView('flight');
+    resize();
     flightTime = 0;
     previous = 0;
-    paused = false;
     return new Promise((resolve) => {
       landing = { resolve, onCount, last: 87 };
     });
@@ -456,7 +551,7 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
   function render(now) {
     raf = 0;
     if (document.hidden || view === 'unavailable') return;
-    const live = view === 'flight' && !paused;
+    const live = view === 'flight';
     // Leave the frame queue empty at rest and pace animations to about 30 fps.
     if (!dirty && previous && now - previous < 30) {
       requestFrame();
@@ -473,7 +568,11 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
       if (live) flightTime += dt;
       const done = flightTime >= (reduced.matches ? 1.05 : duration);
       const t = reduced.matches ? (flightTime > 0.48 ? duration : 0) : Math.min(duration, flightTime);
-      flight.view(t, aspect, mode, reduced.matches);
+      if (done) {
+        // All of the books have landed. Hold a still view of the whole restored shelf.
+        camera.position.set(0.3, 3.6, Math.max(11.4, 16.3 / aspect));
+        camera.lookAt(0, 2.65, 0.3);
+      } else flight.view(aspect);
       const count = 87 + flight.draw(t, reduced.matches ? 0 : elapsed, false, reduced.matches);
       if (landing && count !== landing.last) {
         landing.last = count;
@@ -502,12 +601,13 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
       flight.draw(0, reduced.matches ? 0 : elapsed, false, true);
       drawManual(dt);
       positionButtons();
+      positionStars();
     }
     drawGuides(view, guideTime, camera, reduced.matches);
     fitBuffer();
     renderer.render(scene, camera);
-    const guideFlying = !reduced.matches && ((view === 'welcome' && guideTime < 3.7) || (view === 'tour' && guideTime < 5.2));
-    if ((view === 'flight' && !paused) || movingCamera || manualMove || nudge || guideFlying) requestFrame();
+    const guideFlying = !reduced.matches && ((view === 'welcome' && guideTime < 3.7) || (view === 'tour' && guideTime < 5.2) || (view === 'target' && guideTime < 2));
+    if (view === 'flight' || movingCamera || manualMove || nudge || guideFlying) requestFrame();
     else previous = 0;
   }
   const drawGuides = await guidesReady;
@@ -526,7 +626,6 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
   setView('welcome');
   return {
     library,
-    mode,
     peek,
     startLesson,
     findings,
@@ -537,16 +636,6 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
       if (nudge) nudge.book.mesh.position.copy(nudge.book.rest);
       nudge = { book, time: 0 };
       invalidate();
-    },
-    setCamera(value) {
-      mode = value;
-      invalidate();
-    },
-    pause() {
-      paused = !paused;
-      invalidate();
-      previous = 0;
-      return paused;
     },
     stop() {
       view = 'unavailable';
