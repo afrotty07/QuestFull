@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0d1a22" />
+    <title>星あかりの図書館｜ライブラリークエスト 3D</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%23101e27'/%3E%3Cpath fill='%23ffe3a4' d='m20 3 4 12 12 5-12 4-4 13-4-13-12-4 12-5z'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <div class="app">
+      <header>
+        <div class="identity">
+          <span class="seal" aria-hidden="true">✦</span>
+          <div>
+            <p>ライブラリークエスト</p>
+            <h1>星あかりの図書館</h1>
+          </div>
+        </div>
+        <a class="original" href="../">元のゲームへ <span aria-hidden="true">↗</span></a>
+      </header>
+      <main id="stage" aria-label="本が飛ぶ星あかりの図書館">
+        <canvas id="scene" role="img" aria-label="左右の本棚と、まんなかにある3番の本棚"></canvas>
+        <div class="vignette"></div>
+        <div id="counter" class="overlay counter">
+          <span>3番の本棚</span>
+          <div><b id="filled">87</b><small> / 100 冊</small></div>
+        </div>
+        <fieldset class="overlay cameras">
+          <legend>カメラ</legend>
+          <button type="button" data-camera="cinema" aria-pressed="true">本を追う</button
+          ><button type="button" data-camera="wide" aria-pressed="false">全体を見る</button>
+        </fieldset>
+        <div id="origin" class="origin" hidden></div>
+        <div id="message" class="notice" role="status">図書館を開いています…</div>
+        <div id="keyword" class="prize" hidden>
+          <p>ブックリンからのお礼</p>
+          <strong>グローバル</strong><span>スタンプラリーの台紙に書こう。</span>
+        </div>
+      </main>
+      <footer>
+        <div class="dialogue">
+          <div class="portrait"><img id="mascot" src="../assets/bookrin-worried.webp" alt="" /></div>
+          <div>
+            <b id="speaker">ブックリン</b>
+            <p id="story" role="status">13冊の本がまいごだよ。星のついた本を、3番のたなに戻して！</p>
+          </div>
+        </div>
+        <form id="controls">
+          <label for="spell">魔法のコード <kbd>sendhome</kbd></label>
+          <div class="actions">
+            <input
+              id="spell"
+              placeholder="小文字で入力"
+              autocomplete="off"
+              spellcheck="false"
+              autocapitalize="off"
+              aria-describedby="input-tip"
+              disabled
+            /><button id="cast" type="submit" disabled>✦ 本を飛ばす</button>
+          </div>
+          <span id="input-tip">Enterキーでも、ボタンでも飛ばせるよ。</span>
+        </form>
+        <button id="gift" type="button" aria-expanded="false" aria-controls="keyword" hidden>
+          キーワードを受け取る
+        </button>
+      </footer>
+    </div>
+    <noscript>この図書館を開くには、ブラウザでJavaScriptをオンにしてください。</noscript>
+  </body>
+</html>

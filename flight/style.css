@@ -1,0 +1,375 @@
+:root {
+  color-scheme: dark;
+  color: #fff6e7;
+  background: #0c1720;
+  font-family: 'Hiragino Sans', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, sans-serif;
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body,
+p,
+h1 {
+  margin: 0;
+}
+button,
+input {
+  font: inherit;
+}
+button,
+a,
+input {
+  touch-action: manipulation;
+}
+button {
+  cursor: pointer;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 3px solid #ffe29a;
+  outline-offset: 3px;
+}
+.app {
+  display: grid;
+  grid-template-rows: auto minmax(220px, 1fr) auto;
+  height: 100vh;
+  height: 100svh;
+  min-height: 480px;
+}
+header,
+footer {
+  padding-inline: clamp(14px, 3.5vw, 64px);
+  background: #101f27;
+}
+header {
+  min-height: 60px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #506059;
+  gap: 14px;
+}
+.identity {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.seal {
+  display: grid;
+  place-items: center;
+  width: 39px;
+  height: 39px;
+  border: 1px solid #b29b68;
+  border-radius: 50%;
+  color: #f3ce85;
+  font:
+    30px/1 Georgia,
+    serif;
+  box-shadow:
+    inset 0 0 0 3px #182f36,
+    inset 0 0 0 4px #6d684c;
+}
+.identity p {
+  font-size: 0.75rem;
+  color: #dbccaa;
+  letter-spacing: 0.12em;
+  font-weight: 650;
+}
+h1 {
+  font-family: 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  font-size: clamp(1.25rem, 2vw, 1.7rem);
+  line-height: 1.3;
+  letter-spacing: 0.07em;
+}
+.original {
+  color: #ecdcba;
+  font-size: 1rem;
+  text-underline-offset: 0.3em;
+  text-decoration-color: #817a63;
+  white-space: nowrap;
+}
+#stage {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  isolation: isolate;
+  background: radial-gradient(ellipse at center, #184253, #07131e);
+}
+#scene,
+.vignette {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  display: block;
+}
+.vignette {
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 45%, #06101852 100%);
+}
+.overlay {
+  position: absolute;
+  top: 14px;
+  background: #0c1b25dc;
+  border: 1px solid #9f956e8c;
+  color: #fff2d2;
+}
+.counter {
+  left: clamp(10px, 2vw, 30px);
+  padding: 7px 14px;
+  border-radius: 3px 11px;
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+.counter b {
+  font:
+    650 clamp(1.6rem, 2.8vw, 2.2rem)/1.1 Georgia,
+    serif;
+  color: #ffe3a6;
+  font-variant-numeric: tabular-nums;
+}
+.counter small {
+  font-size: 1rem;
+}
+.cameras {
+  right: clamp(10px, 2vw, 30px);
+  margin: 0;
+  padding: 3px;
+  display: flex;
+  border-radius: 8px;
+}
+.cameras legend {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.cameras button {
+  border: 0;
+  color: #f1e5cf;
+  background: transparent;
+  border-radius: 5px;
+  padding: 6px 10px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+.cameras [aria-pressed='true'] {
+  background: #e1cb9c;
+  color: #2e3028;
+}
+.origin,
+.notice,
+.prize {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #ffe8ba;
+  background: #0c1b25eb;
+  border: 1px solid #bea478;
+  text-align: center;
+}
+.origin {
+  bottom: 12px;
+  border-radius: 20px;
+  padding: 5px 16px;
+  font-weight: 700;
+}
+.notice,
+.prize {
+  top: 43%;
+  padding: 18px 24px;
+  border-radius: 12px;
+  max-width: 90%;
+}
+.notice a {
+  color: #ffe4a7;
+}
+.prize {
+  box-shadow: 0 0 65px #e9c37645;
+}
+.prize strong {
+  display: block;
+  color: #ffdd86;
+  font:
+    800 clamp(2.25rem, 5vw, 4rem)/1.45 'Yu Mincho',
+    serif;
+}
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(12px, 2.5vw, 40px);
+  padding-block: 12px;
+  border-top: 1px solid #7d7559;
+}
+.dialogue {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 650px;
+}
+.portrait {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: clamp(46px, 6vw, 70px);
+  aspect-ratio: 1;
+  background: #f6e9c7;
+  border: 2px solid #bba776;
+  border-radius: 50%;
+}
+.portrait img {
+  width: 96%;
+  height: 96%;
+  object-fit: contain;
+}
+.dialogue b,
+form label {
+  color: #e1c78a;
+  font-size: 0.94rem;
+  font-weight: 750;
+}
+.dialogue p {
+  font-size: clamp(1.05rem, 1.55vw, 1.3rem);
+  line-height: 1.48;
+  font-weight: 650;
+}
+form {
+  flex: none;
+}
+form label {
+  display: block;
+  margin-bottom: 4px;
+}
+kbd {
+  font:
+    700 1.06rem ui-monospace,
+    Menlo,
+    monospace;
+  color: #ffe2a1;
+}
+.actions {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+#spell {
+  padding: 7px 10px;
+  width: 9.6em;
+  border: 1px solid #657a78;
+  border-radius: 6px;
+  color: #aaf3da;
+  background: #081820;
+  font:
+    650 1rem/1.35 ui-monospace,
+    Menlo,
+    monospace;
+}
+#cast,
+#gift {
+  min-height: 39px;
+  border: 1px solid #efcb79;
+  border-radius: 7px;
+  background: #f2d28b;
+  color: #30291b;
+  font-size: 1.06rem;
+  font-weight: 800;
+  padding: 6px 14px;
+}
+#cast:hover,
+#gift:hover {
+  background: #ffe5a9;
+}
+button:disabled,
+input:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+#input-tip {
+  display: block;
+  margin-top: 4px;
+  color: #c4d1ce;
+  font-size: 0.91rem;
+}
+@media (max-width: 800px) {
+  header,
+  footer {
+    padding-inline: 12px;
+  }
+  footer {
+    flex-wrap: wrap;
+    gap: 6px 12px;
+  }
+  .dialogue {
+    min-width: 230px;
+  }
+  #gift {
+    font-size: 1rem;
+  }
+}
+@media (max-width: 580px) {
+  .app {
+    min-height: 585px;
+  }
+  header {
+    min-height: 54px;
+  }
+  .dialogue {
+    flex-basis: 100%;
+    gap: 8px;
+  }
+  .portrait {
+    width: 40px;
+  }
+  footer {
+    padding-block: 8px;
+  }
+  #controls {
+    flex: 1;
+  }
+  #spell {
+    flex: 1;
+    min-width: 6em;
+    width: 0;
+  }
+  .overlay {
+    top: 8px;
+  }
+  .counter {
+    font-size: 0.83rem;
+    padding: 4px 8px;
+  }
+  .counter small,
+  .cameras button {
+    font-size: 0.9rem;
+  }
+  .cameras button {
+    padding: 6px 8px;
+  }
+  .origin {
+    width: max-content;
+    max-width: 90%;
+  }
+}
+
+#stage[data-state='unavailable'] .overlay {
+  display: none;
+}
+#stage[data-state='unavailable'] .notice {
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(90%, 650px);
+  padding: 10px 12px;
+}
+.notice video {
+  display: block;
+  width: 100%;
+  max-height: 31vh;
+  margin: 6px auto;
+}
