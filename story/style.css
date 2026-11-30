@@ -59,6 +59,98 @@ a {
   color: #ebd7a7;
   text-underline-offset: 0.22em;
 }
+#title-screen {
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  align-items: center;
+  padding: clamp(42px, 8vh, 100px) clamp(32px, 9vw, 160px);
+  background: #10242d url('title-library.webp') 65% center / cover no-repeat;
+}
+#title-screen::before,
+#title-screen::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+}
+#title-screen::before {
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #091c26fc 1%, #0b202bea 21%, #0c222ecf 36%, #0c232d38 64%, transparent 82%),
+    linear-gradient(0deg, #0a1b296e, transparent 42%);
+}
+#title-screen::after {
+  inset: clamp(9px, 1.5vw, 24px);
+  border: 1px solid #e5ca8a67;
+}
+.cover-copy { width: fit-content; }
+.cover-series {
+  display: flex;
+  align-items: center;
+  gap: 0.65em;
+  color: #f2d999;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  font-size: clamp(0.97rem, 1.55vw, 1.25rem);
+}
+.cover-series span { font-size: 1.4em; }
+#game-title {
+  margin: 0.26em 0 0.24em;
+  color: #fff4d6;
+  font: 750 clamp(3.2rem, min(7vw, 14vh), 7.6rem)/1.15 'Yu Mincho', 'Hiragino Mincho ProN', serif;
+  letter-spacing: 0.06em;
+  text-shadow: 0 3px 22px #05151fcc;
+}
+#game-title span { display: block; }
+.cover-subtitle {
+  color: #fff1d3;
+  font-size: clamp(1.06rem, 1.8vw, 1.5rem);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+.cover-action {
+  position: relative;
+  width: fit-content;
+  margin-top: clamp(22px, 5.6vh, 60px);
+}
+#start {
+  display: inline-flex;
+  align-items: center;
+  gap: 2.5em;
+  min-height: 50px;
+  padding: 0.62em 1.3em;
+  border: 1px solid #ffebc0;
+  border-radius: 5px;
+  background: #f3d491;
+  color: #192b2d;
+  font-size: clamp(1.12rem, 1.7vw, 1.4rem);
+}
+#start:hover:enabled { background: #ffe8b5; }
+#start:focus-visible { outline-offset: 5px; }
+#start-status {
+  position: absolute;
+  top: calc(100% + 9px);
+  width: max-content;
+  color: #fff3d2;
+  font-weight: 600;
+}
+@media (max-width: 600px) {
+  #title-screen {
+    align-items: end;
+    padding-block: 70px max(75px, 11svh);
+    background-position: 69% center;
+  }
+  #title-screen::before {
+    background: linear-gradient(0deg, #091c26 2%, #0b202bf2 26%, #0c222ea8 54%, transparent 80%);
+  }
+}
+#game[data-chapter='loading'] {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
 #game {
   height: 100vh;
   height: 100svh;

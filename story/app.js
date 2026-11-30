@@ -4,7 +4,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const catalogue = makeLibrary(),
   word = $('word');
 let room,
-  phase = 'loading',
+  phase = 'title',
   step = 0,
   scope = 1,
   worker = null,
@@ -42,6 +42,10 @@ function next(text) {
   $('next').hidden = !text;
   if (text) $('next').focus({ preventScroll: true });
 }
+function revealGame() {
+  $('title-screen').hidden = true;
+  $('game').inert = false;
+}
 function playWithout3D() {
   worker?.terminate();
   room?.stop();
@@ -54,6 +58,8 @@ function playWithout3D() {
   $('loading').replaceChildren('この画面では3Dを開けませんでした。', document.createElement('br'), link);
   $('loading').hidden = false;
   sayBook('2D版でもいっしょに本をさがせるよ。');
+  revealGame();
+  link.focus({ preventScroll: true });
 }
 
 async function choose(book) {
@@ -331,14 +337,28 @@ $('scene').addEventListener('webglcontextlost', (e) => {
   e.preventDefault();
   playWithout3D();
 });
-try {
-  const { openRoom } = await import('./room.js?v=stars1');
-  room = await openRoom($('scene'), $('book-buttons'), small, catalogue, choose);
-  $('loading').hidden = true;
-  chapter('welcome');
-  sayBook('ぼくはブックリン。この図書館の案内役だよ！ 読書会で使う本を、いっしょに見てくれる？');
-  next('8冊の本を見てみよう');
-} catch (error) {
-  console.error(error);
-  playWithout3D();
+async function startGame() {
+  chapter('loading');
+  $('start').disabled = true;
+  $('start-status').textContent = '図書館を開いています…';
+  $('game').hidden = false;
+  try {
+    const { openRoom } = await import('./room.js?v=stars1');
+    room = await openRoom($('scene'), $('book-buttons'), small, catalogue, choose);
+    if (phase !== 'loading') {
+      room.stop();
+      return;
+    }
+    $('loading').hidden = true;
+    chapter('welcome');
+    sayBook('ぼくはブックリン。この図書館の案内役だよ！ 読書会で使う本を、いっしょに見てくれる？');
+    revealGame();
+    next('8冊の本を見てみよう');
+  } catch (error) {
+    console.error(error);
+    if (phase === 'loading') playWithout3D();
+  }
 }
+$('start').addEventListener('click', startGame, { once: true });
+$('start').disabled = false;
+$('start').focus({ preventScroll: true });

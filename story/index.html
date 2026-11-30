@@ -5,14 +5,26 @@
   <meta name="theme-color" content="#12252c">
   <title>星あかりの図書館｜まいごの本をたなに戻そう</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%23101e27'/%3E%3Cpath fill='%23ffe3a4' d='m20 3 4 12 12 5-12 4-4 13-4-13-12-4 12-5z'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css?v=stars1">
-  <script src="../lesson-core.js" defer></script><script type="module" src="app.js?v=library2"></script>
+  <link rel="stylesheet" href="style.css?v=title1">
+  <script src="../lesson-core.js" defer></script><script type="module" src="app.js?v=title1"></script>
 </head>
 <body>
-<div id="game" data-chapter="loading">
+<main id="title-screen" aria-labelledby="game-title">
+  <div class="cover-copy">
+    <p class="cover-series"><span aria-hidden="true">✦</span> ライブラリークエスト</p>
+    <h1 id="game-title" aria-label="星あかりの図書館">星あかりの<span>図書館</span></h1>
+    <p class="cover-subtitle">まいごの本を、たなに戻そう。</p>
+    <div class="cover-action">
+      <button id="start" type="button" disabled>はじめる <span aria-hidden="true">→</span></button>
+      <p id="start-status" role="status"></p>
+    </div>
+    <noscript>ゲームを開くにはJavaScriptをオンにしてください。</noscript>
+  </div>
+</main>
+<div id="game" data-chapter="title" hidden inert>
   <header>
     <div class="brand"><span class="seal" aria-hidden="true">✦</span><div><span>ライブラリークエスト</span><h1>星あかりの図書館</h1></div></div>
-    <nav aria-label="ゲームの操作"><button id="restart" type="button">はじめから</button></nav>
+    <nav aria-label="ゲームの操作"><button id="restart" type="button">タイトルに戻る</button></nav>
   </header>
   <main id="workspace">
     <section id="stage" aria-labelledby="place">
@@ -57,5 +69,4 @@
     <details id="records"><summary>13冊はどのたなから戻った？</summary><ul id="routes"></ul></details>
   </div></div>
 </section>
-<noscript>ゲームを開くにはJavaScriptをオンにしてください。</noscript>
 </body></html>
