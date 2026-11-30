@@ -208,7 +208,7 @@
       }
       $('examples').append(section);
     }
-    guide('bookrin-worried','困った顔のブックリン','ブックリン','1番のたなに3冊、2番にも2冊！ 図書室には1万冊もあるのに、どうしよう！');
+    guide('bookrin-worried','困った顔のブックリン','ブックリン','1番のたなに3冊、2番にも2冊！ 図書館には1万冊もあるのに、どうしよう！');
     $('second-speaker').hidden = false;
     nextButton('リベルと魔法を作る');
     $('board-title').focus({preventScroll:true});
@@ -284,7 +284,7 @@
     $('scope-bar').hidden = !range;
     $('scope-bar').value = scope;
     $('dialogue').textContent = triedRange
-      ? '好きな数字でも試せるよ。最後は100にして、図書室ぜんぶに広げよう！' : line;
+      ? '好きな数字でも試せるよ。最後は100にして、図書館ぜんぶのたなを調べよう！' : line;
     $('model').textContent = range ? (triedRange ? '100' : '2') : key;
     $('step-count').textContent = (step + 1) + ' / ' + lessons.length;
     $('type-prompt').textContent = range ? '数字を変えよう' : '打ってみよう';
