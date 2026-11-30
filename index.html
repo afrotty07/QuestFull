@@ -58,6 +58,9 @@
     .book-title { font-size: .75rem; line-height: 1.5; overflow-wrap: anywhere; }
     .book-number { font-size: .65rem; letter-spacing: .03em; border-top: 1px solid #ffffff55; padding-top: 6px; width: 100%; }
     .book.checked { background: #e5e8df; color: #59675e; box-shadow: none; }
+    .book[data-in-place] .book-mark { border-radius: 50%; background: #347359; color: white; padding: .12em .23em; }
+    .book[data-in-place]:hover { transform: none; }
+    .book.shelf-pulse .book-mark { animation: ok-glow .85s ease-out 2; }
     .book.found { background: #f5cf75; border-left-color: #d9ab44; color: #4b3813; box-shadow: 0 0 0 3px #d4a338; }
     .books.large { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 7px; padding-top: 4px; border-bottom-width: 5px; }
     .books.large .book { min-height: 68px; padding: 7px 2px 5px; border-left-width: 4px; border-radius: 2px 4px 4px 2px; gap: 4px; }
@@ -114,6 +117,30 @@
     .record-card { margin: 15px 0; padding: 15px; border-left: 4px solid var(--yellow); background: #f5f0de; border-radius: 5px; }
     .record-card p + p { margin-top: 4px; }
     .magic-dialog { width: min(620px, calc(100% - 24px)); padding: clamp(14px, 4vw, 27px); border-color: #665786; background: #211b38; color: #fff7e5; }
+    .thank-you { float: right; width: clamp(80px,17vw,144px); height: auto; margin: 0 0 8px 12px; }
+    .completion { display: flow-root; }
+    .casting-guide { float: right; width: 65px; height: 65px; object-fit: contain; margin-left: 12px; }
+    #magic-stage { clear: both; }
+    #magic-trail { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+    .magic-book::before { content: ''; position: absolute; inset: 4px; border: 1px solid #ffe6a488; border-radius: 2px; }
+    .magic-book::after { content: ''; position: absolute; inset: auto 1px 1px 1px; height: 3px; border-radius: 1px; background: #ffe9bc; }
+    .magic-target[data-landed] .magic-slot { box-shadow: 0 0 22px 8px #ffdaa8bb; }
+    .shelf-ok { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-top: 10px; background: #e5f1df; border-radius: 9px; color: #285136; font-weight: 650; }
+    .ok-spine { position: relative; flex: 0 0 24px; height: 32px; display: grid; place-items: center; background: var(--ok-cover, #468370); color: #fff; border: 2px solid #365f4e; border-radius: 2px 5px 3px 2px; animation: ok-glow .85s ease-out 2; }
+    .ok-spine::after { content: ''; position: absolute; width: 40px; height: 4px; bottom: -5px; border-radius: 2px; background: #a8794a; }
+    @keyframes ok-glow { 0%,100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 0 5px #8abf6855, 0 0 14px #8abf68; } }
+    .magic-target[data-landed] .magic-slot::after { content: ''; position: absolute; inset: -5px; border: 3px solid #ffdda1; border-radius: 50%; animation: landing-ring .44s ease-out both; }
+    .magic-slot { position: relative; }
+    @keyframes landing-ring { from { transform: scale(.65); opacity: 1; } to { transform: scale(2.25); opacity: 0; } }
+    #typing { margin-top: 14px; padding: 13px; border-radius: 10px; background: #fffcf2; border: 1px solid #ded4ac; }
+    .typing-guide { float: right; width: 62px; height: 62px; object-fit: contain; margin-left: 8px; }
+    #typing h4 { margin: 4px 0; }
+    #typing label { display: block; margin: 10px 0 5px; font-size: .85rem; }
+    #word-model { font-size: 1.15rem; color: #593d86; }
+    .type-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+    #typed-word { flex: 1; min-width: 100px; width: 7em; padding: 8px; border-radius: 6px; border: 1px solid #717d76; font: 1.1rem ui-monospace, monospace; }
+    #spell-preview { margin: 10px 0 0; padding: 10px; background: #243730; border-radius: 6px; color: #f2f0db; font-size: .8rem; }
+    #typing-progress, #typing-note { font-size: .8rem; }
     .magic-dialog::backdrop { background: #181126cc; }
     .magic-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; }
     .magic-header h2 { font-size: clamp(1.12rem, 4vw, 1.6rem); }
@@ -148,6 +175,12 @@
     @keyframes fall { to { transform: translateY(105vh) rotate(500deg); opacity: .2; } }
     @media (max-width: 1100px) { .layout.with-program { grid-template-columns: minmax(0, 1fr); } .books { gap: 10px; } .guide { max-width: 245px; } }
     @media (max-width: 700px) { .topbar-inner { padding: 13px 18px; } main { padding: 22px 16px 32px; } .brand { font-size: .85rem; letter-spacing: 0; } .hero { align-items: flex-start; } .guide { display: none; } .books { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; } .book { min-height: 140px; } .shelf-body { padding: 20px 16px; } .request { padding: 19px 17px; gap: 14px; } .request h2 { font-size: 1.05rem; } .books.large { grid-template-columns: repeat(5, minmax(0, 1fr)); } .books.large .book { min-height: 65px; } .books.large .book-number { font-size: .66rem; } .program { padding: 20px 16px; } .step { padding: 5px 10px; } .steps { gap: 8px; } .step-divider { width: 18px; } .pagination button { padding: 5px 8px; } }
+    @media (max-width: 700px) {
+      .hero { flex-direction: column; gap: 8px; }
+      .guide { display: flex; max-width: none; }
+      .guide img { width: 64px; height: 64px; }
+      .guide p { padding: 9px 12px; }
+    }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
   </style>
 </head>
@@ -164,7 +197,7 @@
     </nav>
     <section class="hero" aria-labelledby="title">
       <div><h1 id="title" tabindex="-1">消えた地図の本</h1><p class="intro" id="intro"></p></div>
-      <div class="guide"><img src="https://i.postimg.cc/fLXxG8jV/fu-kkurin01.png" alt="案内役のふっくりん" onerror="this.hidden=true"><p id="guide-text"></p></div>
+      <div class="guide"><img id="guide-image" src="assets/bookrin-worried.webp" alt="こまっているブックリン"><p id="guide-text"></p></div>
     </section>
     <div id="layout" class="layout">
       <section class="panel" aria-label="本探しゲーム">
@@ -204,6 +237,16 @@
             <button class="secondary" type="button" data-rule="different">いつものたなにない本だけ</button>
           </div>
           <p id="rule-feedback" class="rule-feedback" role="status"></p>
+          <form id="typing" hidden>
+            <img class="typing-guide" src="assets/bookrin-teacher.webp" alt="指をあげて教えるブックリン"><p id="typing-progress"></p>
+            <h4 id="typing-heading"></h4>
+            <p id="typing-meaning"></p>
+            <label for="typed-word">見本と同じ命令を入力しよう　<code id="word-model"></code></label>
+            <div class="type-controls"><input id="typed-word" type="text" autocapitalize="off" autocomplete="off" spellcheck="false" aria-describedby="typing-meaning typing-note"><button type="submit" class="primary">コードに入れる</button></div>
+            <p id="typing-note" role="status"></p>
+            <pre id="spell-preview" aria-label="組み立て中のコード"></pre>
+          </form>
+          <p id="shelf-ok-scan" class="shelf-ok" hidden></p>
           <p id="condition-preview" class="condition-preview" hidden><code id="added-condition"></code><br><code>&amp;&amp;</code> は「〜で、しかも〜」という意味だよ。</p>
         </div>
         <div class="run-actions"><button id="run" class="primary" type="button">▶ 試しに実行する</button><button id="stop" class="secondary" type="button" disabled>止める</button></div>
@@ -225,16 +268,18 @@
       <p class="small">本の場所を見くらべる</p>
       <h2 id="book-dialog-title"></h2>
       <div id="record-card" class="record-card"></div>
+      <div id="shelf-ok-book" class="shelf-ok" hidden></div>
       <p id="record-message" class="tip" role="status"></p>
       <div class="actions"><button id="close-book" class="secondary" type="button" autofocus>閉じる</button><button id="flag-book" class="primary" type="button">戻す本に選ぶ</button></div>
     </dialog>
     <dialog id="magic-dialog" class="magic-dialog" aria-labelledby="magic-heading">
-      <div class="magic-header">
+      <img class="casting-guide" src="assets/bookrin-magic.webp" alt="魔法をかけるブックリン"><div class="magic-header">
         <h2 id="magic-heading" tabindex="-1">本を運ぶ魔法</h2>
         <p class="magic-counter">戻った本 <strong id="magic-count">0</strong> / <span id="magic-total"></span>冊</p>
       </div>
       <p id="magic-title" class="magic-title"></p>
       <div id="magic-stage" class="magic-stage">
+        <canvas id="magic-trail" aria-hidden="true"></canvas>
         <div class="magic-path" aria-hidden="true"><span>✦</span><span>✧</span><span>✦</span></div>
         <div class="magic-shelf"><div class="magic-case" aria-hidden="true"><span id="magic-start" class="magic-slot"></span></div><p>出発するたな</p><strong id="magic-from"></strong></div>
         <div id="magic-target" class="magic-shelf magic-target"><div class="magic-case" aria-hidden="true"><span id="magic-end" class="magic-slot"></span></div><p>いつものたな</p><strong id="magic-to"></strong></div>
@@ -244,7 +289,7 @@
       <button id="skip-magic" class="secondary" type="button">結果を見る</button>
     </dialog>
     <section id="completion" class="completion" aria-labelledby="completion-title" hidden>
-      <h2 id="completion-title" tabindex="-1">読みたい本が、見つかる図書室へ。</h2>
+      <img class="thank-you" src="assets/bookrin-thanks.webp" alt="両手を上げてお礼を言うブックリン"><h2 id="completion-title" tabindex="-1">ブックリンからのお礼</h2>
       <p id="reflection"></p>
       <p class="keyword">スタンプラリーのキーワード　<span id="keyword"></span></p>
       <p style="margin-top:12px">スタンプラリーの台紙に合言葉を書いて、次のクエストへ進もう。</p>
@@ -277,6 +322,28 @@ for (const book of books) {
         'if (record.actual !== record.home)',
         `if (${SHELF_CONDITION} &&\n      record.actual !== record.home)`
       );
+      const TYPING_STEPS = [
+        { word: 'for', title: '1万冊を、1冊ずつ見る', meaning: 'for（フォー）は「くり返す」。次の本を取り出して、その本の場所を読むよ。' },
+        { word: 'if', title: 'どの本に魔法をかける？', meaning: 'if（イフ）は「もし」。今、本だなにあって、しかも、いつものたなとちがうときだけ、中の命令へ進むよ。' },
+        { word: 'sendHome', title: 'えらんだ本を、たなへ送る', meaning: 'sendHome（センドホーム）は、このゲームの「いつものたなへ送る」命令。Hだけ大文字だよ。' }
+      ];
+      // 穴の前後は実行するプログラムそのもの。入力した命令を順番にはめる。
+      const spellParts = SAMPLE.split(/\b(?:for|if|sendHome)\b/);
+      let typedWords = [];
+      function assembleSpell() {
+        return spellParts.reduce((code, part, i) => code + (i ? (typedWords[i - 1] ?? '＿＿') : '') + part, '');
+      }
+      function renderTypingStep() {
+        const step = TYPING_STEPS[typedWords.length];
+        $('typing-progress').textContent = `命令 ${typedWords.length + 1} / 3`;
+        $('typing-heading').textContent = step.title;
+        $('typing-meaning').textContent = step.meaning;
+        $('word-model').textContent = step.word;
+        $('typed-word').value = '';
+        $('spell-preview').textContent = assembleSpell();
+        $('typed-word').focus();
+      }
+
       let stage, books, checked, flagged, found, shelf, activeBook;
       let worker = null, workerUrl = null, timeout = null, frame = null, running = false;
       let runVersion = 0;
@@ -352,12 +419,14 @@ for (const book of books) {
         (stage === 1 ? $('step1') : $('step2')).setAttribute('aria-current', 'step');
         $('title').textContent = stage === 1 ? '消えた地図の本' : '今度は、図書室の1万冊';
         $('intro').textContent = stage === 1
-          ? '「明日の読書会で使う『月あかりの地図』が、2番のたなにないよ！」\n2番は図書室のパソコンに出ていた場所。ふっくりんと、本が今どこにあるか調べよう。'
-          : 'ふっくりん「地図の本が戻ったね！ 今度は1万冊。ちがうたなに入った本だけを見つけて、魔法で戻そう」';
+          ? 'ブックリン「こまったなあ。明日の読書会で使う『月あかりの地図』が、いつもの2番のたなにないんだ。いっしょにさがしてくれる？」'
+          : 'ブックリン「地図の本が戻ったね！ 今度は1万冊。ちがうたなに入った本だけを見つけて、魔法で戻そう」';
+        $('guide-image').src = stage === 1 ? 'assets/bookrin-worried.webp' : 'assets/bookrin-magic.webp';
+        $('guide-image').alt = stage === 1 ? 'こまっているブックリン' : '魔法を教えるブックリン';
         $('guide-text').textContent = stage === 1
-          ? '本をえらぶと、わたしが見回ったときの場所が見られるよ。'
-          : '1万冊もあるよ。さっきの見分け方を使えないかな？';
-        $('mission-label').textContent = 'ふっくりんからのおねがい';
+          ? '本についた魔法のラベルが、今いる場所を教えてくれるよ。'
+          : '本のラベルを1冊ずつ読む仕事を、コンピューターにたのもう。';
+        $('mission-label').textContent = 'ブックリンからのおねがい';
         $('mission-title').textContent = stage === 1 ? '地図の本は、どこにある？' : 'ちがうたなにある5冊を戻そう';
         $('mission-note').textContent = stage === 1
           ? '下の本をえらんで、「いつものたな」と「今いる場所」を見くらべよう。'
@@ -393,6 +462,7 @@ for (const book of books) {
         const opened = checked.has(book.id);
         const saved = flagged.has(book.id);
         button.className = 'book' + (saved ? ' found' : opened ? ' checked' : '');
+        button.toggleAttribute('data-in-place', opened && !saved && book.status === ON_SHELF && book.home === book.actual);
         button.disabled = running || !!returning;
         button.setAttribute('aria-label', `『${book.title}』の場所を見る${saved ? (found ? '、たなに戻した本' : '、戻すリストに入れた本') : opened ? '、調べた本' : ''}`);
         button.title = book.title;
@@ -486,7 +556,7 @@ for (const book of books) {
           $('program-status').textContent = '';
           $('program-invite').hidden = true;
           $('completion').hidden = false;
-          $('reflection').textContent = '「ありがとう！ 明日の読書会にまにあったよ」地図の本も、ちがうたなにあった5冊も、これで見つけられるね。ふっくりんからスタンプをもらおう。';
+          $('reflection').textContent = 'ブックリン「ありがとう！ 本をぜんぶ整理してくれたから、明日の読書会にまにあうよ。お礼に、きみだけにキーワードを教えるね」';
           $('keyword').textContent = 'グローバル';
           $('completion-title').focus();
         }
@@ -502,6 +572,52 @@ for (const book of books) {
 
       function bookPose(point, angle = 0) {
         return `translate(${point.x}px, ${point.y}px) rotate(${angle}deg)`;
+      }
+
+      function lightTrail(sprite) {
+        const canvas = $('magic-trail');
+        const pen = canvas.getContext('2d');
+        if (!pen) return () => {};
+        const bounds = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(bounds.width * dpr);
+        canvas.height = Math.round(bounds.height * dpr);
+        pen.scale(dpr, dpr);
+        const path = [];
+        let frameId;
+        function paint(now) {
+          const rect = sprite.getBoundingClientRect();
+          path.push({ x: rect.left + rect.width / 2 - bounds.left, y: rect.top + rect.height / 2 - bounds.top, time: now });
+          while (path.length && now - path[0].time > 280) path.shift();
+          pen.clearRect(0, 0, bounds.width, bounds.height);
+          pen.lineCap = 'round';
+          for (let i = 1; i < path.length; i++) {
+            const a = path[i - 1], b = path[i];
+            const strength = 1 - (now - b.time) / 280;
+            for (const [color, width] of [['#ad83fa', 12], ['#ffe999', 3]]) {
+              pen.beginPath();
+              pen.strokeStyle = color;
+              pen.globalAlpha = strength * (width === 3 ? 1 : .45);
+              pen.lineWidth = width * strength;
+              pen.moveTo(a.x, a.y);
+              pen.lineTo(b.x, b.y);
+              pen.stroke();
+            }
+            if (i % 3 === 0) {
+              const drift = (1 - strength) * 20;
+              const y = b.y + Math.sin(b.time / 28) * drift;
+              pen.fillStyle = '#fff7cf';
+              pen.fillRect(b.x - 1, y - 3, 2, 6);
+              pen.fillRect(b.x - 3, y - 1, 6, 2);
+            }
+          }
+          frameId = requestAnimationFrame(paint);
+        }
+        frameId = requestAnimationFrame(paint);
+        return () => {
+          cancelAnimationFrame(frameId);
+          pen.clearRect(0, 0, bounds.width, bounds.height);
+        };
       }
 
       async function returnBooksWithMagic() {
@@ -533,15 +649,18 @@ for (const book of books) {
             sprite.style.transform = bookPose(start);
             $('magic-status').textContent = `${previousShelf}から、${book.home}へ。`;
             if (motion()) {
-              const highPoint = { x: (start.x + end.x) / 2, y: Math.min(start.y, end.y) - 55 };
+              const arc = Array.from({ length: 25 }, (_, i) => {
+                const t = i / 24;
+                const lift = Math.sin(Math.PI * t);
+                const point = { x: start.x + (end.x - start.x) * t, y: start.y + (end.y - start.y) * t - 64 * lift };
+                return { transform: bookPose(point, -19 * Math.sin(2 * Math.PI * t)) + ` scale(${1 + .17 * lift})` };
+              });
               scene.setAttribute('data-flying', '');
-              sequence.flight = sprite.animate([
-                { transform: bookPose(start), offset: 0 },
-                { transform: bookPose(start), offset: .12 },
-                { transform: bookPose(highPoint, -14), offset: .55 },
-                { transform: bookPose(end), offset: 1 }
-              ], { duration: 1020, easing: 'ease-in-out' });
-              try { await sequence.flight.finished; } catch { /* スキップやリセットで演出を止める。 */ }
+              sequence.flight = sprite.animate(arc, { duration: 1160, easing: 'cubic-bezier(.48,0,.22,1)' });
+              const clearTrail = lightTrail(sprite);
+              try { await sequence.flight.finished; }
+              catch { /* スキップやリセットで演出を止める。 */ }
+              finally { clearTrail(); }
               if (returning !== sequence) return;
               scene.removeAttribute('data-flying');
               sequence.flight = null;
@@ -554,7 +673,7 @@ for (const book of books) {
             sprite.style.transform = bookPose(shelfSlot('magic-end'));
             $('magic-target').setAttribute('data-landed', '');
             $('magic-status').textContent = `${book.home}に戻ったよ！`;
-            await new Promise((resolve) => setTimeout(resolve, motion() ? 400 : 250));
+            await new Promise((resolve) => setTimeout(resolve, motion() ? 480 : 250));
             if (returning !== sequence) return;
           }
         }
@@ -575,6 +694,18 @@ for (const book of books) {
         skipMagic();
       });
 
+      function showCorrectShelf(element, book) {
+        const badge = document.createElement('span');
+        badge.className = 'ok-spine';
+        badge.style.setProperty('--ok-cover', COLORS[(book.id - 1) % COLORS.length]);
+        badge.setAttribute('aria-hidden', 'true');
+        badge.textContent = '✓';
+        const label = document.createElement('span');
+        label.textContent = `『${book.title}』は${book.home}。ここで合ってるよ！`;
+        element.replaceChildren(badge, label);
+        element.hidden = false;
+      }
+
       $('books').addEventListener('click', (event) => {
         const button = event.target.closest('button[data-id]');
         if (!button || running) return;
@@ -593,7 +724,17 @@ for (const book of books) {
         $('record-message').textContent = flagged.has(book.id) ? (found ? 'いつものたなに戻したよ。' : '戻す本のリストに入っているよ。') : '';
         $('flag-book').hidden = flagged.has(book.id) || found;
         $('flag-book').textContent = stage === 1 ? '魔法でこの本を戻す' : '戻す本に選ぶ';
+        const inPlace = book.status === ON_SHELF && book.actual === book.home;
+        $('shelf-ok-book').hidden = !inPlace;
+        if (inPlace) {
+          showCorrectShelf($('shelf-ok-book'), book);
+          $('flag-book').hidden = true;
+        }
         $('book-dialog').showModal();
+      });
+      $('book-dialog').addEventListener('close', () => {
+        const button = activeBook && $('books').querySelector(`button[data-in-place][data-id="${activeBook.id}"]`);
+        if (button) button.classList.add('shelf-pulse');
       });
       $('close-book').addEventListener('click', () => $('book-dialog').close());
       $('flag-book').addEventListener('click', () => {
@@ -645,6 +786,10 @@ for (const book of books) {
 
       function resetLesson() {
         showLesson(1, '魔法をかける前に、試してみよう', '今の決まりは「いつものたなにない本をえらぶ」。これで、戻したい本だけがえらばれるかな？');
+        $('code-panel').hidden = false;
+        $('typing').hidden = true;
+        $('shelf-ok-scan').hidden = true;
+        typedWords = [];
         $('editor').value = STARTER;
         $('code-panel').open = false;
         $('result-panel').open = false;
@@ -664,12 +809,40 @@ for (const book of books) {
             : 'その決まりはもう入っているよ。借りられている本を外すには、何を足すといいかな？';
           return;
         }
-        $('editor').value = SAMPLE;
+        typedWords = [];
+        showLesson(3, '魔法の命令を3つ書こう', 'ブックリン「見本を見ながら、英字を1つずつ打ってみて。書いた命令が下のコードに入るよ」');
+        $('rule-feedback').textContent = '';
+        $('typing-note').textContent = '';
+        $('typing').hidden = false;
+        $('run').hidden = true;
+        $('code-panel').open = false;
+        $('code-panel').hidden = true;
+        renderTypingStep();
+      });
+
+      $('typing').addEventListener('submit', (event) => {
+        event.preventDefault();
+        const word = $('typed-word').value.normalize('NFKC').trim();
+        const step = TYPING_STEPS[typedWords.length];
+        if (!step || running || found) return;
+        if (word !== step.word) {
+          $('typing-note').textContent = `見本は「${step.word}」。文字の順番と大文字を見くらべよう。`;
+          $('typed-word').focus();
+          return;
+        }
+        typedWords.push(word);
+        if (typedWords.length < TYPING_STEPS.length) {
+          $('typing-note').textContent = `「${word}」がコードに入ったよ。`;
+          renderTypingStep();
+          return;
+        }
+        $('editor').value = assembleSpell();
+        $('typing').hidden = true;
+        $('code-panel').hidden = false;
+        $('code-panel').open = true;
         $('added-condition').textContent = SHELF_CONDITION + ' &&';
         $('condition-preview').hidden = false;
-        $('rule-feedback').textContent = '';
-        $('program-status').textContent = '';
-        showLesson(3, '2つの決まりで、魔法をかけよう', '「今、本だなにある」うえに「いつものたなとちがう」本をえらぶよ。実行すると、えらんだ本が自分のたなへ飛んでいくよ。');
+        showLesson(3, '魔法のプログラム、できあがり！', '1冊ずつ見る → 2つの決まりでえらぶ → いつものたなへ送る。自分で書いた命令を動かしてみよう！');
         $('run').focus();
       });
 
@@ -755,12 +928,18 @@ for (const book of books) {
 
       function animateResult(result, version) {
         let index = 0;
+        let shownCorrect = false;
         function tick() {
           if (!running || version !== runVersion) return;
           let lastId;
           for (let i = 0; i < 100 && index < result.checks.length; i++) {
             lastId = result.checks[index++];
             checked.add(lastId);
+            const book = books[lastId - 1];
+            if (!shownCorrect && book.status === ON_SHELF && book.actual === book.home) {
+              showCorrectShelf($('shelf-ok-scan'), book);
+              shownCorrect = true;
+            }
           }
           if (lastId !== undefined) {
             const nextShelf = Math.floor((lastId - 1) / 100);
