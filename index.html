@@ -124,8 +124,17 @@
     .repair-board { margin-top: 16px; padding: 15px; border-radius: 10px; background: #eef1e7; }
     .repair-board h3 { font-size: .88rem; }
     .repair-list { list-style: none; margin: 0; padding: 0; }
-    .repair-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3px 10px; margin: 7px 0; padding: 6px 9px; background: #fffdf8; border-radius: 5px; font-size: .78rem; }
-    .repair-list li span { color: var(--muted); }
+    .repair-list li {
+      display: grid; grid-template-columns: minmax(0, 1fr) 8em max-content; align-items: center;
+      gap: 3px 10px; margin: 7px 0; padding: 6px 9px; background: #fffdf8; border-radius: 5px; font-size: .78rem;
+    }
+    .repair-book-title { overflow-wrap: anywhere; }
+    .repair-origin { justify-self: start; padding: 2px 7px; border-radius: 5px; background: #f6e9c4; color: #573b18; font-weight: 700; }
+    .repair-destination { color: var(--muted); text-align: right; }
+    @media (max-width: 560px) {
+      .repair-list li { grid-template-columns: max-content minmax(0, 1fr); }
+      .repair-book-title { grid-column: 1 / -1; }
+    }
     .repair-board button { margin-top: 9px; }
     dialog { color: var(--ink); background: #fffdf8; border: 1px solid var(--line); border-radius: 16px; width: min(420px, calc(100% - 32px)); padding: 24px; }
     dialog::backdrop { background: #1b302b99; }
@@ -657,12 +666,17 @@ for (const book of books) {
         const rows = [...flagged.values()].map(({ book, previousShelf }) => {
           const row = document.createElement('li');
           const label = document.createElement('strong');
-          const route = document.createElement('span');
+          const origin = document.createElement('span');
+          const destination = document.createElement('span');
+          label.className = 'repair-book-title';
+          origin.className = 'repair-origin';
+          destination.className = 'repair-destination';
           label.textContent = `『${book.title}』`;
-          route.textContent = book.actual === book.home
+          origin.textContent = `${previousShelf}から`;
+          destination.textContent = book.actual === book.home
             ? `${book.home}に戻しました`
-            : `${previousShelf} → ${book.home}`;
-          row.append(label, route);
+            : `${book.home}へ`;
+          row.append(label, origin, destination);
           return row;
         });
         $('repair-list').replaceChildren(...rows);
