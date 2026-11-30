@@ -144,7 +144,7 @@ function arrivalGate(scene) {
     });
   };
 }
-export function makeFlight(scene, camera, library) {
+export function makeFlight(scene, camera, library, hallView) {
   const sparkle = glints();
   const gate = arrivalGate(scene);
   const dust = points(scene, 105, sparkle, 0.08, 0.62);
@@ -160,7 +160,17 @@ export function makeFlight(scene, camera, library) {
   const paths = library.moving.map((book) => {
     const { origin: o, goal: g, i } = book,
       sign = Math.sign(o.x);
-    const curve = new T.CatmullRomCurve3([
+    // In the full hall, lift clear of the cabinets, cross the aisle, then sweep back to shelf 3.
+    const curve = new T.CatmullRomCurve3(hallView && o.z > 3 ? [
+      o.clone(),
+      v(o.x, o.y + 0.05, o.z + 1.12),
+      v(o.x - sign * 0.4, 5.6 + i % 3, o.z + 2.7),
+      v(o.x * 0.60, 7.7 + (i % 4) * 0.65, o.z + 2.2),
+      v(sign * (1.8 + (i % 4) * 0.52), 6.7 + (i % 3) * 0.58, 3.8 + o.z * 0.48),
+      v(g.x + sign * 0.8, g.y + 1.7, 3.5),
+      v(g.x, g.y + 0.09, g.z + 0.86),
+      g.clone(),
+    ] : [
       o.clone(),
       v(o.x, o.y + 0.04, o.z + 0.97),
       v(o.x - sign * 0.4, o.y + 1.18 + (i % 3) * 0.22, 2.7 + (i % 4) * 0.22),
@@ -208,10 +218,11 @@ export function makeFlight(scene, camera, library) {
       location(path, u + 0.0007, ahead);
       across.subVectors(ahead, scratch);
       sight.subVectors(camera.position, scratch);
+      const width = hallView ? clamp(sight.length() * 0.065, 1, 6) : 1;
       across
         .cross(sight)
         .normalize()
-        .multiplyScalar((0.033 + k * 0.1) * Math.sin(pi * clamp(p, 0, 1)) + 0.018);
+        .multiplyScalar(width * ((0.033 + k * 0.1) * Math.sin(pi * clamp(p, 0, 1)) + 0.018));
       const off = j * 6;
       trail.positions[off] = scratch.x - across.x;
       trail.positions[off + 1] = scratch.y - across.y;
@@ -252,7 +263,7 @@ export function makeFlight(scene, camera, library) {
       if (reduced) path.trail.mesh.visible = false;
       else trace(path, p);
       marks.positions[i * 3] = book.group.position.x;
-      marks.positions[i * 3 + 1] = book.group.position.y + 0.57 + Math.sin(ambient * 1.5 + i) * 0.065;
+      marks.positions[i * 3 + 1] = hallView && p >= 1 ? -100 : book.group.position.y + 0.57 + Math.sin(ambient * 1.5 + i) * 0.065;
       marks.positions[i * 3 + 2] = book.group.position.z + 0.29;
       if (!ready && !reduced) {
         for (let k = 0; k < 9; k++) {
@@ -270,7 +281,8 @@ export function makeFlight(scene, camera, library) {
         }
       }
     });
-    marks.cloud.visible = ready || (!reduced && time < 0.7);
+    marks.cloud.visible = ready || (!reduced && (hallView ? landed < library.moving.length : time < 0.7));
+    if (hallView) marks.cloud.material.size = clamp(camera.position.length() * 0.021, 0.36, 1.85);
     marks.buffer.needsUpdate = true;
     glitter.cloud.visible = !ready && !reduced && time < 5.9;
     if (glitter.cloud.visible) glitter.buffer.needsUpdate = true;
@@ -308,6 +320,14 @@ export function makeFlight(scene, camera, library) {
       const finish = smooth(3.85, 5.85, time);
       eye.lerp(scratch.set(0.35, 3.75 + extra * 0.9, 11.8 * Math.max(1, 1.2 / aspect)), finish);
       target.lerp(scratch.set(0, 2.62, 0.1), finish);
+    }
+    if (hallView) {
+      // Start high enough to see every departure; wide mode holds that view until the books arrive.
+      const reveal = mode === 'wide' || reduced ? 1 - smooth(4.4,6.3,time) : 1 - smooth(.75,3.2,time);
+      const farEye = ahead, farAim = across;
+      hallView(farEye,farAim,aspect);
+      eye.lerp(farEye,reveal);
+      target.lerp(farAim,reveal);
     }
     camera.position.copy(eye);
     camera.lookAt(target);
