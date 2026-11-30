@@ -113,6 +113,32 @@
     dialog::backdrop { background: #1b302b99; }
     .record-card { margin: 15px 0; padding: 15px; border-left: 4px solid var(--yellow); background: #f5f0de; border-radius: 5px; }
     .record-card p + p { margin-top: 4px; }
+    .magic-dialog { width: min(620px, calc(100% - 24px)); padding: clamp(14px, 4vw, 27px); border-color: #665786; background: #211b38; color: #fff7e5; }
+    .magic-dialog::backdrop { background: #181126cc; }
+    .magic-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; }
+    .magic-header h2 { font-size: clamp(1.12rem, 4vw, 1.6rem); }
+    .magic-counter { padding: 3px 9px; border-radius: 8px; background: #46365f; font-size: .83rem; }
+    .magic-title { margin-top: 9px; color: #ffdc91; font-weight: 750; }
+    .magic-stage { position: relative; display: grid; grid-template-columns: 1fr 1fr; column-gap: clamp(18px, 11vw, 110px); align-items: end; min-height: 186px; overflow: hidden; padding: 0 6px 10px; margin: 9px 0; border-radius: 12px; background: radial-gradient(ellipse at 50% 25%, #50376b, #2b2143 74%); }
+    .magic-shelf { position: relative; text-align: center; }
+    .magic-shelf p { margin-top: 7px; font-size: .74rem; color: #e5daef; }
+    .magic-shelf strong { display: block; font-size: .95rem; }
+    .magic-case { position: relative; display: grid; place-items: end center; height: 83px; border: 6px solid #956b66; border-bottom: 9px solid #bc916b; border-radius: 8px 8px 3px 3px; background: #362632; box-shadow: inset 0 7px 12px #1b1325, 0 4px 0 #191226; }
+    .magic-case::before, .magic-case::after { content: ''; position: absolute; bottom: 0; width: 17%; height: 36px; border-radius: 3px 3px 0 0; }
+    .magic-case::before { left: 5%; background: #7b6396; box-shadow: 5px 0 0 #ae7956; }
+    .magic-case::after { right: 5%; height: 28px; background: #497c79; box-shadow: -5px 0 0 #95717b; }
+    .magic-slot { display: block; width: 31px; height: 47px; border-radius: 4px; }
+    .magic-target .magic-slot { border: 1px dashed #efc474a8; background: #c99a4924; }
+    .magic-target[data-landed] .magic-case { border-color: #efc474; box-shadow: 0 0 21px #ffdb7680; }
+    .magic-book { position: absolute; top: 0; left: 0; z-index: 2; display: grid; place-items: center; width: 31px; height: 47px; border: 1px solid #f8d398; border-left: 5px solid #604223; border-radius: 3px 6px 6px 3px; background: var(--magic-cover, #8d674b); color: #ffedb0; box-shadow: 0 0 15px #ffd78790; }
+    .magic-path { position: absolute; inset: 12px 25% auto; display: flex; justify-content: space-around; color: #ffd787; text-shadow: 0 0 12px #e399ff; pointer-events: none; }
+    .magic-path span { opacity: .3; }
+    .magic-stage[data-flying] .magic-path span { animation: magic-shine .55s ease-in-out infinite alternate; }
+    .magic-path span:nth-child(2) { animation-delay: .16s; }
+    .magic-path span:nth-child(3) { animation-delay: .3s; }
+    @keyframes magic-shine { to { opacity: 1; transform: translateY(-7px) scale(1.22); } }
+    .magic-status { min-height: 1.6em; font-size: .88rem; }
+    .magic-dialog .secondary { margin-top: 12px; color: #fff7e5; background: #46365f; border-color: #80709a; }
     .completion { margin-top: 22px; padding: 26px; background: #eaf0df; border: 1px solid #cbd7bc; border-radius: 16px; }
     .completion h2 { font-size: 1.4rem; margin-bottom: 10px; }
     .completion p { font-size: .88rem; }
@@ -152,7 +178,7 @@
           <section id="repair-board" class="repair-board" aria-labelledby="board-title" hidden>
             <h3 id="board-title"><span id="repair-label">たなに戻す本</span> <span id="repair-count">0</span> / 5冊</h3>
             <ul id="repair-list" class="repair-list"></ul>
-            <button id="reshelve" class="primary" type="button" hidden>5冊をいつものたなに戻す</button>
+            <button id="reshelve" class="primary" type="button" hidden>魔法で5冊を戻す</button>
           </section>
           <p id="feedback" class="feedback" role="status" aria-live="polite" aria-atomic="true"></p>
           <div class="actions"><p class="tip" id="tip"></p><button id="next-stage" class="primary" type="button" hidden>1万冊も調べる →</button></div>
@@ -162,12 +188,12 @@
         </div>
       </section>
       <section id="program" class="panel program" aria-labelledby="program-title" hidden>
-        <h2 id="program-title" tabindex="-1">ふっくりんとプログラムを作ろう</h2>
-        <p class="description">8冊で使った見分け方を、コンピューターにも教えよう。</p>
+        <h2 id="program-title" tabindex="-1">本を戻す魔法をプログラムしよう</h2>
+        <p class="description">どの本を動かすか、コンピューターに決まりを教えよう。</p>
         <ol class="lesson-steps" aria-label="プログラミングの手順">
           <li id="lesson-step-1" aria-current="step">1. 試す</li>
           <li id="lesson-step-2">2. 決まりを足す</li>
-          <li id="lesson-step-3">3. もう一度試す</li>
+          <li id="lesson-step-3">3. 魔法をかける</li>
         </ol>
         <div class="lesson-card">
           <h3 id="lesson-title" tabindex="-1"></h3>
@@ -186,7 +212,7 @@
           <summary>プログラムを見る・書きかえる</summary>
           <label for="editor" class="editor-label">本だなの点けんプログラム（JavaScript）</label>
           <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="editor-help"></textarea>
-          <p id="editor-help" class="tip"><code>for</code> は「本を1冊ずつくり返し調べる」、<code>if</code> は「もし決まりに合ったら」という意味だよ。</p>
+          <p id="editor-help" class="tip"><code>for</code> は「1冊ずつくり返す」、<code>if</code> は「もし決まりに合ったら」。<code>sendHome(record)</code> で、その本をいつものたなへ送るよ。</p>
           <button id="reset-code" class="secondary" type="button">はじめのコードに戻す</button>
         </details>
         <details id="result-panel" hidden>
@@ -201,6 +227,21 @@
       <div id="record-card" class="record-card"></div>
       <p id="record-message" class="tip" role="status"></p>
       <div class="actions"><button id="close-book" class="secondary" type="button" autofocus>閉じる</button><button id="flag-book" class="primary" type="button">戻す本に選ぶ</button></div>
+    </dialog>
+    <dialog id="magic-dialog" class="magic-dialog" aria-labelledby="magic-heading">
+      <div class="magic-header">
+        <h2 id="magic-heading" tabindex="-1">本を運ぶ魔法</h2>
+        <p class="magic-counter">戻った本 <strong id="magic-count">0</strong> / <span id="magic-total"></span>冊</p>
+      </div>
+      <p id="magic-title" class="magic-title"></p>
+      <div id="magic-stage" class="magic-stage">
+        <div class="magic-path" aria-hidden="true"><span>✦</span><span>✧</span><span>✦</span></div>
+        <div class="magic-shelf"><div class="magic-case" aria-hidden="true"><span id="magic-start" class="magic-slot"></span></div><p>出発するたな</p><strong id="magic-from"></strong></div>
+        <div id="magic-target" class="magic-shelf magic-target"><div class="magic-case" aria-hidden="true"><span id="magic-end" class="magic-slot"></span></div><p>いつものたな</p><strong id="magic-to"></strong></div>
+        <div id="magic-book" class="magic-book" aria-hidden="true">✦</div>
+      </div>
+      <p id="magic-status" class="magic-status" role="status" aria-atomic="true"></p>
+      <button id="skip-magic" class="secondary" type="button">結果を見る</button>
     </dialog>
     <section id="completion" class="completion" aria-labelledby="completion-title" hidden>
       <h2 id="completion-title" tabindex="-1">読みたい本が、見つかる図書室へ。</h2>
@@ -225,7 +266,7 @@ for (const book of books) {
   const record = readRecord(book);
   // 今いる場所と、いつものたながちがう？
   if (record.actual !== record.home) {
-    addToList(record);
+    sendHome(record);
   }
 }`;
       const SHELF_CONDITION = 'record.status === "本だな"';
@@ -239,6 +280,7 @@ for (const book of books) {
       let stage, books, checked, flagged, found, shelf, activeBook;
       let worker = null, workerUrl = null, timeout = null, frame = null, running = false;
       let runVersion = 0;
+      let returning = null;
       const format = (n) => n.toLocaleString('ja-JP');
       const random = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
       const motion = () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -295,6 +337,10 @@ for (const book of books) {
       }
 
       function startStage(nextStage) {
+        const previousReturn = returning;
+        returning = null;
+        previousReturn?.flight?.cancel();
+        $('magic-dialog').close();
         stopRun();
         stage = nextStage; books = makeBooks(stage === 1 ? 8 : 10000);
         checked = new Set(); flagged = new Map(); found = false; shelf = 0; activeBook = null;
@@ -307,7 +353,7 @@ for (const book of books) {
         $('title').textContent = stage === 1 ? '消えた地図の本' : '今度は、図書室の1万冊';
         $('intro').textContent = stage === 1
           ? '「明日の読書会で使う『月あかりの地図』が、2番のたなにないよ！」\n2番は図書室のパソコンに出ていた場所。ふっくりんと、本が今どこにあるか調べよう。'
-          : 'ふっくりん「地図の本が見つかってよかった！ ほかにも、ちがうたなに入った本がないか調べたいな」';
+          : 'ふっくりん「地図の本が戻ったね！ 今度は1万冊。ちがうたなに入った本だけを見つけて、魔法で戻そう」';
         $('guide-text').textContent = stage === 1
           ? '本をえらぶと、わたしが見回ったときの場所が見られるよ。'
           : '1万冊もあるよ。さっきの見分け方を使えないかな？';
@@ -315,7 +361,7 @@ for (const book of books) {
         $('mission-title').textContent = stage === 1 ? '地図の本は、どこにある？' : 'ちがうたなにある5冊を戻そう';
         $('mission-note').textContent = stage === 1
           ? '下の本をえらんで、「いつものたな」と「今いる場所」を見くらべよう。'
-          : '1冊ずつ調べる作業を、プログラムでくり返そう。';
+          : 'プログラムの決まりに合う本だけが、いつものたなへ飛んでいくよ。';
         $('shelf-title').textContent = stage === 1 ? '子どもの本コーナー（8冊）' : '図書室ぜんぶの本（10,000冊）';
         $('total-count').textContent = format(books.length);
         $('pagination').hidden = stage === 1;
@@ -347,7 +393,7 @@ for (const book of books) {
         const opened = checked.has(book.id);
         const saved = flagged.has(book.id);
         button.className = 'book' + (saved ? ' found' : opened ? ' checked' : '');
-        button.disabled = running;
+        button.disabled = running || !!returning;
         button.setAttribute('aria-label', `『${book.title}』の場所を見る${saved ? (found ? '、たなに戻した本' : '、戻すリストに入れた本') : opened ? '、調べた本' : ''}`);
         button.title = book.title;
         button.querySelector('.book-mark').textContent = saved ? '★' : opened ? '✓' : '✦';
@@ -360,7 +406,7 @@ for (const book of books) {
           const label = document.createElement('strong');
           const route = document.createElement('span');
           label.textContent = `『${book.title}』`;
-          route.textContent = found
+          route.textContent = book.actual === book.home
             ? `${book.home}に戻しました`
             : `${previousShelf} → ${book.home}`;
           row.append(label, route);
@@ -370,7 +416,7 @@ for (const book of books) {
         $('repair-label').textContent = found ? 'たなに戻した本' : 'たなに戻す本';
         $('repair-count').textContent = flagged.size;
         $('reshelve').hidden = found || flagged.size !== REPAIR_TOTAL;
-        $('reshelve').disabled = running;
+        $('reshelve').disabled = running || !!returning;
       }
 
       function flagBook(book) {
@@ -402,15 +448,16 @@ for (const book of books) {
       }
 
       function updateControls() {
-        $('run').disabled = running || !!found;
+        const busy = running || !!returning;
+        $('run').disabled = busy || !!found;
         $('stop').disabled = !running;
-        $('reshelve').disabled = running;
-        $('editor').readOnly = running;
-        ['reset-code', 'shelf-select'].forEach((id) => { $(id).disabled = running; });
-        document.querySelectorAll('[data-rule]').forEach((button) => { button.disabled = running || found; });
+        $('reshelve').disabled = busy;
+        $('editor').readOnly = busy;
+        ['reset-code', 'shelf-select'].forEach((id) => { $(id).disabled = busy; });
+        document.querySelectorAll('[data-rule]').forEach((button) => { button.disabled = busy || found; });
         if (books) {
-          $('prev').disabled = shelf === 0 || running;
-          $('next').disabled = shelf === 99 || running;
+          $('prev').disabled = shelf === 0 || busy;
+          $('next').disabled = shelf === 99 || busy;
           $('books').querySelectorAll('button').forEach((button) => paintBook(button, books[Number(button.dataset.id) - 1]));
         }
       }
@@ -425,9 +472,8 @@ for (const book of books) {
         }
       }
 
-      function confirmShelves() {
+      function finishReshelving() {
         found = true;
-        for (const { book } of flagged.values()) book.actual = book.home;
         $('feedback').className = 'feedback success';
         if (stage === 1) {
           $('feedback').textContent = '4番にあった『月あかりの地図』を、2番のたなに戻したよ！ ほかの本も、まちがった場所に入っていないかな？';
@@ -436,6 +482,8 @@ for (const book of books) {
         } else {
           renderRepairList();
           $('feedback').textContent = '5冊がいつものたなに戻ったよ。';
+          showLesson(3, '魔法がとどいた！', '2つの決まりでえらんだ5冊を、プログラムでいつものたなに戻せたよ。');
+          $('program-status').textContent = '';
           $('program-invite').hidden = true;
           $('completion').hidden = false;
           $('reflection').textContent = '「ありがとう！ 明日の読書会にまにあったよ」地図の本も、ちがうたなにあった5冊も、これで見つけられるね。ふっくりんからスタンプをもらおう。';
@@ -445,6 +493,87 @@ for (const book of books) {
         updateControls();
         celebrate();
       }
+
+      function shelfSlot(id) {
+        const stageRect = $('magic-stage').getBoundingClientRect();
+        const slot = $(id).getBoundingClientRect();
+        return { x: slot.left - stageRect.left, y: slot.top - stageRect.top };
+      }
+
+      function bookPose(point, angle = 0) {
+        return `translate(${point.x}px, ${point.y}px) rotate(${angle}deg)`;
+      }
+
+      async function returnBooksWithMagic() {
+        if (returning || found || running) return;
+        const queue = [...flagged.values()];
+        if (!queue.length) return;
+        const sequence = { flight: null, skip: false };
+        returning = sequence;
+        const dialog = $('magic-dialog');
+        const scene = $('magic-stage');
+        const sprite = $('magic-book');
+        scene.removeAttribute('data-flying');
+        $('magic-count').textContent = '0';
+        $('magic-total').textContent = queue.length;
+        $('magic-status').textContent = '';
+        dialog.showModal();
+        $('magic-heading').focus();
+        updateControls();
+
+        for (const [index, { book, previousShelf }] of queue.entries()) {
+          if (!sequence.skip) {
+            $('magic-title').textContent = `『${book.title}』`;
+            $('magic-from').textContent = previousShelf;
+            $('magic-to').textContent = book.home;
+            $('magic-target').removeAttribute('data-landed');
+            sprite.style.setProperty('--magic-cover', COLORS[(book.id - 1) % COLORS.length]);
+            const start = shelfSlot('magic-start');
+            const end = shelfSlot('magic-end');
+            sprite.style.transform = bookPose(start);
+            $('magic-status').textContent = `${previousShelf}から、${book.home}へ。`;
+            if (motion()) {
+              const highPoint = { x: (start.x + end.x) / 2, y: Math.min(start.y, end.y) - 55 };
+              scene.setAttribute('data-flying', '');
+              sequence.flight = sprite.animate([
+                { transform: bookPose(start), offset: 0 },
+                { transform: bookPose(start), offset: .12 },
+                { transform: bookPose(highPoint, -14), offset: .55 },
+                { transform: bookPose(end), offset: 1 }
+              ], { duration: 1020, easing: 'ease-in-out' });
+              try { await sequence.flight.finished; } catch { /* スキップやリセットで演出を止める。 */ }
+              if (returning !== sequence) return;
+              scene.removeAttribute('data-flying');
+              sequence.flight = null;
+            }
+          }
+
+          book.actual = book.home;
+          $('magic-count').textContent = index + 1;
+          if (!sequence.skip) {
+            sprite.style.transform = bookPose(shelfSlot('magic-end'));
+            $('magic-target').setAttribute('data-landed', '');
+            $('magic-status').textContent = `${book.home}に戻ったよ！`;
+            await new Promise((resolve) => setTimeout(resolve, motion() ? 400 : 250));
+            if (returning !== sequence) return;
+          }
+        }
+
+        returning = null;
+        dialog.close();
+        finishReshelving();
+      }
+
+      function skipMagic() {
+        if (!returning) return;
+        returning.skip = true;
+        returning.flight?.cancel();
+      }
+      $('skip-magic').addEventListener('click', skipMagic);
+      $('magic-dialog').addEventListener('cancel', (event) => {
+        event.preventDefault();
+        skipMagic();
+      });
 
       $('books').addEventListener('click', (event) => {
         const button = event.target.closest('button[data-id]');
@@ -463,7 +592,7 @@ for (const book of books) {
         }));
         $('record-message').textContent = flagged.has(book.id) ? (found ? 'いつものたなに戻したよ。' : '戻す本のリストに入っているよ。') : '';
         $('flag-book').hidden = flagged.has(book.id) || found;
-        $('flag-book').textContent = stage === 1 ? 'この本をいつものたなに戻す' : '戻す本に選ぶ';
+        $('flag-book').textContent = stage === 1 ? '魔法でこの本を戻す' : '戻す本に選ぶ';
         $('book-dialog').showModal();
       });
       $('close-book').addEventListener('click', () => $('book-dialog').close());
@@ -480,7 +609,7 @@ for (const book of books) {
         flagBook(activeBook);
         $('book-dialog').close();
         if (stage === 1) {
-          confirmShelves();
+          void returnBooksWithMagic();
         } else {
           updateControls();
           renderRepairList();
@@ -488,7 +617,7 @@ for (const book of books) {
         }
       });
       $('reshelve').addEventListener('click', () => {
-        if (stage === 2 && !running && !found && flagged.size === REPAIR_TOTAL) confirmShelves();
+        if (stage === 2 && flagged.size === REPAIR_TOTAL) void returnBooksWithMagic();
       });
       $('restart').addEventListener('click', () => { startStage(1); $('title').focus(); window.scrollTo({ top: 0 }); });
       $('next-stage').addEventListener('click', () => { startStage(2); $('title').focus(); window.scrollTo({ top: 0 }); });
@@ -511,11 +640,11 @@ for (const book of books) {
         $('lesson-text').textContent = message;
         $('rule-options').hidden = step !== 2;
         $('run').hidden = step === 2;
-        $('run').textContent = step === 3 ? '▶ もう一度実行する' : '▶ 試しに実行する';
+        $('run').textContent = step === 3 ? '✦ 実行して魔法をかける' : '▶ 試しに実行する';
       }
 
       function resetLesson() {
-        showLesson(1, 'まずは、動かしてみよう', '今の決まりは「いつものたなにない本をえらぶ」。下のボタンで、1万冊を調べてみよう。');
+        showLesson(1, '魔法をかける前に、試してみよう', '今の決まりは「いつものたなにない本をえらぶ」。これで、戻したい本だけがえらばれるかな？');
         $('editor').value = STARTER;
         $('code-panel').open = false;
         $('result-panel').open = false;
@@ -540,7 +669,7 @@ for (const book of books) {
         $('condition-preview').hidden = false;
         $('rule-feedback').textContent = '';
         $('program-status').textContent = '';
-        showLesson(3, '2つの決まりで、もう一度', '「今、本だなにある」うえに「いつものたなとちがう」本だけをえらぶコードに変わったよ。');
+        showLesson(3, '2つの決まりで、魔法をかけよう', '「今、本だなにある」うえに「いつものたなとちがう」本をえらぶよ。実行すると、えらんだ本が自分のたなへ飛んでいくよ。');
         $('run').focus();
       });
 
@@ -569,14 +698,14 @@ for (const book of books) {
           sources.set(record, book.id);
           return record;
         }
-        function addToList(record) {
-          if (!sources.has(record)) throw new Error('readRecord(book) で読んだ記録を addToList(record) に渡そう。');
+        function sendHome(record) {
+          if (!sources.has(record)) throw new Error('readRecord(book) で読んだ記録を sendHome(record) に渡そう。');
           selectedIds.add(sources.get(record));
         }
         function log(message) { if (logs.length < 60) logs.push(String(message).slice(0, 300)); }
         let error = '';
         try {
-          new Function('books', 'readRecord', 'addToList', 'log', '"use strict";\n' + data.code)(books, readRecord, addToList, log);
+          new Function('books', 'readRecord', 'sendHome', 'log', '"use strict";\n' + data.code)(books, readRecord, sendHome, log);
         } catch (e) {
           error = String(e?.message ?? e).slice(0, 300);
         }
@@ -605,7 +734,7 @@ for (const book of books) {
           const reason = status === ON_LOAN ? '借りられている' : status === RETURNED ? '返きゃく台にある' : 'いつものたなにある';
           $('condition-preview').hidden = true;
           $('rule-feedback').textContent = '';
-          showLesson(2, 'どんな決まりを足す？', `『${title}』は${reason}のに、えらばれたよ。ちがうたなにある本だけを見つけるには、どの決まりを足せばいい？`);
+          showLesson(2, 'どんな決まりを足す？', `『${title}』は${reason}のに、えらばれたよ。今は魔法を止めておこう。ちがうたなにある本だけを動かすには、何を足せばいい？`);
           $('lesson-title').focus();
           return '';
         }
@@ -616,9 +745,9 @@ for (const book of books) {
         renderRepairList();
         updateControls();
         if (flagged.size === REPAIR_TOTAL) {
-          $('feedback').textContent = '5冊の場所がわかったよ。リストを見て、いつものたなへ戻そう。';
-          showLesson(3, '5冊、見つかった！', '戻す本のリストができたよ。「5冊をいつものたなに戻す」を押そう。');
-          $('reshelve').focus();
+          $('feedback').textContent = '5冊、見つかった！ 魔法でいつものたなに戻しているよ。';
+          showLesson(3, '本を運ぶ魔法が発動！', '1冊ずつ、いつものたなに飛んでいくよ。');
+          void returnBooksWithMagic();
           return '';
         }
         return `見つかったのは ${flagged.size} / 5冊。1万冊ぜんぶ調べたかな？ 2つの決まりも見直そう。`;
@@ -651,7 +780,7 @@ for (const book of books) {
       }
 
       $('run').addEventListener('click', () => {
-        if (running || found || stage !== 2) return;
+        if (running || returning || found || stage !== 2) return;
         stopRun(); running = true; updateControls();
         const version = runVersion;
         $('output').replaceChildren();
