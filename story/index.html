@@ -6,7 +6,7 @@
   <title>星あかりの図書館｜まいごの本をたなに戻そう</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%23101e27'/%3E%3Cpath fill='%23ffe3a4' d='m20 3 4 12 12 5-12 4-4 13-4-13-12-4 12-5z'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
-  <script src="../lesson-core.js" defer></script><script type="module" src="app.js"></script>
+  <script src="../lesson-core.js" defer></script><script type="module" src="app.js?v=retina1"></script>
 </head>
 <body>
 <div id="game" data-chapter="loading">
@@ -32,7 +32,7 @@
       <h2 id="editor-title">リベルのプログラム</h2>
       <form id="spell" novalidate>
           <label for="word"><span id="step-count"></span> <span id="type-prompt"></span> <kbd id="model"></kbd></label>
-          <pre class="code" aria-label="きみのプログラム"><code id="listing"><span data-step="0">const 本たち = <span data-part="scan"><input id="word" type="text" placeholder="…" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="16" dir="ltr" aria-describedby="spell-hint"></span>(<span data-part="range">1</span>);</span>
+          <pre class="code" aria-label="きみのプログラム"><code id="listing"><span data-step="0">const 本たち = <span data-part="scan"><input id="word" type="text" placeholder="…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="16" dir="ltr" aria-describedby="spell-hint"></span>(<span data-part="range">1</span>);</span>
 <span data-step="1"><span data-part="for">for</span> (const 本 of 本たち) {</span>
 <span data-step="2">  <span data-part="if">if</span> (まいご(本)) {</span>
 <span data-step="3">    <span data-part="mark">mark</span>(本);</span>

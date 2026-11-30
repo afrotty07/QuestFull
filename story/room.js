@@ -194,8 +194,8 @@ export function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
     raf = 0;
   let mode = reduced.matches ? 'wide' : 'cinema',
     paused = false,
-    awake = true,
-    ratio = Math.min(1.4, devicePixelRatio || 1);
+    dirty = true,
+    flightRatio = 1.4;
   let flightTime = 0,
     landing = null,
     manualMove = null,
@@ -309,21 +309,43 @@ export function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
     buttons.append(b);
     book.button = b;
   }
+  function requestFrame() {
+    if (!raf && !document.hidden && view !== 'unavailable') raf = requestAnimationFrame(render);
+  }
+  function invalidate() {
+    dirty = true;
+    requestFrame();
+  }
+  function fitBuffer() {
+    const flying = view === 'flight' && !paused;
+    // Use the extra Retina pixels for reading spines and smaller frames for the moving camera.
+    const pixelBudget = flying ? 1300000 : 2600000;
+    const scale = Math.min(
+      devicePixelRatio || 1,
+      flying ? flightRatio : 2,
+      Math.sqrt(pixelBudget / (width * height)),
+    );
+    if (
+      renderer.getPixelRatio() !== scale ||
+      canvas.width !== Math.floor(width * scale) ||
+      canvas.height !== Math.floor(height * scale)
+    ) {
+      renderer.setDrawingBufferSize(width, height, scale);
+    }
+  }
   function resize() {
-    width = canvas.clientWidth;
-    height = canvas.clientHeight;
-    aspect = width / Math.max(height, 1);
-    renderer.setPixelRatio(Math.min(ratio, Math.sqrt(1300000 / Math.max(1, width * height))));
-    renderer.setSize(width, height, false);
+    width = Math.max(1, canvas.clientWidth);
+    height = Math.max(1, canvas.clientHeight);
+    aspect = width / height;
     camera.aspect = aspect;
     camera.updateProjectionMatrix();
-    awake = true;
+    invalidate();
   }
   new ResizeObserver(resize).observe(canvas.parentElement);
   function setView(next, n = 1) {
     view = next;
     shelf = n;
-    awake = true;
+    invalidate();
     counter.visible = next === 'manual';
     buttons.hidden = next !== 'manual';
     for (const [num, group] of tags) group.visible = (next === 'inspect' || next === 'source') && n === num;
@@ -381,7 +403,7 @@ export function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
     }
     for (const badge of gapBadges.children) badge.visible = !markedIds.has(badge.userData.id);
     showScope();
-    awake = true;
+    invalidate();
   }
   function peek(n) {
     setView('inspect', n);
@@ -403,7 +425,7 @@ export function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
       start = book.rest.clone();
     return new Promise((resolve) => {
       manualMove = { book, start, end, progress: 0, resolve };
-      awake = true;
+      invalidate();
     });
   }
   function drawManual(dt) {
@@ -441,26 +463,18 @@ export function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
   function render(now) {
     raf = 0;
     if (document.hidden || view === 'unavailable') return;
-    raf = requestAnimationFrame(render);
-    const movingCamera = view !== 'flight' && view !== 'complete' && desired.distanceToSquared(eye) > 0.00001;
     const live = view === 'flight' && !paused;
-    if (
-      !awake &&
-      !live &&
-      !manualMove &&
-      !nudge &&
-      !movingCamera &&
-      (reduced.matches || paused || view === 'complete')
-    )
+    // Leave the frame queue empty at rest and pace animations to about 30 fps.
+    if (!dirty && previous && now - previous < 30) {
+      requestFrame();
       return;
-    if (!awake && now - previous < (live || manualMove || movingCamera ? 28 : 55)) return;
+    }
+    dirty = false;
     const dt = previous ? Math.min((now - previous) / 1000, 0.15) : 0;
     previous = now;
     elapsed += dt;
-    if (live && dt > 0.115 && ratio > 0.88) {
-      ratio = Math.max(0.87, ratio - 0.08);
-      resize();
-    }
+    if (live && dt > 0.115) flightRatio = Math.max(0.87, flightRatio - 0.08);
+    let movingCamera = false;
     if (view === 'flight' || view === 'complete') {
       if (live) flightTime += dt;
       const done = flightTime >= (reduced.matches ? 1.05 : duration);
@@ -482,6 +496,11 @@ export function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
       const blend = cut || reduced.matches ? 1 : 1 - Math.exp(-dt * 7);
       eye.lerp(desired, blend);
       look.lerp(aim, blend);
+      movingCamera = eye.distanceToSquared(desired) > 0.00001 || look.distanceToSquared(aim) > 0.00001;
+      if (!movingCamera) {
+        eye.copy(desired);
+        look.copy(aim);
+      }
       cut = false;
       camera.position.copy(eye);
       camera.lookAt(look);
@@ -490,25 +509,23 @@ export function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
       drawManual(dt);
       positionButtons();
     }
+    fitBuffer();
     renderer.render(scene, camera);
-    awake = false;
+    if ((view === 'flight' && !paused) || movingCamera || manualMove || nudge) requestFrame();
+    else previous = 0;
   }
   document.addEventListener('visibilitychange', () => {
     previous = 0;
     if (document.hidden) {
       cancelAnimationFrame(raf);
       raf = 0;
-    } else if (!raf) {
-      awake = true;
-      raf = requestAnimationFrame(render);
+    } else {
+      invalidate();
     }
   });
-  reduced.addEventListener('change', () => {
-    awake = true;
-  });
+  reduced.addEventListener('change', invalidate);
   resize();
   setView('manual');
-  raf = requestAnimationFrame(render);
   return {
     library,
     mode,
@@ -521,15 +538,15 @@ export function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
     correct(book) {
       if (nudge) nudge.book.mesh.position.copy(nudge.book.rest);
       nudge = { book, time: 0 };
-      awake = true;
+      invalidate();
     },
     setCamera(value) {
       mode = value;
-      awake = true;
+      invalidate();
     },
     pause() {
       paused = !paused;
-      awake = true;
+      invalidate();
       previous = 0;
       return paused;
     },

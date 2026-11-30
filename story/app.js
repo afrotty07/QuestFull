@@ -136,7 +136,7 @@ function present() {
   word.inputMode = range ? 'numeric' : 'text';
   $('spell-hint').textContent = range
     ? '1から100まで、好きな数字を試せるよ。'
-    : '小文字で打って、Enterで実行。';
+    : '小文字で打って、return（↵）で実行。';
   $('run').disabled = false;
   $('run').textContent = key === 'sendhome' ? '✦ 13冊をたなに戻す' : '実行する ↵';
   const first = 'きみが見つけた「番号を見くらべる」決まりを使おう。まずは scan で1番のたなをえらんでね。';
@@ -166,7 +166,7 @@ word.addEventListener('input', () => {
         ? '1から100の数字にしよう。'
         : '見本の ' + key + ' と見くらべよう。'
       : range || value === key
-        ? 'できた！ Enterで実行。'
+        ? 'できた！ return（↵）で実行。'
         : 'あと' + (key.length - value.length) + '文字。';
 });
 function retry() {
@@ -342,7 +342,7 @@ $('scene').addEventListener('webglcontextlost', (e) => {
   playWithout3D();
 });
 try {
-  const { openRoom } = await import('./room.js');
+  const { openRoom } = await import('./room.js?v=retina1');
   room = openRoom($('scene'), $('book-buttons'), small, catalogue, choose);
   cameraModeTo(room.mode);
   $('loading').hidden = true;
