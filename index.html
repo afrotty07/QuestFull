@@ -201,6 +201,15 @@
     .bookcase.large { grid-template-columns: 1fr; }
     .bookcase.large .rail { gap: 2px; margin-top: 8px; }
     .bookcase.large .book { flex: 0 1 9.7%; height: 48px; min-width: 0; min-height: 0; }
+    .bookcase.large .inspection-shelf .rail { gap: clamp(2px, .55vw, 7px); }
+    .bookcase.large .inspection-shelf .book {
+      flex: 1 1 0; height: 172px; padding: 5px 1px; border-left-width: 2px;
+    }
+    .bookcase.large .inspection-shelf .book-title {
+      display: block; white-space: nowrap; font-size: .8rem; font-weight: 650;
+      text-shadow: 0 1px 3px #161215b3;
+    }
+    .inspection-shelf .book.found .book-title { text-shadow: none; }
     .mission-bridge {
       margin-top: 14px; padding: clamp(14px, 3vw, 26px); border-radius: 13px; border: 1px solid #c5d7c7;
       background: #e9f1e7; scroll-margin-top: 12px;
@@ -729,6 +738,7 @@ for (const book of books) {
           const section = document.createElement('section');
           const fullShelf = n === HOME_SHELF && (inspectionShelf === HOME_SHELF || stage === 2);
           section.className = fullShelf ? 'cubby full-shelf' : 'cubby';
+          if (inspectionShelf && !fullShelf) section.classList.add('inspection-shelf');
           section.dataset.shelf = n;
           const name = n + '番のたな';
           const heading = document.createElement('h3');
