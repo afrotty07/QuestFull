@@ -1,11 +1,12 @@
 import * as T from '../flight/vendor/three-r187.min.js';
 import { buildLibrary, v } from '../flight/library.js?v=hall1';
-import { makeFlight, duration } from '../flight/flight.js?v=stars1';
+import { makeFlight, duration } from '../flight/flight.js?v=homecoming1';
 
 import { buildStacks, hallView } from './stacks.js';
 import { loadGuides } from './guides.js?v=stars1';
 
 const ease = T.MathUtils.smoothstep;
+const homecomingSeconds = 8.2;
 const covers = ['#355e53', '#714756', '#354f76', '#785231', '#61436d', '#3a6353', '#804d42', '#35616c'];
 
 function ink(width, height, paint) {
@@ -566,13 +567,11 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
     let movingCamera = false;
     if (view === 'flight' || view === 'complete') {
       if (live) flightTime += dt;
-      const done = flightTime >= (reduced.matches ? 1.05 : duration);
-      const t = reduced.matches ? (flightTime > 0.48 ? duration : 0) : Math.min(duration, flightTime);
-      if (done) {
-        // All of the books have landed. Hold a still view of the whole restored shelf.
-        camera.position.set(0.3, 3.6, Math.max(11.4, 16.3 / aspect));
-        camera.lookAt(0, 2.65, 0.3);
-      } else flight.view(aspect);
+      const done = view === 'complete' || flightTime >= (reduced.matches ? 1.05 : homecomingSeconds);
+      const t = done ? duration : reduced.matches
+        ? (flightTime < 0.48 ? 0 : duration)
+        : duration * flightTime / homecomingSeconds;
+      flight.view(aspect, t);
       const count = 87 + flight.draw(t, reduced.matches ? 0 : elapsed, false, reduced.matches);
       if (landing && count !== landing.last) {
         landing.last = count;
