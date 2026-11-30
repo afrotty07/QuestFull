@@ -135,33 +135,6 @@ h1 {
 .counter small {
   font-size: 1rem;
 }
-.cameras {
-  right: clamp(10px, 2vw, 30px);
-  margin: 0;
-  padding: 3px;
-  display: flex;
-  border-radius: 8px;
-}
-.cameras legend {
-  position: absolute;
-  clip-path: inset(50%);
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-}
-.cameras button {
-  border: 0;
-  color: #f1e5cf;
-  background: transparent;
-  border-radius: 5px;
-  padding: 6px 10px;
-  font-size: 1rem;
-  font-weight: 700;
-}
-.cameras [aria-pressed='true'] {
-  background: #e1cb9c;
-  color: #2e3028;
-}
 .origin,
 .notice,
 .prize {
@@ -345,12 +318,8 @@ input:disabled {
     font-size: 0.83rem;
     padding: 4px 8px;
   }
-  .counter small,
-  .cameras button {
+  .counter small {
     font-size: 0.9rem;
-  }
-  .cameras button {
-    padding: 6px 8px;
   }
   .origin {
     width: max-content;

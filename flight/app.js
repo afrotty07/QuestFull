@@ -2,13 +2,12 @@ const $ = (id) => document.getElementById(id);
 function unavailable(text) {
   $('stage').dataset.state = 'unavailable';
   $('cast').disabled = $('spell').disabled = true;
-  document.querySelectorAll('[data-camera]').forEach((button) => (button.disabled = true));
   $('message').hidden = false;
   const link = document.createElement('a');
   link.href = '../';
   link.textContent = '元のゲームで遊ぶ';
   const video = document.createElement('video');
-  video.src = './preview.mp4';
+  video.src = './preview.mp4?v=wide';
   video.controls = true;
   video.playsInline = true;
   video.preload = 'metadata';
@@ -22,7 +21,7 @@ async function openLibrary() {
   const [T, { buildLibrary }, { makeFlight, duration }] = await Promise.all([
     import('./vendor/three-r187.min.js'),
     import('./library.js'),
-    import('./flight.js'),
+    import('./flight.js?v=stars1'),
   ]);
   const canvas = $('scene'),
     stage = $('stage');
@@ -46,7 +45,6 @@ async function openLibrary() {
     flight = makeFlight(scene, camera, library);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   let state = 'ready',
-    mode = reduce.matches ? 'wide' : 'cinema',
     elapsed = 0,
     ambient = 0;
   let previous = 0,
@@ -58,8 +56,6 @@ async function openLibrary() {
   let ratio = Math.min(window.devicePixelRatio || 1, 1.45);
   const total = library.moving.length,
     initial = 100 - total;
-  const heroSource = library.moving[0].from;
-  const cameras = [...document.querySelectorAll('[data-camera]')];
   function resize() {
     const w = stage.clientWidth,
       h = stage.clientHeight;
@@ -69,16 +65,6 @@ async function openLibrary() {
     camera.updateProjectionMatrix();
     dirty = true;
   }
-  function updateCamera() {
-    cameras.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.camera === mode)));
-    dirty = true;
-  }
-  cameras.forEach((button) =>
-    button.addEventListener('click', () => {
-      mode = button.dataset.camera;
-      updateCamera();
-    }),
-  );
   function change(next) {
     state = next;
     stage.dataset.state = next;
@@ -100,13 +86,13 @@ async function openLibrary() {
       $('mascot').src = '../assets/libel.webp';
       $('speaker').textContent = 'リベル';
       $('story').textContent = 'sendhome！ 星のついた本が、光の道を通って帰っていくよ。';
-      $('input-tip').textContent = 'カメラを切り替えると、別の角度から見られるよ。';
+      $('input-tip').textContent = '10か所のたなから、本がいっせいに帰っていくよ。';
     } else if (next === 'done') {
       $('origin').hidden = true;
       $('mascot').src = '../assets/bookrin-thanks.webp';
       $('speaker').textContent = 'ブックリン';
       $('story').textContent = '100冊ぜんぶそろった！ 読書会にまにあったよ。ありがとう！';
-      $('input-tip').textContent = 'もう一度、好きなカメラで見てみよう。';
+      $('input-tip').textContent = '3番のたなに100冊そろったよ。';
     } else if (next === 'paused') {
       $('story').textContent = '本が飛んでいるところでひと休み。「続きから」でまた動くよ。';
     }
@@ -153,7 +139,7 @@ async function openLibrary() {
   });
   function paint() {
     const time = reduce.matches ? (elapsed < 0.55 ? 0 : duration) : elapsed;
-    flight.view(time, camera.aspect, mode, reduce.matches);
+    flight.view(camera.aspect);
     const count =
       initial + flight.draw(time, reduce.matches ? 0 : ambient, state === 'ready', reduce.matches);
     if (count !== filled) {
@@ -165,7 +151,7 @@ async function openLibrary() {
     const showOrigin = track && !reduce.matches && time > 0.5 && time < 4.8;
     $('origin').hidden = !showOrigin;
     if (showOrigin) {
-      const text = mode === 'cinema' ? heroSource + '番の本棚　→　3番の本棚' : '10か所の本棚　→　3番の本棚';
+      const text = '10か所の本棚　→　3番の本棚';
       if ($('origin').textContent !== text) $('origin').textContent = text;
     }
     renderer.render(scene, camera);
@@ -227,7 +213,6 @@ async function openLibrary() {
     unavailable('3Dの表示が中断されました。ページを読み直すと再開できます。');
   });
   resize();
-  updateCamera();
   change('ready');
   paint();
   $('message').hidden = true;

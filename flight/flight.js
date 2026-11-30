@@ -298,36 +298,13 @@ export function makeFlight(scene, camera, library, hallView) {
     library.syncBooks();
     return landed;
   }
-  const eye = v(),
-    target = v(),
-    bookPos = v();
-  function view(time, aspect, mode, reduced) {
-    const narrow = Math.max(1, 1.72 / aspect),
-      extra = narrow - 1;
-    eye.set(0.55, 5.15 + extra * 1.8, 17.75 * narrow);
-    target.set(0, 3.45, 0);
-    if (mode === 'cinema' && !reduced) {
-      // Stay in the same room throughout the shot. Dolly alongside the first volume,
-      // then pull back just enough to see all one hundred books in shelf 3.
-      const path = paths[0],
-        p = (time - path.start) / path.length;
-      location(path, p, bookPos);
-      const follow = smooth(0.5, 2.27, time) * (1 - smooth(3.7, 5.48, time));
-      scratch.set(2.1, 1.3, 5.85 + extra * 2.8).add(bookPos);
-      eye.lerp(scratch, follow);
-      scratch.set(0.42, 0.13, -0.38).add(bookPos);
-      target.lerp(scratch, follow);
-      const finish = smooth(3.85, 5.85, time);
-      eye.lerp(scratch.set(0.35, 3.75 + extra * 0.9, 11.8 * Math.max(1, 1.2 / aspect)), finish);
-      target.lerp(scratch.set(0, 2.62, 0.1), finish);
-    }
-    if (hallView) {
-      // Start high enough to see every departure; wide mode holds that view until the books arrive.
-      const reveal = mode === 'wide' || reduced ? 1 - smooth(4.4,6.3,time) : 1 - smooth(.75,3.2,time);
-      const farEye = ahead, farAim = across;
-      hallView(farEye,farAim,aspect);
-      eye.lerp(farEye,reveal);
-      target.lerp(farAim,reveal);
+  const eye = v(), target = v();
+  function view(aspect) {
+    if (hallView) hallView(eye, target, aspect);
+    else {
+      const narrow = Math.max(1, 1.72 / aspect);
+      eye.set(0.55, 5.15 + (narrow - 1) * 1.8, 17.75 * narrow);
+      target.set(0, 3.45, 0);
     }
     camera.position.copy(eye);
     camera.lookAt(target);

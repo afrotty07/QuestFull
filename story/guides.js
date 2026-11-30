@@ -6,13 +6,24 @@ async function character(name, illustration) {
   root.name = name;
   try {
     const url = new URL('./models/' + name + '.glb', import.meta.url);
-    const model = (await new GLTFLoader().loadAsync(url.href)).scene;
+    if (name === 'libel') url.searchParams.set('v', 'greeting1');
+    const { scene: model, animations } = await new GLTFLoader().loadAsync(url.href);
     const bounds = new T.Box3().setFromObject(model);
     const center = bounds.getCenter(new T.Vector3());
     const height = bounds.getSize(new T.Vector3()).y;
     model.position.sub(center).divideScalar(height);
     model.scale.setScalar(1 / height);
     root.add(model);
+    if (animations.length) {
+      const mixer = new T.AnimationMixer(model);
+      const action = mixer.clipAction(animations[0]);
+      action.setLoop(T.LoopOnce, 1).play();
+      action.paused = true;
+      root.userData.poseAt = (time) => {
+        action.time = Math.min(time, animations[0].duration);
+        mixer.update(0);
+      };
+    }
   } catch {
     // The original illustration keeps the guide present if its model cannot load.
     const url = new URL('../assets/' + illustration + '.webp', import.meta.url);
@@ -58,7 +69,9 @@ export async function loadGuides(scene) {
     libel.visible = false;
     sparks.visible = false;
     if (view === 'target') {
-      place(libel, camera, 0.78, -0.42, 0.32, 0, -0.19);
+      const enter = reduced ? 1 : T.MathUtils.smootherstep(time, 0, 0.65);
+      place(libel, camera, 0.70, -0.53 + 0.16 * enter, 0.33, 0.035 * (1 - enter), -0.09);
+      libel.userData.poseAt?.(reduced ? 2 : time);
       return;
     }
     if (view !== 'welcome' && view !== 'tour') return;
