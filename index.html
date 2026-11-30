@@ -95,14 +95,27 @@
     .lesson-card .rule-feedback { font-weight: 700; }
     .condition-preview { background: #f5f0de; padding: 8px 10px; border-radius: 6px; }
     .condition-preview code { overflow-wrap: anywhere; }
-    #code-panel textarea { margin-top: 9px; }
+    .code-editor { position: relative; margin-top: 9px; background: #1b302b; border-radius: 9px; }
     details { font-size: .8rem; margin: 15px 0; }
     summary { cursor: pointer; color: var(--green); font-weight: 700; }
     .sample { background: #edf1e7; border-radius: 8px; padding: 12px; margin-top: 9px; }
     pre { margin: 0 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .75rem; line-height: 1.6; }
     .sample-actions { display: flex; gap: 8px; flex-wrap: wrap; }
     .editor-label { display: block; font-size: .76rem; font-weight: 700; margin-bottom: 7px; }
-    textarea { display: block; width: 100%; height: 225px; resize: vertical; border: 1px solid #31554c; border-radius: 9px; background: #1b302b; color: #edf3dc; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .85rem; line-height: 1.65; padding: 15px; tab-size: 2; }
+    .code-editor textarea, .editor-color {
+      display: block; width: 100%; margin: 0; border: 1px solid #31554c; border-radius: 9px;
+      font: .85rem/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      padding: 15px; tab-size: 2; white-space: pre-wrap; overflow-wrap: break-word; scrollbar-gutter: stable;
+    }
+    .editor-color { position: absolute; inset: 0; color: #edf3dc; overflow: hidden; pointer-events: none; }
+    .code-editor textarea { position: relative; height: 225px; resize: vertical; overflow: auto; color: transparent; caret-color: #fff; background: transparent; }
+    .code-editor textarea::selection { color: #fff; background: #556f66; }
+    .code-typed { color: #ffdb83; background: #67522d; text-decoration: underline; text-underline-offset: .19em; }
+    .code-current { color: #aaf1df; background: #28594d; }
+    @media (forced-colors: active) {
+      .editor-color { display: none; }
+      .code-editor textarea { color: CanvasText; caret-color: CanvasText; background: Canvas; }
+    }
     .run-actions { display: flex; gap: 8px; margin-top: 12px; align-items: center; flex-wrap: wrap; }
     .output { height: 155px; overflow: auto; padding: 13px; background: #f0f2eb; border-radius: 9px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .73rem; line-height: 1.8; margin-top: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
     .program-status { font-size: .75rem; color: var(--muted); margin-top: 10px; }
@@ -116,8 +129,6 @@
     dialog::backdrop { background: #1b302b99; }
     .record-card { margin: 15px 0; padding: 15px; border-left: 4px solid var(--yellow); background: #f5f0de; border-radius: 5px; }
     .record-card p + p { margin-top: 4px; }
-    .thank-you { float: right; width: clamp(80px,17vw,144px); height: auto; margin: 0 0 8px 12px; }
-    .completion { display: flow-root; }
     .shelf-ok { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-top: 10px; background: #e5f1df; border-radius: 9px; color: #285136; font-weight: 650; }
     .ok-spine { position: relative; flex: 0 0 24px; height: 32px; display: grid; place-items: center; background: var(--ok-cover, #468370); color: #fff; border: 2px solid #365f4e; border-radius: 2px 5px 3px 2px; animation: ok-glow .85s ease-out 2; }
     .ok-spine::after { content: ''; position: absolute; width: 40px; height: 4px; bottom: -5px; border-radius: 2px; background: #a8794a; }
@@ -129,13 +140,32 @@
     #typing label { display: block; margin: 10px 0 5px; font-size: .85rem; }
     #word-model { font-size: 1.15rem; color: #593d86; }
     .type-controls { display: flex; flex-wrap: wrap; gap: 8px; }
-    #typed-word { flex: 1; min-width: 100px; width: 7em; padding: 8px; border-radius: 6px; border: 1px solid #717d76; font: 1.1rem ui-monospace, monospace; }
+    #typed-word { flex: 1; min-width: 100px; width: 7em; padding: 8px; border-radius: 6px; border: 1px solid #717d76; color: #146356; font: 1.1rem ui-monospace, monospace; }
     #spell-preview { margin: 10px 0 0; padding: 10px; background: #243730; border-radius: 6px; color: #f2f0db; font-size: .8rem; }
     #typing-progress, #typing-note { font-size: .8rem; }
-    .completion { margin-top: 22px; padding: 26px; background: #eaf0df; border: 1px solid #cbd7bc; border-radius: 16px; }
-    .completion h2 { font-size: 1.4rem; margin-bottom: 10px; }
-    .completion p { font-size: .88rem; }
-    .keyword { display: inline-block; background: var(--green); color: white; padding: 8px 19px; border-radius: 8px; margin-top: 15px; font-weight: 700; letter-spacing: .12em; }
+    .completion {
+      margin-top: 22px; padding: clamp(18px, 4vw, 42px); border-radius: 18px;
+      color: #fff8e7; background: radial-gradient(ellipse at 20% 12%, #376b58, #20483c 65%, #182f29);
+      border: 1px solid #244c40; scroll-margin-top: 12px;
+    }
+    .reward-intro { display: flex; align-items: center; justify-content: center; gap: clamp(12px, 5vw, 42px); max-width: 720px; margin: auto; }
+    .thank-you { width: clamp(86px, 19vw, 171px); height: auto; flex-shrink: 0; filter: drop-shadow(0 5px 10px #122e24b0); animation: gift-arrival .55s ease-out both; }
+    .reward-message { min-width: 0; }
+    .completion h2 { color: #ffebae; font-size: clamp(1.2rem, 3.5vw, 2rem); line-height: 1.35; margin-bottom: 7px; }
+    .reward-message p { font-size: .95rem; }
+    .reward-open { min-height: 44px; margin-top: 15px; color: #3e2b13; background: #ffdf8c; padding: 9px 16px; border: 2px solid #ffe9ad; border-radius: 9px; font-weight: 800; }
+    .reward-open:hover { background: #fff0c4; }
+    .reward-open:focus-visible, .completion [tabindex]:focus-visible { outline: 3px solid #ffecb1; outline-offset: 4px; }
+    .reward-card {
+      max-width: 620px; margin: 22px auto 0; padding: clamp(16px, 4vw, 28px) 10px; text-align: center; color: #402915;
+      background: radial-gradient(ellipse at top, #fff9e3, #ffe198); border: 3px solid #f2b744;
+      border-radius: 14px; box-shadow: 0 0 35px #ffe09248, inset 0 0 0 4px #fff5ce; animation: gift-arrival .58s cubic-bezier(.18,.76,.3,1) both;
+    }
+    .reward-card:focus-visible { outline-color: #fff; }
+    .keyword-label { font-size: clamp(.8rem, 2vw, 1rem); font-weight: 750; }
+    #keyword { display: block; font-size: clamp(2.2rem, 8vw, 5rem); line-height: 1.23; font-weight: 900; letter-spacing: .045em; }
+    .reward-next { margin-top: 9px; font-size: .85rem; }
+    @keyframes gift-arrival { from { transform: translateY(14px) scale(.92); opacity: 0; } to { transform: none; opacity: 1; } }
     footer { text-align: center; color: var(--muted); font-size: .7rem; margin-top: 26px; }
     .confetti { position: fixed; top: -15px; width: 9px; height: 16px; pointer-events: none; z-index: 99; animation: fall 1.8s ease-in forwards; }
     @keyframes fall { to { transform: translateY(105vh) rotate(500deg); opacity: .2; } }
@@ -269,7 +299,10 @@
         <details id="code-panel">
           <summary>プログラムを見る・書きかえる</summary>
           <label for="editor" class="editor-label">本だなの点けんプログラム（JavaScript）</label>
-          <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="editor-help"></textarea>
+          <div class="code-editor">
+            <pre id="editor-color" class="editor-color" aria-hidden="true"></pre>
+            <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="editor-help"></textarea>
+          </div>
           <p id="editor-help" class="tip"><code>for</code> は「1冊ずつくり返す」、<code>if</code> は「もし決まりに合ったら」。<code>sendHome(record)</code> で、その本をいつものたなへ送るよ。</p>
           <button id="reset-code" class="secondary" type="button">はじめのコードに戻す</button>
         </details>
@@ -291,10 +324,19 @@
       <div class="actions"><button id="close-book" class="secondary" type="button" autofocus>閉じる</button><button id="flag-book" class="primary" type="button">戻す本に選ぶ</button></div>
     </dialog>
     <section id="completion" class="completion" aria-labelledby="completion-title" hidden>
-      <img class="thank-you" src="assets/bookrin-thanks.webp" alt="両手を上げてお礼を言うブックリン"><h2 id="completion-title" tabindex="-1">ブックリンからのお礼</h2>
-      <p id="reflection"></p>
-      <p class="keyword">スタンプラリーのキーワード　<span id="keyword"></span></p>
-      <p style="margin-top:12px">スタンプラリーの台紙に合言葉を書いて、次のクエストへ進もう。</p>
+      <div class="reward-intro">
+        <img class="thank-you" src="assets/bookrin-thanks.webp" alt="両手を上げてお礼を言うブックリン">
+        <div class="reward-message">
+          <h2 id="completion-title" tabindex="-1">ブックリンからのお礼</h2>
+          <p id="reflection">「ありがとう！ これで明日の読書会にまにあうよ。お礼に、キーワードをプレゼントするね」</p>
+          <button id="open-reward" type="button" class="reward-open" aria-controls="reward-card">キーワードを受け取る</button>
+        </div>
+      </div>
+      <div id="reward-card" class="reward-card" role="group" aria-labelledby="keyword-label keyword" tabindex="-1" hidden>
+        <p id="keyword-label" class="keyword-label">スタンプラリーのキーワード</p>
+        <strong id="keyword"></strong>
+        <p class="reward-next">スタンプラリーの台紙に書こう。</p>
+      </div>
     </section>
     <footer>LIBRARY QUEST · 本の題名と蔵書は、このゲームのための架空のものです。</footer>
   </main>
@@ -332,8 +374,75 @@ for (const book of books) {
       // 穴の前後は実行するプログラムそのもの。入力した命令を順番にはめる。
       const spellParts = SAMPLE.split(/\b(?:for|if|sendHome)\b/);
       let typedWords = [];
-      function assembleSpell() {
-        return spellParts.reduce((code, part, i) => code + (i ? (typedWords[i - 1] ?? '＿＿') : '') + part, '');
+      function appendCodePart(container, value, style) {
+        if (!style) {
+          container.append(value);
+          return;
+        }
+        const part = document.createElement('span');
+        part.className = style;
+        part.textContent = value;
+        container.append(part);
+      }
+
+      function renderSpellPreview() {
+        const preview = $('spell-preview');
+        const draft = $('typed-word').value;
+        preview.replaceChildren(spellParts[0]);
+        spellParts.slice(1).forEach((part, i) => {
+          const confirmed = typedWords[i];
+          const active = i === typedWords.length;
+          appendCodePart(preview, confirmed ?? (active && draft ? draft : '＿＿'), confirmed ? 'code-typed' : active ? 'code-current' : '');
+          preview.append(part);
+        });
+      }
+
+      const editor = $('editor');
+      const editorColor = $('editor-color');
+      let previousCode = '';
+      let ownCharacters = [];
+
+      function renderEditorColor() {
+        const code = editor.value;
+        editorColor.replaceChildren();
+        let start = 0;
+        for (let end = 1; end <= code.length; end++) {
+          if (ownCharacters[start] === ownCharacters[end] && end < code.length) continue;
+          appendCodePart(editorColor, code.slice(start, end), ownCharacters[start] ? 'code-typed' : '');
+          start = end;
+        }
+        // テキスト欄と同じ位置に空の最終行も表示する。
+        if (code.endsWith('\n')) editorColor.append(' ');
+        syncEditorScroll();
+      }
+
+      function syncEditorScroll() {
+        editorColor.scrollTop = editor.scrollTop;
+        editorColor.scrollLeft = editor.scrollLeft;
+      }
+
+      function loadEditor(parts) {
+        previousCode = parts.map(part => part.text).join('');
+        ownCharacters = parts.flatMap(part => Array(part.text.length).fill(part.typed));
+        editor.value = previousCode;
+        renderEditorColor();
+      }
+
+      function markEditorChanges() {
+        const code = editor.value;
+        if (code === previousCode) return;
+        let start = 0;
+        let oldEnd = previousCode.length;
+        let newEnd = code.length;
+        while (start < oldEnd && start < newEnd && previousCode[start] === code[start]) start++;
+        while (oldEnd > start && newEnd > start && previousCode[oldEnd - 1] === code[newEnd - 1]) {
+          oldEnd--;
+          newEnd--;
+        }
+        ownCharacters = ownCharacters.slice(0, start)
+          .concat(Array(newEnd - start).fill(true), ownCharacters.slice(oldEnd));
+        previousCode = code;
+        renderEditorColor();
       }
       function renderTypingStep() {
         const step = TYPING_STEPS[typedWords.length];
@@ -342,7 +451,7 @@ for (const book of books) {
         $('typing-meaning').textContent = step.meaning;
         $('word-model').textContent = step.word;
         $('typed-word').value = '';
-        $('spell-preview').textContent = assembleSpell();
+        renderSpellPreview();
         $('typed-word').focus();
       }
 
@@ -443,6 +552,9 @@ for (const book of books) {
         renderRepairList();
         $('program-invite').hidden = stage === 1;
         $('program').hidden = true; $('completion').hidden = true;
+        $('open-reward').hidden = false;
+        $('reward-card').hidden = true;
+        $('keyword').textContent = '';
         $('layout').classList.remove('with-program');
         document.body.dataset.stage = stage;
         $('tip').textContent = stage === 1 ? '' : 'たなを切りかえると、その場所にある本が見られるよ。';
@@ -609,13 +721,19 @@ for (const book of books) {
           $('program-status').textContent = '';
           $('program-invite').hidden = true;
           $('completion').hidden = false;
-          $('reflection').textContent = 'ブックリン「ありがとう！ 本をぜんぶ整理してくれたから、明日の読書会にまにあうよ。お礼に、きみだけにキーワードを教えるね」';
-          $('keyword').textContent = 'グローバル';
           $('completion-title').focus();
         }
         updateControls();
-        celebrate();
+        if (stage === 1) celebrate();
       }
+
+      $('open-reward').addEventListener('click', () => {
+        $('keyword').textContent = 'グローバル';
+        $('reward-card').hidden = false;
+        $('open-reward').hidden = true;
+        $('reward-card').focus();
+        celebrate();
+      });
 
       function lightTrail(sprite, canvas) {
         const pen = canvas.getContext('2d');
@@ -870,7 +988,7 @@ for (const book of books) {
         $('typing').hidden = true;
         $('shelf-ok-scan').hidden = true;
         typedWords = [];
-        $('editor').value = STARTER;
+        loadEditor([{ text: STARTER, typed: false }]);
         $('code-panel').open = false;
         $('result-panel').open = false;
         $('result-panel').hidden = true;
@@ -900,6 +1018,7 @@ for (const book of books) {
         renderTypingStep();
       });
 
+      $('typed-word').addEventListener('input', renderSpellPreview);
       $('typing').addEventListener('submit', (event) => {
         event.preventDefault();
         const word = $('typed-word').value.normalize('NFKC').trim();
@@ -916,7 +1035,11 @@ for (const book of books) {
           renderTypingStep();
           return;
         }
-        $('editor').value = assembleSpell();
+        const filled = [{ text: spellParts[0], typed: false }];
+        typedWords.forEach((word, i) => {
+          filled.push({ text: word, typed: true }, { text: spellParts[i + 1], typed: false });
+        });
+        loadEditor(filled);
         $('typing').hidden = true;
         $('code-panel').hidden = false;
         $('code-panel').open = true;
@@ -930,7 +1053,9 @@ for (const book of books) {
         resetLesson();
         $('run').focus();
       });
-      $('editor').addEventListener('input', () => {
+      editor.addEventListener('scroll', syncEditorScroll);
+      editor.addEventListener('input', () => {
+        markEditorChanges();
         $('run').hidden = false;
         $('run').textContent = '▶ 書いたコードで実行する';
         $('condition-preview').hidden = true;
