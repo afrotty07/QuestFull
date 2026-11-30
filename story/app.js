@@ -38,7 +38,7 @@ function caption(text) {
   $('caption').hidden = !text;
 }
 function next(text) {
-  $('next').textContent = text;
+  $('next-label').textContent = text;
   $('next').hidden = !text;
   if (text) $('next').focus({ preventScroll: true });
 }
@@ -54,6 +54,7 @@ function playWithout3D() {
   for (const id of ['editor', 'shelf-stars', 'ending', 'next', 'caption', 'titles']) $(id).hidden = true;
   const link = document.createElement('a');
   link.href = '../';
+  link.className = 'fallback-link';
   link.textContent = '2D版で物語を遊ぶ';
   $('loading').replaceChildren('この画面では3Dを開けませんでした。', document.createElement('br'), link);
   $('loading').hidden = false;
@@ -66,14 +67,16 @@ async function choose(book) {
   if (phase !== 'manual') return;
   if (book.home === book.shelf) {
     room.correct(book);
-    caption('✓ ここで合ってるよ！');
+    book.button.classList.add('checked-book');
+    book.button.setAttribute('aria-description', '調べた本。ここで合っているよ。');
+    caption('✓ ここで合ってるよ！　ほかの本もクリックしよう。');
     sayBook('『' + book.title + '』のラベルは' + book.home + '。今いるたなと同じだね。');
     return;
   }
   chapter('one-flying');
   $('book-buttons').inert = true;
   caption(book.shelf + '番のたな　→　' + book.home + '番のたな');
-  sayBook('『' + book.title + '』だ！ ラベルと同じ' + book.home + '番のたなに戻そう。');
+  sayBook('『' + book.title + '』を見つけた！ ' + book.home + '番のたなに戻るところを見てね。');
   await room.returnOne(book);
   if (phase !== 'one-flying') return;
   book.shelf = book.home;
@@ -131,10 +134,11 @@ function program() {
 }
 function present() {
   chapter('code');
+  $('spell').dataset.action = 'type';
   const { key, line } = lessons[step],
     range = key === 'range';
   $('step-count').textContent = step + 1 + ' / ' + lessons.length;
-  $('type-prompt').textContent = range ? '数字を変えよう' : '打ってみよう';
+  $('type-prompt').textContent = range ? 'わくの数字を変えよう' : 'わくに打とう';
   $('model').textContent = range ? (triedRange ? '100' : '2') : key;
   for (const [i, lesson] of lessons.entries()) {
     const slot = $('listing').querySelector('[data-part="' + lesson.key + '"]');
@@ -150,8 +154,8 @@ function present() {
   word.removeAttribute('aria-invalid');
   word.inputMode = range ? 'numeric' : 'text';
   $('spell-hint').textContent = range
-    ? '1から100まで、好きな数字を試せるよ。'
-    : '小文字で打って、return（↵）で実行。';
+    ? '矢印のわくで、1から100まで試せるよ。'
+    : '矢印のわくに、見本と同じ小文字を打とう。';
   $('run').disabled = false;
   $('run').textContent = key === 'sendhome' ? '✦ 13冊をたなに戻す' : '実行する ↵';
   const first = 'わたしはリベル。きみが見つけた決まりを、コードにしよう！ scan で1番のたなをえらんでね。';
@@ -172,6 +176,8 @@ word.addEventListener('input', () => {
     { key } = lessons[step],
     range = key === 'range';
   const ok = range ? validScope(value) : key.startsWith(value);
+  const ready = ok && (range || value === key);
+  $('spell').dataset.action = ready ? 'run' : 'type';
   word.classList.toggle('typed', Boolean(value) && ok);
   word.classList.toggle('wrong', Boolean(value) && !ok);
   word.removeAttribute('aria-invalid');
@@ -182,8 +188,8 @@ word.addEventListener('input', () => {
       ? range
         ? '1から100の数字にしよう。'
         : '見本の ' + key + ' と見くらべよう。'
-      : range || value === key
-        ? 'できた！ return（↵）で実行。'
+      : ready
+        ? '下のボタンか Enter キーで実行！'
         : 'あと' + (key.length - value.length) + '文字。';
 });
 function retry() {
@@ -206,10 +212,12 @@ $('spell').addEventListener('submit', (event) => {
     return;
   }
   phase = 'running';
+  $('spell').dataset.action = 'wait';
   word.readOnly = true;
   word.className = 'typed';
   word.value = command;
   $('run').disabled = true;
+  $('run').textContent = '実行中…';
   $('spell-hint').textContent = 'きみのコードを実行中…';
   try {
     worker = makeWorker($('listing'), step, command);
@@ -296,7 +304,7 @@ async function homecoming() {
   window.scrollTo({ top: 0, behavior: 'instant' });
   locationText('3番のたな', '87 / 100 冊');
   caption('10か所のたなから、3番のたなへ！');
-  sayLibel('sendhome！ きみのコードで、13冊がいっせいに帰っていくよ。');
+  sayLibel('sendhome！ きみのコードで13冊が帰っていくよ。3番のたなを見ていてね！');
   await room.fly((count) => {
     $('inventory').textContent = count + ' / 100 冊';
   });
@@ -324,7 +332,8 @@ $('next').addEventListener('click', () => {
     chapter('manual');
     room.setView('manual');
     next('');
-    sayBook('読書会の本が1冊、ちがうたなに入っちゃった。白いラベルとたなの番号を見くらべて、その本を押してね。');
+    caption('調べたい本のタイトルをクリック！');
+    sayBook('1冊だけ、ちがうたなにいるよ。本の白いラベルと、たなの番号を見くらべてね。');
     $('book-buttons').querySelector('button').focus({ preventScroll: true });
   } else if (phase === 'manual-done') inspect(1);
   else if (phase === 'inspect-1') inspect(2);
@@ -343,7 +352,7 @@ async function startGame() {
   $('start-status').textContent = '図書館を開いています…';
   $('game').hidden = false;
   try {
-    const { openRoom } = await import('./room.js?v=homecoming1');
+    const { openRoom } = await import('./room.js?v=guide1');
     room = await openRoom($('scene'), $('book-buttons'), small, catalogue, choose);
     if (phase !== 'loading') {
       room.stop();
@@ -361,4 +370,9 @@ async function startGame() {
 }
 $('start').addEventListener('click', startGame, { once: true });
 $('start').disabled = false;
-$('start').focus({ preventScroll: true });
+if (location.hash === '#play') {
+  history.replaceState(history.state, '', location.pathname + location.search);
+  void startGame();
+} else {
+  $('start').focus({ preventScroll: true });
+}

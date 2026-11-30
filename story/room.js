@@ -83,7 +83,7 @@ function readingCounter(scene, books, tall) {
       c.font = 'bold 45px sans-serif';
       c.fillText(shelf + '番のたな', w / 2, h / 2 + 2);
     });
-    panel(root, 1.22, 0.28, label, pos.x, base + 1.34, counterZ + 0.05);
+    panel(root, 1.22, 0.25, label, pos.x, base + 1.35, counterZ + 0.85);
   }
   const rise = tall ? 3.36 : 0,
     span = tall ? 4.24 : 8.4;
