@@ -1,6 +1,9 @@
 import * as T from '../flight/vendor/three-r187.min.js';
-import { buildLibrary, v } from '../flight/library.js';
-import { makeFlight, duration } from '../flight/flight.js';
+import { buildLibrary, v } from '../flight/library.js?v=hall1';
+import { makeFlight, duration } from '../flight/flight.js?v=hall1';
+
+import { buildStacks, hallView } from './stacks.js';
+import { loadGuides } from './guides.js';
 
 const ease = T.MathUtils.smoothstep;
 const covers = ['#355e53', '#714756', '#354f76', '#785231', '#61436d', '#3a6353', '#804d42', '#35616c'];
@@ -151,7 +154,7 @@ function markerMap() {
   });
 }
 
-export function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
+export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
   const renderer = new T.WebGLRenderer({
     canvas,
     antialias: true,
@@ -166,9 +169,10 @@ export function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
   const scene = new T.Scene(),
-    camera = new T.PerspectiveCamera(36, 1, 0.08, 160);
-  const library = buildLibrary(scene),
-    flight = makeFlight(scene, camera, library);
+    camera = new T.PerspectiveCamera(36, 1, 0.08, 450);
+  const guidesReady = loadGuides(scene);
+  const library = buildLibrary(scene, buildStacks),
+    flight = makeFlight(scene, camera, library, hallView);
   const tall = canvas.clientWidth < 610 && canvas.clientHeight > canvas.clientWidth;
   const counter = readingCounter(scene, smallBooks, tall);
   const tags = new Map(),
@@ -195,43 +199,28 @@ export function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
   let mode = reduced.matches ? 'wide' : 'cinema',
     paused = false,
     dirty = true,
-    flightRatio = 1.4;
+    flightRatio = 1.4,
+    guideTime = 0;
   let flightTime = 0,
     landing = null,
     manualMove = null,
     nudge = null,
     cut = true,
     scope = 0;
-  const outlines = new Map();
-  for (const [number, spines] of library.shelfBooks) {
-    const first = spines[0],
-      last = spines.at(-1);
-    const base = first.center.y - first.height / 2,
-      z = first.center.z + 0.52;
-    const positions = [
-      first.center.x - 0.23,
-      base,
-      z,
-      last.center.x + 0.23,
-      base,
-      z,
-      last.center.x + 0.23,
-      base + 1.32,
-      z,
-      first.center.x - 0.23,
-      base + 1.32,
-      z,
-    ];
-    const geo = new T.BufferGeometry();
-    geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
-    const rim = new T.LineLoop(geo, new T.LineBasicMaterial({ color: 0x8fe9bb, toneMapped: false }));
-    rim.visible = false;
-    scene.add(rim);
-    outlines.set(number, rim);
+  const vertices = [];
+  const fronts = library.stacks.fronts;
+  for (let n = 1; n <= fronts.size; n++) {
+    const {x,y,z,w,h} = fronts.get(n);
+    const a = x-w/2, b = x+w/2, low = y-h/2, high = y+h/2;
+    vertices.push(a,low,z,b,low,z, b,low,z,b,high,z, b,high,z,a,high,z, a,high,z,a,low,z);
   }
+  const edges = new T.BufferGeometry();
+  edges.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+  const outlines = new T.LineSegments(edges,new T.LineBasicMaterial({color:0x95ffd4,toneMapped:false}));
+  scene.add(outlines);
   function showScope() {
-    for (const [number, rim] of outlines)
-      rim.visible = (view === 'source' || view === 'wide') && number <= scope;
+    outlines.visible = view === 'source' || view === 'wide';
+    edges.setDrawRange(0,scope*8);
   }
   for (const book of library.moving) {
     book.id = 200 + book.place;
@@ -295,7 +284,7 @@ export function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
         art,
         spine.center.x,
         spine.center.y,
-        spine.center.z + (guest ? 0.35 : 0.3),
+        spine.center.z + (guest ? 0.39 : 0.3),
       );
     }
   }
@@ -317,7 +306,7 @@ export function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
     requestFrame();
   }
   function fitBuffer() {
-    const flying = view === 'flight' && !paused;
+    const flying = (view === 'flight' && !paused) || (view === 'tour' && guideTime < 5.2 && !reduced.matches);
     // Use the extra Retina pixels for reading spines and smaller frames for the moving camera.
     const pixelBudget = flying ? 1300000 : 2600000;
     const scale = Math.min(
@@ -341,12 +330,12 @@ export function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
     camera.updateProjectionMatrix();
     invalidate();
   }
-  new ResizeObserver(resize).observe(canvas.parentElement);
   function setView(next, n = 1) {
     view = next;
+    guideTime = 0;
     shelf = n;
     invalidate();
-    counter.visible = next === 'manual';
+    counter.visible = next === 'manual' || next === 'welcome';
     buttons.hidden = next !== 'manual';
     for (const [num, group] of tags) group.visible = (next === 'inspect' || next === 'source') && n === num;
     gapBadges.visible = next === 'target' || next === 'wide';
@@ -354,7 +343,7 @@ export function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
     showScope();
   }
   function targets() {
-    if (view === 'manual') {
+    if (view === 'manual' || view === 'welcome') {
       aim.set(0, tall ? 3.77 : 2.04, counterZ);
       desired.set(
         0.19,
@@ -363,14 +352,18 @@ export function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
       );
     } else if (view === 'inspect' || view === 'source') {
       const p = library.moving.find((b) => b.from === shelf).origin;
-      aim.set(shelf === 1 ? -6 : 6, 1.74, 0.1);
-      desired.set(aim.x + (shelf === 1 ? 0.23 : -0.23), 2.04, p.z + Math.max(3.34, 6.3 / aspect));
+      aim.set(library.stacks.fronts.get(shelf).x, 1.39, 0.1);
+      desired.set(aim.x + (shelf === 1 ? 0.23 : -0.23), 2.04, p.z + Math.max(3.15, 6.3 / aspect));
+    } else if (view === 'tour') {
+      hallView(desired,aim,aspect);
+      const t = reduced.matches ? 1 : ease(guideTime/5.2,0,1);
+      desired.lerpVectors(screen.set(.6,5.3,13.8),desired,t);
+      aim.lerpVectors(screen.set(0,2.8,0),aim,t);
     } else if (view === 'target') {
       aim.set(0, 2.65, 0.3);
-      desired.set(0.3, 3.6, Math.max(10.4, 14.1 / aspect));
+      desired.set(0.3, 3.6, Math.max(11.4, 16.3 / aspect));
     } else {
-      aim.set(0, 3.32, 0);
-      desired.set(0.45, 4.9, Math.max(15.3, 33.5 / aspect));
+      hallView(desired,aim,aspect);
     }
   }
   function positionButtons() {
@@ -473,6 +466,7 @@ export function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
     const dt = previous ? Math.min((now - previous) / 1000, 0.15) : 0;
     previous = now;
     elapsed += dt;
+    guideTime += dt;
     if (live && dt > 0.115) flightRatio = Math.max(0.87, flightRatio - 0.08);
     let movingCamera = false;
     if (view === 'flight' || view === 'complete') {
@@ -493,7 +487,7 @@ export function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
       }
     } else {
       targets();
-      const blend = cut || reduced.matches ? 1 : 1 - Math.exp(-dt * 7);
+      const blend = cut || reduced.matches || view === 'tour' ? 1 : 1 - Math.exp(-dt * 7);
       eye.lerp(desired, blend);
       look.lerp(aim, blend);
       movingCamera = eye.distanceToSquared(desired) > 0.00001 || look.distanceToSquared(aim) > 0.00001;
@@ -509,11 +503,14 @@ export function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
       drawManual(dt);
       positionButtons();
     }
+    drawGuides(view, guideTime, camera, reduced.matches);
     fitBuffer();
     renderer.render(scene, camera);
-    if ((view === 'flight' && !paused) || movingCamera || manualMove || nudge) requestFrame();
+    const guideFlying = !reduced.matches && ((view === 'welcome' && guideTime < 3.7) || (view === 'tour' && guideTime < 5.2));
+    if ((view === 'flight' && !paused) || movingCamera || manualMove || nudge || guideFlying) requestFrame();
     else previous = 0;
   }
+  const drawGuides = await guidesReady;
   document.addEventListener('visibilitychange', () => {
     previous = 0;
     if (document.hidden) {
@@ -524,8 +521,9 @@ export function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
     }
   });
   reduced.addEventListener('change', invalidate);
+  new ResizeObserver(resize).observe(canvas.parentElement);
   resize();
-  setView('manual');
+  setView('welcome');
   return {
     library,
     mode,

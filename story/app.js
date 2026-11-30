@@ -100,10 +100,19 @@ function inspect(n) {
     next('2番のたなも見る');
   } else {
     sayBook('2番のたなにも2冊！ 図書室には1万冊もあるのに、どうしよう！');
-    next('リベルと作戦を立てる');
+    next('ブックリンについていく');
   }
 }
 
+function tour() {
+  chapter('tour');
+  $('titles').hidden = true;
+  caption('');
+  room.setView('tour');
+  locationText('星あかりの図書館', room.library.stacks.fronts.size + 'この本棚');
+  sayBook('上から見てみて！ あっちにも、こっちにも本棚があるよ。');
+  next('リベルと作戦を立てる');
+}
 function program() {
   chapter('code');
   next('');
@@ -139,7 +148,7 @@ function present() {
     : '小文字で打って、return（↵）で実行。';
   $('run').disabled = false;
   $('run').textContent = key === 'sendhome' ? '✦ 13冊をたなに戻す' : '実行する ↵';
-  const first = 'きみが見つけた「番号を見くらべる」決まりを使おう。まずは scan で1番のたなをえらんでね。';
+  const first = 'わたしはリベル。きみが見つけた決まりを、コードにしよう！ scan で1番のたなをえらんでね。';
   sayLibel(
     triedRange && range
       ? '星が増えたかな？ 最後は100にして、図書室ぜんぶのたなを調べよう！'
@@ -231,7 +240,7 @@ async function result(data) {
   const close = ['scan', 'for', 'if'].includes(key);
   room.setView(close ? 'source' : 'wide');
   room.findings(data);
-  locationText(close ? '1番のたな' : '3番のたな', close ? data.available + ' 冊' : '87 / 100 冊');
+  locationText(close ? '1番のたな' : '調べたたな', close ? data.available + ' 冊' : scope + ' / 100 たな');
   const messages = {
     scan: '1番のたなをえらんだよ。',
     for: '1冊ずつ調べたよ。',
@@ -331,9 +340,16 @@ $('replay').addEventListener('click', () => {
   if (phase === 'done') void homecoming();
 });
 $('next').addEventListener('click', () => {
-  if (phase === 'manual-done') inspect(1);
+  if (phase === 'welcome') {
+    chapter('manual');
+    room.setView('manual');
+    next('');
+    sayBook('読書会の本が1冊、ちがうたなに入っちゃった。白いラベルとたなの番号を見くらべて、その本を押してね。');
+    $('book-buttons').querySelector('button').focus({ preventScroll: true });
+  } else if (phase === 'manual-done') inspect(1);
   else if (phase === 'inspect-1') inspect(2);
-  else if (phase === 'inspect-2') program();
+  else if (phase === 'inspect-2') tour();
+  else if (phase === 'tour') program();
 });
 $('restart').addEventListener('click', () => window.location.reload());
 history.scrollRestoration = 'manual';
@@ -342,14 +358,13 @@ $('scene').addEventListener('webglcontextlost', (e) => {
   playWithout3D();
 });
 try {
-  const { openRoom } = await import('./room.js?v=retina1');
-  room = openRoom($('scene'), $('book-buttons'), small, catalogue, choose);
+  const { openRoom } = await import('./room.js?v=hall1');
+  room = await openRoom($('scene'), $('book-buttons'), small, catalogue, choose);
   cameraModeTo(room.mode);
   $('loading').hidden = true;
-  chapter('manual');
-  sayBook(
-    '読書会の本が1冊、ちがうたなに入っちゃった。白いラベルとたなの番号を見くらべて、その本を押してね。',
-  );
+  chapter('welcome');
+  sayBook('ぼくはブックリン。この図書館の案内役だよ！ 読書会で使う本を、いっしょに見てくれる？');
+  next('8冊の本を見てみよう');
 } catch (error) {
   console.error(error);
   playWithout3D();

@@ -315,9 +315,9 @@ function coverArt() {
     }
   });
 }
-export function buildLibrary(scene) {
+export function buildLibrary(scene, makeStacks) {
   scene.background = new T.Color(0x122437);
-  scene.fog = new T.FogExp2(0x19293e, 0.027);
+  scene.fog = new T.FogExp2(0x19293e, makeStacks ? 0.008 : 0.027);
   scene.add(new T.HemisphereLight(0xffe9d2, 0x829ca4, 1.65));
   const key = new T.DirectionalLight(0xffdfab, 2.65);
   key.position.set(-7, 13, 10);
@@ -374,8 +374,8 @@ export function buildLibrary(scene) {
   floor.position.set(0, -0.055, 2.3);
   floor.receiveShadow = true;
   scene.add(floor);
-  box(0x213a44, 0, 6, -4.6, 33, 15, 0.7);
-  for (const side of [-1, 1]) {
+  box(0x213a44, 0, 6, -4.6, makeStacks ? 56 : 33, 15, 0.7);
+  for (const side of makeStacks ? [] : [-1, 1]) {
     box(0x253b43, side * 15.2, 5.8, 2, 0.38, 12.1, 13);
     for (const z of [-2, 1, 4, 7]) {
       box(0x495355, side * 14.88, 4.6, z, 0.43, 9.2, 0.48);
@@ -390,6 +390,7 @@ export function buildLibrary(scene) {
     [7.2, 4.4, 8.3],
     [-13.2, 3.2, 8.1],
     [13.2, 3.2, 8.1],
+    ...(makeStacks ? [[-19, 4.3, 9.1],[19, 4.3, 9.1],[-24.3, 3.3, 8.4],[24.3, 3.3, 8.4]] : []),
   ]) {
     flat(glass, w, h, x, 0.5 + h / 2, -4.12, true);
   }
@@ -399,8 +400,9 @@ export function buildLibrary(scene) {
     for (const offset of [-0.23, 0.23]) gold(x + offset, 4.8, -3.65, 0.03, 8.8, 0.04);
   }
   // Each small shelf is a physical launch point. All coordinates are in the same room.
-  const sourceSlots = new Map();
-  const shelfBooks = new Map();
+  const stacks = makeStacks?.(scene);
+  const sourceSlots = stacks?.sourceSlots ?? new Map();
+  const shelfBooks = stacks?.shelfBooks ?? new Map();
   const centers = [
     [1, -6.0, 1.03, -0.05],
     [2, 6.0, 1.03, -0.05],
@@ -419,7 +421,7 @@ export function buildLibrary(scene) {
     box(0xd2bb8c, x, base + h + 0.006, z - 0.025, w * 0.66, 0.012, d * 0.83);
     if (seed % 3 === 0) gold(x, base + h * 0.52, z + d / 2 + 0.008, w * 0.52, 0.045, 0.014);
   }
-  for (const [x, z, height] of [
+  for (const [x, z, height] of stacks ? [] : [
     [-6, -0.05, 4.9],
     [6, -0.05, 4.9],
     [-9.65, -1.35, 6.34],
@@ -434,7 +436,7 @@ export function buildLibrary(scene) {
     }
     box(wood, x, 0.18, z - 0.1, 3.62, 0.24, 1.15);
   }
-  for (const [num, x, base, z] of centers) {
+  for (const [num, x, base, z] of stacks ? [] : centers) {
     const w = 3.24,
       h = 1.34;
     box(0x382e32, x, base + h * 0.45, z - 0.46, w, h, 0.12);
@@ -653,5 +655,5 @@ export function buildLibrary(scene) {
     new T.LineBasicMaterial({ color: 0xffe095, transparent: true, opacity: 0.85, toneMapped: false }),
   );
   scene.add(gaps);
-  return { moving, syncBooks, gaps, shelfBooks, glow: floorGlow };
+  return { moving, syncBooks, gaps, shelfBooks, stacks, glow: floorGlow };
 }
