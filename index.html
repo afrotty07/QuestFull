@@ -47,7 +47,6 @@
     .shelf-body { padding: 24px 28px; }
     .shelf-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
     .shelf-heading h2 { font-size: .93rem; }
-    .program-invite { margin: 0 0 20px; padding: 14px; background: #eef1e7; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
     .count { font-size: .8rem; color: var(--muted); }
     .count strong { color: var(--green); font-size: 1.15rem; }
     .books { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 16px; padding: 14px 0 24px; border-bottom: 8px solid #d2bd97; }
@@ -211,10 +210,7 @@
     .bridge-intro h3 { color: #204b3f; font-size: clamp(1rem, 2.65vw, 1.45rem); line-height: 1.45; }
     .bridge-intro p, .bridge-challenge { font-size: .94rem; margin-top: 7px; }
     .bridge-intro .second-line { margin-top: 10px; }
-    .bridge-action, .strategy-choices { margin-top: 13px; }
-    .strategy-choices { display: flex; flex-wrap: wrap; gap: 8px; }
-    .strategy-choices button { min-height: 44px; }
-    #bridge-answer { margin-top: 12px; }
+    .bridge-action { margin-top: 13px; }
     #tip:not([hidden]) { margin-top: 14px; }
     .return-controls { display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; scroll-margin-top: 12px; }
     #return-count { font-weight: 750; }
@@ -285,10 +281,6 @@
         <div class="request"><div class="target-cover" aria-hidden="true">↪</div><div><p class="request-label" id="mission-label"></p><h2 id="mission-title"></h2><p class="request-note" id="mission-note"></p></div></div>
         <div class="shelf-body">
           <div class="shelf-heading"><h2 id="shelf-title">小さな本棚 / 全8冊</h2><p id="initial-count" class="count">調べた本 <strong id="checked-count">0</strong> / <span id="total-count">8</span>冊</p></div>
-          <div id="program-invite" class="program-invite" hidden>
-            <p class="tip">1万冊を一人で見るのは大変。コンピューターに、さがす決まりを教えよう。</p>
-            <button id="open-program" class="primary" type="button">プログラミングを始める →</button>
-          </div>
           <section id="repair-board" class="repair-board" aria-labelledby="board-title" hidden>
             <h3 id="board-title"><span id="repair-label">たなに戻す本</span> <span id="repair-count">0</span> / <span id="repair-total"></span>冊</h3>
             <ul id="repair-list" class="repair-list"></ul>
@@ -307,16 +299,11 @@
               <div>
                 <h3 id="bridge-heading" tabindex="-1"></h3>
                 <p id="bridge-dialogue"></p>
-                <p id="bridge-question" class="second-line" hidden>リベル「さっきから何度もやっていたこと、どれならコンピューターにたのめそう？」</p>
+                <p id="bridge-plan" class="second-line" hidden>リベル「番号を見くらべるのは、同じことのくり返し。プログラムにやってもらおう！」</p>
               </div>
             </div>
-            <div id="strategy-choices" class="strategy-choices" hidden>
-              <button type="button" class="secondary" data-strategy="title">本の題名をぜんぶ覚える</button>
-              <button type="button" class="secondary" data-strategy="repeat">たなと本の番号を、1冊ずつ見くらべる</button>
-            </div>
-            <p id="bridge-answer" role="status" hidden></p>
             <button id="inspect-shelf" class="primary bridge-action" type="button">1番のたなを見に行く →</button>
-            <button id="next-stage" class="primary bridge-action" type="button" hidden>リベルとプログラミングを始める →</button>
+            <button id="next-stage" class="primary bridge-action" type="button" hidden>リベルとプログラムを試す →</button>
           </section>
           <p class="tip" id="tip" hidden></p>
           <div class="progress-track" role="progressbar" aria-label="調べた本の割合" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0" id="progress"><div id="progress-fill" class="progress-fill"></div></div>
@@ -411,10 +398,11 @@
       // 3番のたなの位置（1〜100）と、そこから動いてしまった先のたな。
       const MISPLACED = [
         [3, 1], [19, 1], [54, 1],
-        [8, 2], [26, 2], [48, 2], [77, 2], [96, 2],
-        [14, 28], [35, 30], [63, 46], [82, 72], [91, 94]
+        [8, 2], [77, 2],
+        [14, 28], [26, 30], [35, 38], [48, 46], [63, 58], [82, 72], [91, 83], [96, 94]
       ];
       const REPAIR_TOTAL = MISPLACED.length;
+      const SEARCH_ROW_SLOTS = { 1: [1, 4, 7], 2: [2, 7] };
       const COLORS = ['#47776c', '#af684e', '#677d9b', '#a28147', '#766786', '#68845c', '#ae7566', '#477f8c'];
       const SMALL_TITLES = ['雨の日の冒険', '月あかりの地図', '森の郵便屋さん', '雲の上の教室', '海辺のひみつ', '風と旅するノート', '小さな発明家', '虹のむこうの町'];
       const STARTER = `// すべての本を1冊ずつ調べる
@@ -626,17 +614,16 @@ for (const book of books) {
         $('mission-bridge').hidden = true;
         $('repair-board').hidden = stage === 1;
         renderRepairList();
-        $('program-invite').hidden = stage === 1;
-        $('program').hidden = true; $('completion').hidden = true;
+        $('program').hidden = stage === 1; $('completion').hidden = true;
         $('open-reward').hidden = false;
         $('reward-card').hidden = true;
         $('keyword').textContent = '';
-        $('layout').classList.remove('with-program');
+        $('layout').classList.toggle('with-program', stage === 2);
         document.body.dataset.stage = stage;
         $('tip').hidden = stage === 1;
         $('tip').textContent = 'たなを切りかえると、その場所にある本が見られるよ。';
         $('feedback').className = 'feedback';
-        $('feedback').textContent = stage === 1 ? '4つのたなに、8冊。ちがうたなにいる本はどれかな？' : '「プログラミングを始める」を押してみよう。';
+        $('feedback').textContent = stage === 1 ? '4つのたなに、8冊。ちがうたなにいる本はどれかな？' : '試しにプログラムを動かしてみよう。';
         resetLesson();
         $('shelf-select').replaceChildren();
         if (stage === 2) {
@@ -715,6 +702,14 @@ for (const book of books) {
         section.classList.toggle('shelf-complete', filled === total);
       }
 
+      function spreadMisplaced(residents, slots) {
+        const misplaced = residents.filter(needsReshelving);
+        const onCorrectShelf = residents.filter(book => !needsReshelving(book));
+        const rowStart = Math.max(0, residents.length - 10);
+        misplaced.forEach((book, index) => onCorrectShelf.splice(rowStart + slots[index], 0, book));
+        return onCorrectShelf;
+      }
+
       function renderBooks(movingBooks = []) {
         const fragment = document.createDocumentFragment();
         const groupReturn = movingBooks.length > 0;
@@ -752,6 +747,7 @@ for (const book of books) {
             residents = parked.slice(0, 1).concat(movingBooks.filter(book => book.actual === name), parked.slice(1, 2));
           } else {
             residents = records.filter(book => book.actual === name);
+            if (records.length > 8 && SEARCH_ROW_SLOTS[n]) residents = spreadMisplaced(residents, SEARCH_ROW_SLOTS[n]);
             if (inspectionShelf) residents = residents.slice(-10);
           }
 
@@ -817,16 +813,15 @@ for (const book of books) {
         if (stage === 1) {
           const { book, previousShelf } = [...flagged.values()][0];
           $('feedback').textContent = `『${book.title}』が、${previousShelf}から${book.home}に戻ったよ！ これで8冊ともぴったり。`;
-          showBridge('廊下のたなも見てくれる？',
-            'ブックリン「ありがとう！ あれ？ 廊下の1番のたなにも、ちがうところに入った本がありそうだよ」');
-          $('inspect-shelf').textContent = '1番のたなを見に行く →';
+          showBridge('別の本棚も見てみよう！',
+            'ブックリン「ありがとう！ 1番の本棚も、番号を見くらべてみよう」');
+          $('inspect-shelf').textContent = '1番の本棚を見る →';
           $('inspect-shelf').hidden = false;
         } else {
           renderRepairList();
           $('feedback').textContent = `${REPAIR_TOTAL}冊がいつものたなに戻ったよ。`;
           showLesson(3, '魔法がとどいた！', `2つの決まりでえらんだ${REPAIR_TOTAL}冊を、プログラムでいつものたなに戻せたよ。`);
           $('program-status').textContent = '';
-          $('program-invite').hidden = true;
           $('completion').hidden = false;
           $('completion-title').focus({preventScroll: true});
           $('completion').scrollIntoView({behavior: motion() ? 'smooth' : 'instant', block: 'start'});
@@ -839,9 +834,7 @@ for (const book of books) {
         $('bridge-heading').textContent = title;
         $('bridge-dialogue').textContent = dialogue;
         $('bridge-image').src = helper;
-        $('bridge-question').hidden = true;
-        $('strategy-choices').hidden = true;
-        $('bridge-answer').hidden = true;
+        $('bridge-plan').hidden = true;
         $('inspect-shelf').hidden = true;
         $('next-stage').hidden = true;
         $('mission-bridge').hidden = false;
@@ -870,11 +863,11 @@ for (const book of books) {
         }
         inspectionShelf++;
         const name = `${inspectionShelf}番のたな`;
-        $('title').textContent = '廊下のたなを点けんしよう';
+        $('title').textContent = '別の本棚も見てみよう！';
         $('intro').textContent = inspectionShelf === 1
           ? 'ブックリン「ここにも、ラベルと番号が合わない本がありそうだよ」'
-          : inspectionShelf === 2 ? 'ブックリン「1番のたなだけで3冊も。おとなりはだいじょうぶかな？」'
-          : 'ブックリン「どの本にも『3』のラベル。いつものたなをたしかめよう！」';
+          : inspectionShelf === 2 ? 'ブックリン「1番に3冊も。2番はどうかな？」'
+          : 'ブックリン「まいごの本のラベルは、ぜんぶ「3」だったね。」';
         $('guide-text').textContent = '白いラベルを見て、番号がちがう本をえらぼう。';
         $('mission-title').textContent = `${name}を調べよう`;
         $('mission-note').textContent = 'ラベルの番号がちがう本をえらぼう。';
@@ -888,12 +881,12 @@ for (const book of books) {
         $('mission-bridge').hidden = true;
         if (inspectionShelf === HOME_SHELF) {
           $('mission-note').textContent = '100冊分の場所があるよ。「空」は本が抜けた場所だよ。';
-          $('feedback').textContent = '1番と2番で見つけた8冊に加えて、まだ5冊がどこかにあるよ！';
+          $('feedback').textContent = '見つけた5冊のほかにも、空いている場所があるね。';
           showBridge('3番のたなの本がない！',
-            'ブックリン「3番のたなにあるはずの本がなくなってる！ あと1万冊も本があるのに、どうしよう！！」',
+            'ブックリン「あと1万冊も本があるのに、どうしよう！！」',
             'assets/libel.webp');
-          $('bridge-question').hidden = false;
-          $('strategy-choices').hidden = false;
+          $('bridge-plan').hidden = false;
+          $('next-stage').hidden = false;
         }
         $('initial-count').hidden = true;
         $('progress').hidden = true;
@@ -921,33 +914,18 @@ for (const book of books) {
         if (count !== MISPLACED.filter(([, shelf]) => shelf === inspectionShelf).length) return;
         if (inspectionShelf === 1) {
           showBridge('1番のたなだけで3冊も！',
-            'ブックリン「1冊だけだと思ったのに、3冊もあったね。おとなりの2番のたなも心配になってきたよ」');
-          $('inspect-shelf').textContent = '2番のたなを見に行く →';
+            'ブックリン「3冊ともラベルは『3』。2番も見てみよう！」');
+          $('inspect-shelf').textContent = '2番の本棚を見る →';
           $('inspect-shelf').hidden = false;
         } else {
-          showBridge('2番のたなには5冊！',
-            'ブックリン「1番の3冊も、2番の5冊も、ラベルはぜんぶ『3』だ！ 3番のたなはどうなってるの？」');
-          $('inspect-shelf').textContent = '3番のたなを見に行く →';
+          showBridge('2番のたなにも2冊！',
+            'ブックリン「これもラベルは『3』。3番の本棚をたしかめよう！」');
+          $('inspect-shelf').textContent = '3番の本棚を見る →';
           $('inspect-shelf').hidden = false;
         }
       }
 
       $('inspect-shelf').addEventListener('click', inspectNextShelf);
-      $('strategy-choices').addEventListener('click', event => {
-        const choice = event.target.closest('[data-strategy]');
-        if (!choice) return;
-        const repeat = choice.dataset.strategy === 'repeat';
-        $('bridge-answer').textContent = repeat
-          ? 'リベル「その決まりだ！ 1冊ずつくり返すプログラムにしよう。図書室の1万冊も、きみといっしょなら調べられるよ！」'
-          : 'リベル「題名を覚えても、置き場所はわからないね。さっき本のラベルと、何を見くらべたかな？」';
-        $('bridge-answer').hidden = false;
-        if (repeat) {
-          $('strategy-choices').hidden = true;
-          $('next-stage').hidden = false;
-          $('next-stage').focus();
-        }
-      });
-
       $('open-reward').addEventListener('click', () => {
         $('keyword').textContent = 'グローバル';
         $('reward-card').hidden = false;
@@ -1192,16 +1170,14 @@ for (const book of books) {
         if (stage === 2 && flagged.size === REPAIR_TOTAL) void returnBooksWithMagic();
       });
       $('restart').addEventListener('click', () => { startStage(1); $('title').focus(); window.scrollTo({ top: 0 }); });
-      $('next-stage').addEventListener('click', () => { startStage(2); $('title').focus(); window.scrollTo({ top: 0 }); });
+      $('next-stage').addEventListener('click', () => {
+        startStage(2);
+        $('program-title').focus({preventScroll: true});
+        $('program').scrollIntoView({block: 'start'});
+      });
       $('prev').addEventListener('click', () => { if (!running && shelf > 0) { shelf--; renderBooks(); } });
       $('next').addEventListener('click', () => { if (!running && shelf < 99) { shelf++; renderBooks(); } });
       $('shelf-select').addEventListener('change', (event) => { if (!running) { shelf = Number(event.target.value); renderBooks(); } });
-      $('open-program').addEventListener('click', () => {
-        $('program').hidden = false; $('layout').classList.add('with-program');
-        $('program-invite').hidden = true;
-        $('program-title').focus({ preventScroll: true });
-        $('program').scrollIntoView({ behavior: motion() ? 'smooth' : 'instant', block: 'start' });
-      });
       function showLesson(step, title, message) {
         for (let i = 1; i <= 3; i++) {
           const item = $('lesson-step-' + i);
