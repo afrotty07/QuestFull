@@ -160,15 +160,17 @@ export function makeFlight(scene, camera, library, hallView) {
   const paths = library.moving.map((book) => {
     const { origin: o, goal: g, i } = book,
       sign = Math.sign(o.x);
-    // In the full hall, lift clear of the cabinets, cross the aisle, then sweep back to shelf 3.
-    const curve = new T.CatmullRomCurve3(hallView && o.z > 3 ? [
+    // In the hall, even the two nearest shelves join the lift before the books turn home.
+    const height = 6.7 + (i % 4) * 0.51;
+    const curve = new T.CatmullRomCurve3(hallView ? [
       o.clone(),
-      v(o.x, o.y + 0.05, o.z + 1.12),
-      v(o.x - sign * 0.4, 5.6 + i % 3, o.z + 2.7),
-      v(o.x * 0.60, 7.7 + (i % 4) * 0.65, o.z + 2.2),
-      v(sign * (1.8 + (i % 4) * 0.52), 6.7 + (i % 3) * 0.58, 3.8 + o.z * 0.48),
-      v(g.x + sign * 0.8, g.y + 1.7, 3.5),
-      v(g.x, g.y + 0.09, g.z + 0.86),
+      v(o.x, o.y + 0.04, o.z + 1.35),
+      v(o.x - sign * 0.42, height, o.z + 2.5),
+      v(o.x * 0.84, height + 0.65, o.z + 3.2),
+      v(o.x * 0.48, height + 0.5, 6.2 + o.z * 0.64),
+      v(g.x * 0.52 + sign * 1.65, g.y + 3.0, 6.1 + o.z * 0.17),
+      v(g.x + sign * 0.55, g.y + 0.96, 4.25),
+      v(g.x, g.y + 0.03, 1.85),
       g.clone(),
     ] : [
       o.clone(),
@@ -182,8 +184,8 @@ export function makeFlight(scene, camera, library, hallView) {
     ]);
     return {
       curve,
-      start: 0.63 + (i % 5) * 0.105 + (i > 7 ? 0.15 : 0),
-      length: 4.4 + (i % 3) * 0.09,
+      start: hallView ? 0.16 + (i % 4) * 0.04 : 0.63 + (i % 5) * 0.105 + (i > 7 ? 0.15 : 0),
+      length: hallView ? 4.72 + (i % 5) * 0.17 : 4.4 + (i % 3) * 0.09,
       trail: ribbon(scene, [0x76eadb, 0xffcc6e, 0xb0bfff, 0xffdc87][i % 4]),
     };
   });
@@ -205,7 +207,11 @@ export function makeFlight(scene, camera, library, hallView) {
     return mesh;
   });
   function location(path, p, out) {
-    return path.curve.getPoint(smooth(0, 1, clamp(p, 0, 1)), out);
+    const u = clamp(p, 0, 1);
+    const eased = smooth(0, 1, u);
+    // Keep some speed through the last metre, so each book slides visibly into its slot.
+    const progress = hallView ? T.MathUtils.lerp(eased, u, smooth(0.68, 0.91, u)) : eased;
+    return path.curve.getPoint(progress, out);
   }
   function trace(path, p) {
     const { trail } = path;
@@ -240,8 +246,9 @@ export function makeFlight(scene, camera, library, hallView) {
       const path = paths[i],
         p = (time - path.start) / path.length,
         u = clamp(p, 0, 1);
-      const lift = Math.sin(u * pi),
-        twist = Math.sin(u * pi * 2);
+      const align = hallView ? 1 - smooth(0.74, 0.94, u) : 1;
+      const lift = Math.sin(u * pi) * align,
+        twist = Math.sin(u * pi * 2) * align;
       location(path, p, book.group.position);
       // Bank in flight to show the embossed cover, then align the spine with its gap.
       const side = Math.sign(book.origin.x);
@@ -250,7 +257,7 @@ export function makeFlight(scene, camera, library, hallView) {
         side * lift * (1.48 + 0.3 * Math.cos(u * pi * 2)),
         side * lift * 0.62 + twist * 0.22,
       );
-      book.group.scale.setScalar(1 + lift * (i === 0 ? 1.05 : 0.73));
+      book.group.scale.setScalar(1 + lift * (hallView || i === 0 ? 1.05 : 0.73));
       if (p >= 1) landed++;
       const hl = halos[i],
         after = (p - 1) * path.length;
@@ -299,9 +306,20 @@ export function makeFlight(scene, camera, library, hallView) {
     return landed;
   }
   const eye = v(), target = v();
-  function view(aspect) {
-    if (hallView) hallView(eye, target, aspect);
-    else {
+  function view(aspect, time = 0) {
+    if (hallView) {
+      hallView(eye, target, aspect);
+      // Hold the whole lift, then track down the aisle and brake before the books dock.
+      const push = T.MathUtils.smootherstep(time, 1.94, 4.83);
+      const travel = 1 - (1 - push) ** 1.55;
+      const arc = Math.sin(pi * travel) ** 2;
+      eye.lerp(scratch.set(0.65, 3.45, Math.max(9.65, 15.8 / aspect)), travel);
+      target.lerp(scratch.set(0, 2.68, 0.38), travel);
+      const sweep = smooth(2.3, 3.47, time) * (1 - smooth(3.65, 5.26, time));
+      eye.x += 4.1 * sweep;
+      eye.y -= 3.1 * arc;
+      target.y += 2.5 * arc;
+    } else {
       const narrow = Math.max(1, 1.72 / aspect);
       eye.set(0.55, 5.15 + (narrow - 1) * 1.8, 17.75 * narrow);
       target.set(0, 3.45, 0);
