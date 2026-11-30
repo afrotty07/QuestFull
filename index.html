@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#204b41">
   <title>ライブラリークエスト｜まいごの本をたなに戻そう</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%23204b41'/%3E%3Cpath d='M20 12Q13 8 6 10v18q8-2 14 2 6-4 14-2V10q-7-2-14 2v18' fill='none' stroke='%23fff2bb' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="game.css">
-  <script defer src="game.js"></script>
+  <link rel="stylesheet" href="game.css?v=lesson2">
+  <script defer src="game.js?v=lesson2"></script>
 </head>
 <body>
   <header class="mast"><div class="mast-inner">
@@ -33,26 +33,32 @@
         </div>
         <button type="button" id="next-scene" class="primary" hidden></button>
         <form id="spell" hidden novalidate>
-          <label for="word">空らんに <kbd>sendhome</kbd> と打とう</label>
-          <pre class="code"><code><span class="code-comment">// 1冊ずつ見る</span>
-for (const 本 of 本たち) {
-  if (たながちがう(本)) {
-    <input id="word" type="text" placeholder="…" aria-label="本を戻す命令、sendhome" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="16" dir="ltr" aria-describedby="spell-hint">(本);
-  }
-}</code></pre>
-          <p id="spell-hint" class="hint" role="status">半角の英字で入力できるよ。</p>
-          <button id="run" type="submit" class="primary">実行して本を戻す <span aria-hidden="true">✦</span></button>
+          <label for="word"><span id="step-count"></span> <span id="type-prompt"></span> <kbd id="model"></kbd></label>
+          <pre class="code" aria-label="きみのプログラム"><code id="listing"><span data-step="0">const 本たち = <span data-part="scan"><input id="word" type="text" placeholder="…" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="16" dir="ltr" aria-describedby="spell-hint"></span>(<span data-part="range">1</span>);</span>
+<span data-step="1"><span data-part="for">for</span> (const 本 of 本たち) {</span>
+<span data-step="2">  <span data-part="if">if</span> (まいご(本)) {</span>
+<span data-step="3">    <span data-part="mark">mark</span>(本);</span>
+<span data-step="5">    <span data-part="sendhome">sendhome</span>(本);</span>
+<span data-step="2">  }</span>
+<span data-step="1">}</span></code></pre>
+          <p id="spell-hint" class="hint" role="status"></p>
+          <button id="run" type="submit" class="primary">実行する ↵</button>
         </form>
       </aside>
       <section class="board" id="board" aria-labelledby="board-title">
         <div class="board-head">
           <h2 id="board-title" tabindex="-1">8冊の中からさがそう</h2>
-          <p id="instruction">白いラベルとたなの番号がちがう本を、押してみよう。</p>
+          <p id="instruction" role="status">白いラベルとたなの番号がちがう本を、押してみよう。</p>
+          <p id="range-caption" hidden></p>
+          <progress id="scope-bar" max="100" value="1" aria-label="選んだたなの数" hidden></progress>
         </div>
         <div id="manual" class="wood manual" aria-label="8冊の本がならぶ4つのたな"></div>
         <div id="examples" class="wood examples" hidden></div>
         <div id="magic" hidden>
-          <h3 id="sources-title">本をさがすたな</h3>
+          <div class="readouts" aria-label="プログラムの結果">
+            <span>調べた本 <b id="checked-count">0</b></span><span>まいご <b id="found-count">0</b></span><span>印 <b id="marked-count">0</b></span>
+          </div>
+          <h3 id="sources-title" class="sr-only">本をさがすたな</h3>
           <div id="sources" class="sources" aria-labelledby="sources-title"></div>
           <div class="target-head"><h3>3番のたな</h3><p><b id="filled">87</b> / 100冊</p></div>
           <div id="target" class="target wood" role="img" aria-label="100冊のうち13冊分が空いている"></div>
