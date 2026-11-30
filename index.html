@@ -737,7 +737,7 @@ for (const book of books) {
             if (index === 0) $('return-controls').scrollIntoView({block: 'start'});
             const spine = $('books').querySelector('.departing-book');
             $('return-status').textContent = `『${book.title}』を、${previousShelf}から${book.home}へ。`;
-            if (motion()) await new Promise(resolve => setTimeout(resolve, 480));
+            await new Promise(resolve => setTimeout(resolve, motion() ? 480 : 320));
             if (returning !== sequence) return;
             if (!sequence.skip) {
               await flyBook(sequence, spine, $('books').querySelector('.arrival-slot'));
