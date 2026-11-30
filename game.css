@@ -190,3 +190,6 @@ kbd { font: 750 1.08em/1.25 ui-monospace, Menlo, Consolas, monospace; letter-spa
   .reward-body { font-size: 1.06rem; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; } }
+
+.story-link { margin-left: auto; margin-right: 12px; color: #fff1c6; font-weight: 700; text-underline-offset: .2em; }
+@media (max-width: 500px) { .story-link { margin-right: 0; font-size:.92rem; } .mast-inner { gap: 5px; } }

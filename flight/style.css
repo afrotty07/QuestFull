@@ -373,3 +373,8 @@ input:disabled {
   max-height: 31vh;
   margin: 6px auto;
 }
+
+.versions { display:flex; align-items:center; gap:14px; }
+@media (max-width:580px){ .versions { flex-direction:column; align-items:end; gap:2px; } .versions a {font-size:.85rem;} }
+
+.story-entry {color:#ffe3a4;text-underline-offset:.3em;white-space:nowrap;}

@@ -1,0 +1,541 @@
+import * as T from '../flight/vendor/three-r187.min.js';
+import { buildLibrary, v } from '../flight/library.js';
+import { makeFlight, duration } from '../flight/flight.js';
+
+const ease = T.MathUtils.smoothstep;
+const covers = ['#355e53', '#714756', '#354f76', '#785231', '#61436d', '#3a6353', '#804d42', '#35616c'];
+
+function ink(width, height, paint) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  paint(canvas.getContext('2d'), width, height);
+  const map = new T.CanvasTexture(canvas);
+  map.colorSpace = T.SRGBColorSpace;
+  return map;
+}
+function panel(parent, w, h, map, x, y, z) {
+  const mesh = new T.Mesh(
+    new T.PlaneGeometry(w, h),
+    new T.MeshBasicMaterial({ map, toneMapped: false, transparent: true }),
+  );
+  mesh.position.set(x, y, z);
+  parent.add(mesh);
+  return mesh;
+}
+function box(parent, color, x, y, z, w, h, d) {
+  const mesh = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshStandardMaterial({ color, roughness: 0.72 }));
+  mesh.position.set(x, y, z);
+  parent.add(mesh);
+  return mesh;
+}
+function spinePaint(book) {
+  return ink(768, 82, (c, w, h) => {
+    c.fillStyle = covers[book.id - 1];
+    c.fillRect(0, 0, w, h);
+    c.strokeStyle = '#e8c781';
+    c.lineWidth = 3;
+    c.strokeRect(5, 5, w - 10, h - 10);
+    c.fillStyle = '#ffefc7';
+    c.fillRect(18, 10, 60, h - 20);
+    c.fillStyle = '#24382f';
+    c.font = 'bold 47px sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(book.home, 48, h / 2 + 2);
+    c.textAlign = 'left';
+    c.fillStyle = '#fff5dc';
+    c.font = 'bold 50px sans-serif';
+    c.fillText(book.title, 98, h / 2 + 2, w - 139);
+    c.fillStyle = '#cfa869';
+    c.fillRect(w - 21, 9, 3, h - 18);
+  });
+}
+const counterZ = 6.7;
+function counterPosition(shelf, rank, tall) {
+  if (tall) return v(0, 0.9 + (4 - shelf) * 1.68 + rank * 0.405, counterZ);
+  return v(shelf % 2 ? -2.02 : 2.02, (shelf <= 2 ? 2.38 : 0.7) + 0.2 + 0.405 * rank, counterZ);
+}
+function readingCounter(scene, books, tall) {
+  const root = new T.Group();
+  scene.add(root);
+  const wood = '#744c3b',
+    brass = '#bd9557';
+  for (const shelf of [1, 2, 3, 4]) {
+    const pos = counterPosition(shelf, 0, tall);
+    const base = pos.y - 0.205;
+    box(root, '#363738', pos.x, base + 0.71, counterZ - 0.76, 3.96, 1.49, 0.11);
+    box(root, wood, pos.x, base - 0.09, counterZ, 4.05, 0.18, 1.62);
+    box(root, brass, pos.x, base - 0.065, counterZ + 0.815, 4.01, 0.024, 0.022);
+    const label = ink(285, 65, (c, w, h) => {
+      c.fillStyle = '#19383d';
+      c.fillRect(0, 0, w, h);
+      c.strokeStyle = '#e7c47d';
+      c.lineWidth = 4;
+      c.strokeRect(2, 2, w - 4, h - 4);
+      c.fillStyle = '#fff0c2';
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.font = 'bold 45px sans-serif';
+      c.fillText(shelf + '番のたな', w / 2, h / 2 + 2);
+    });
+    panel(root, 1.22, 0.28, label, pos.x, base + 1.34, counterZ + 0.05);
+  }
+  const rise = tall ? 3.36 : 0,
+    span = tall ? 4.24 : 8.4;
+  for (const x of tall ? [-2.05, 2.05] : [-4.06, 0, 4.06]) {
+    box(root, wood, x, 1.95 + rise / 2, counterZ, 0.14, 3.78 + rise, 1.67);
+    box(root, brass, x, 1.98 + rise / 2, counterZ + 0.844, 0.025, 3.55 + rise, 0.022);
+  }
+  box(root, wood, 0, 3.93 + rise, counterZ, span, 0.17, 1.72);
+  box(root, brass, 0, 4.02 + rise, counterZ, span - 0.15, 0.035, 1.68);
+  box(root, wood, 0, 0.36, counterZ, span - 0.02, 0.3, 1.69);
+  const sort = (book) => (book.shelf === book.home ? 0 : 1);
+  for (const shelf of [1, 2, 3, 4]) {
+    const residents = books.filter((b) => b.shelf === shelf).sort((a, b) => sort(a) - sort(b));
+    residents.forEach((book, index) => {
+      const group = new T.Group();
+      group.position.copy(counterPosition(shelf, index, tall));
+      root.add(group);
+      box(group, '#eedbb0', 0, 0, -0.025, 3.26, 0.295, 1.2);
+      for (const sign of [-1, 1]) box(group, covers[book.id - 1], 0, sign * 0.168, 0, 3.39, 0.042, 1.31);
+      box(group, covers[book.id - 1], 0, 0, 0.625, 3.38, 0.349, 0.085);
+      panel(group, 3.37, 0.353, spinePaint(book), 0, 0, 0.671);
+      book.mesh = group;
+      book.rest = group.position.clone();
+    });
+  }
+  return root;
+}
+function uprightPaint(title, home, visitor) {
+  return ink(132, 540, (c, w, h) => {
+    c.fillStyle = visitor ? '#194d51' : '#304347';
+    c.fillRect(0, 0, w, h);
+    c.strokeStyle = visitor ? '#ffe296' : '#ae9876';
+    c.lineWidth = 5;
+    c.strokeRect(3, 3, w - 6, h - 6);
+    const chars = [...title];
+    const size = Math.min(81, 350 / chars.length);
+    c.fillStyle = '#fff1d1';
+    c.font = 'bold ' + size + 'px serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    chars.forEach((ch, i) => c.fillText(ch, w / 2, 42 + (i + 0.5) * size));
+    c.fillStyle = visitor ? '#ffdd85' : '#faefd7';
+    c.fillRect(15, h - 107, w - 30, 84);
+    c.fillStyle = '#1e3430';
+    c.font = 'bold 72px sans-serif';
+    c.fillText(home, w / 2, h - 61);
+  });
+}
+function markerMap() {
+  return ink(128, 128, (c, w, h) => {
+    c.translate(w / 2, h / 2);
+    const glow = c.createRadialGradient(0, 0, 4, 0, 0, 60);
+    glow.addColorStop(0, 'rgba(255,255,220,.85)');
+    glow.addColorStop(1, 'rgba(255,230,145,0)');
+    c.fillStyle = glow;
+    c.fillRect(-64, -64, 128, 128);
+    c.fillStyle = 'white';
+    c.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = (i * Math.PI) / 5 - Math.PI / 2,
+        r = i % 2 ? 17 : 44;
+      const x = Math.cos(a) * r,
+        y = Math.sin(a) * r;
+      if (i) c.lineTo(x, y);
+      else c.moveTo(x, y);
+    }
+    c.closePath();
+    c.fill();
+  });
+}
+
+export function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
+  const renderer = new T.WebGLRenderer({
+    canvas,
+    antialias: true,
+    powerPreference: 'low-power',
+    stencil: false,
+  });
+  renderer.outputColorSpace = T.SRGBColorSpace;
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.13;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
+  const scene = new T.Scene(),
+    camera = new T.PerspectiveCamera(36, 1, 0.08, 160);
+  const library = buildLibrary(scene),
+    flight = makeFlight(scene, camera, library);
+  const tall = canvas.clientWidth < 610 && canvas.clientHeight > canvas.clientWidth;
+  const counter = readingCounter(scene, smallBooks, tall);
+  const tags = new Map(),
+    markers = new Map(),
+    star = markerMap(),
+    halos = new T.Group();
+  scene.add(halos);
+  const look = v(),
+    screen = v(),
+    eye = v(),
+    desired = v(),
+    aim = v(),
+    lower = v(),
+    upper = v();
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let aspect = 1,
+    width = 1,
+    height = 1,
+    view = 'manual',
+    shelf = 1,
+    elapsed = 0,
+    previous = 0,
+    raf = 0;
+  let mode = reduced.matches ? 'wide' : 'cinema',
+    paused = false,
+    awake = true,
+    ratio = Math.min(1.4, devicePixelRatio || 1);
+  let flightTime = 0,
+    landing = null,
+    manualMove = null,
+    nudge = null,
+    cut = true,
+    scope = 0;
+  const outlines = new Map();
+  for (const [number, spines] of library.shelfBooks) {
+    const first = spines[0],
+      last = spines.at(-1);
+    const base = first.center.y - first.height / 2,
+      z = first.center.z + 0.52;
+    const positions = [
+      first.center.x - 0.23,
+      base,
+      z,
+      last.center.x + 0.23,
+      base,
+      z,
+      last.center.x + 0.23,
+      base + 1.32,
+      z,
+      first.center.x - 0.23,
+      base + 1.32,
+      z,
+    ];
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
+    const rim = new T.LineLoop(geo, new T.LineBasicMaterial({ color: 0x8fe9bb, toneMapped: false }));
+    rim.visible = false;
+    scene.add(rim);
+    outlines.set(number, rim);
+  }
+  function showScope() {
+    for (const [number, rim] of outlines)
+      rim.visible = (view === 'source' || view === 'wide') && number <= scope;
+  }
+  for (const book of library.moving) {
+    book.id = 200 + book.place;
+    catalogue[book.id - 1].title = book.title + ' 第' + book.place + '巻';
+    const pair = [];
+    for (const position of [book.origin, book.goal]) {
+      const m = new T.Sprite(
+        new T.SpriteMaterial({
+          map: star,
+          color: 0xffd26c,
+          transparent: true,
+          depthWrite: false,
+          toneMapped: false,
+        }),
+      );
+      m.position.copy(position);
+      m.position.z += 0.42;
+      m.position.y += position === book.origin ? 0.65 : 0;
+      m.scale.setScalar(position === book.origin ? 0.4 : 0.36);
+      m.visible = false;
+      halos.add(m);
+      pair.push(m);
+    }
+    markers.set(book.id, pair);
+  }
+  const gapBadges = new T.Group();
+  scene.add(gapBadges);
+  const gapInk = ink(80, 140, (c, w, h) => {
+    c.fillStyle = '#654d29';
+    c.fillRect(0, 0, w, h);
+    c.strokeStyle = '#ffdc86';
+    c.lineWidth = 6;
+    c.setLineDash([10, 5]);
+    c.strokeRect(3, 3, w - 6, h - 6);
+    c.fillStyle = '#fff1c9';
+    c.font = 'bold 58px sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText('空', w / 2, h / 2);
+  });
+  for (const b of library.moving) {
+    const p = b.goal;
+    const badge = panel(gapBadges, 0.235, 0.73, gapInk, p.x, p.y, p.z + 0.36);
+    badge.userData.id = b.id;
+  }
+  for (const n of [1, 2]) {
+    const group = new T.Group();
+    scene.add(group);
+    group.visible = false;
+    tags.set(n, group);
+    const residents = catalogue.filter((b) => b.shelf === n && b.home === n);
+    let idx = 0;
+    for (const spine of library.shelfBooks.get(n)) {
+      const guest = library.moving.find((b) => b.from === n && b.origin === spine.center);
+      const title = guest ? guest.title : residents[(idx++ * 10) % residents.length].title.split(' ')[0];
+      const art = uprightPaint(title, guest ? 3 : n, Boolean(guest));
+      panel(
+        group,
+        0.19,
+        spine.height * 0.9,
+        art,
+        spine.center.x,
+        spine.center.y,
+        spine.center.z + (guest ? 0.35 : 0.3),
+      );
+    }
+  }
+  for (const book of smallBooks) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'pick';
+    b.dataset.id = book.id;
+    b.setAttribute('aria-label', book.shelf + '番のたな。' + book.title + '、ラベル' + book.home + '番');
+    b.addEventListener('click', () => pick(book));
+    buttons.append(b);
+    book.button = b;
+  }
+  function resize() {
+    width = canvas.clientWidth;
+    height = canvas.clientHeight;
+    aspect = width / Math.max(height, 1);
+    renderer.setPixelRatio(Math.min(ratio, Math.sqrt(1300000 / Math.max(1, width * height))));
+    renderer.setSize(width, height, false);
+    camera.aspect = aspect;
+    camera.updateProjectionMatrix();
+    awake = true;
+  }
+  new ResizeObserver(resize).observe(canvas.parentElement);
+  function setView(next, n = 1) {
+    view = next;
+    shelf = n;
+    awake = true;
+    counter.visible = next === 'manual';
+    buttons.hidden = next !== 'manual';
+    for (const [num, group] of tags) group.visible = (next === 'inspect' || next === 'source') && n === num;
+    gapBadges.visible = next === 'target' || next === 'wide';
+    halos.visible = next !== 'manual' && next !== 'flight' && next !== 'complete';
+    showScope();
+  }
+  function targets() {
+    if (view === 'manual') {
+      aim.set(0, tall ? 3.77 : 2.04, counterZ);
+      desired.set(
+        0.19,
+        aim.y + 0.58,
+        counterZ + (tall ? Math.max(12.5, 8.2 / aspect) : Math.max(7.9, 15.6 / aspect)),
+      );
+    } else if (view === 'inspect' || view === 'source') {
+      const p = library.moving.find((b) => b.from === shelf).origin;
+      aim.set(shelf === 1 ? -6 : 6, 1.74, 0.1);
+      desired.set(aim.x + (shelf === 1 ? 0.23 : -0.23), 2.04, p.z + Math.max(3.34, 6.3 / aspect));
+    } else if (view === 'target') {
+      aim.set(0, 2.65, 0.3);
+      desired.set(0.3, 3.6, Math.max(10.4, 14.1 / aspect));
+    } else {
+      aim.set(0, 3.32, 0);
+      desired.set(0.45, 4.9, Math.max(15.3, 33.5 / aspect));
+    }
+  }
+  function positionButtons() {
+    if (buttons.hidden) return;
+    for (const book of smallBooks) {
+      const pos = book.mesh.position;
+      lower
+        .copy(pos)
+        .add(screen.set(-1.69, -0.19, 0.68))
+        .project(camera);
+      upper
+        .copy(pos)
+        .add(screen.set(1.69, 0.19, 0.68))
+        .project(camera);
+      const el = book.button;
+      el.style.left = ((lower.x + upper.x + 2) * width) / 4 + 'px';
+      el.style.top = ((2 - lower.y - upper.y) * height) / 4 + 'px';
+      el.style.width = ((upper.x - lower.x) * width) / 2 + 'px';
+      el.style.height = ((upper.y - lower.y) * height) / 2 + 'px';
+    }
+  }
+  function findings(result) {
+    scope = result.limit;
+    const markedIds = new Set(result.marked),
+      found = new Set(result.found);
+    for (const [id, [from, to]] of markers) {
+      from.visible = found.has(id);
+      to.visible = markedIds.has(id);
+      from.material.color.set(markedIds.has(id) ? 0xffd068 : 0x91faff);
+    }
+    for (const badge of gapBadges.children) badge.visible = !markedIds.has(badge.userData.id);
+    showScope();
+    awake = true;
+  }
+  function peek(n) {
+    setView('inspect', n);
+    for (const book of library.moving) {
+      const [from, to] = markers.get(book.id);
+      from.visible = book.from === n;
+      to.visible = false;
+    }
+  }
+  function startLesson() {
+    setView('target');
+    for (const pair of markers.values()) for (const m of pair) m.visible = false;
+  }
+  function returnOne(book) {
+    if (nudge) nudge.book.mesh.position.copy(nudge.book.rest);
+    nudge = null;
+    const rank = smallBooks.filter((b) => b !== book && b.shelf === book.home).length;
+    const end = counterPosition(book.home, rank, tall),
+      start = book.rest.clone();
+    return new Promise((resolve) => {
+      manualMove = { book, start, end, progress: 0, resolve };
+      awake = true;
+    });
+  }
+  function drawManual(dt) {
+    if (nudge) {
+      nudge.time += dt;
+      const u = Math.min(1, nudge.time / 0.65);
+      nudge.book.mesh.position.copy(nudge.book.rest);
+      nudge.book.mesh.position.z += 0.26 * Math.sin(u * Math.PI);
+      if (u === 1) nudge = null;
+    }
+    if (!manualMove) return;
+    const m = manualMove;
+    m.progress = Math.min(1, m.progress + dt / (reduced.matches ? 0.12 : 1.4));
+    const t = ease(m.progress, 0, 1),
+      arc = Math.sin(Math.PI * t);
+    m.book.mesh.position.lerpVectors(m.start, m.end, t);
+    m.book.mesh.position.y += 0.39 * arc;
+    m.book.mesh.position.z += 1.85 * arc;
+    m.book.mesh.rotation.z = 0.13 * arc;
+    if (t === 1) {
+      m.book.rest.copy(m.end);
+      manualMove = null;
+      m.resolve();
+    }
+  }
+  function fly(onCount) {
+    setView('flight');
+    flightTime = 0;
+    previous = 0;
+    paused = false;
+    return new Promise((resolve) => {
+      landing = { resolve, onCount, last: 87 };
+    });
+  }
+  function render(now) {
+    raf = 0;
+    if (document.hidden || view === 'unavailable') return;
+    raf = requestAnimationFrame(render);
+    const movingCamera = view !== 'flight' && view !== 'complete' && desired.distanceToSquared(eye) > 0.00001;
+    const live = view === 'flight' && !paused;
+    if (
+      !awake &&
+      !live &&
+      !manualMove &&
+      !nudge &&
+      !movingCamera &&
+      (reduced.matches || paused || view === 'complete')
+    )
+      return;
+    if (!awake && now - previous < (live || manualMove || movingCamera ? 28 : 55)) return;
+    const dt = previous ? Math.min((now - previous) / 1000, 0.15) : 0;
+    previous = now;
+    elapsed += dt;
+    if (live && dt > 0.115 && ratio > 0.88) {
+      ratio = Math.max(0.87, ratio - 0.08);
+      resize();
+    }
+    if (view === 'flight' || view === 'complete') {
+      if (live) flightTime += dt;
+      const done = flightTime >= (reduced.matches ? 1.05 : duration);
+      const t = reduced.matches ? (flightTime > 0.48 ? duration : 0) : Math.min(duration, flightTime);
+      flight.view(t, aspect, mode, reduced.matches);
+      const count = 87 + flight.draw(t, reduced.matches ? 0 : elapsed, false, reduced.matches);
+      if (landing && count !== landing.last) {
+        landing.last = count;
+        landing.onCount(count);
+      }
+      if (done && landing) {
+        view = 'complete';
+        const { resolve } = landing;
+        landing = null;
+        resolve();
+      }
+    } else {
+      targets();
+      const blend = cut || reduced.matches ? 1 : 1 - Math.exp(-dt * 7);
+      eye.lerp(desired, blend);
+      look.lerp(aim, blend);
+      cut = false;
+      camera.position.copy(eye);
+      camera.lookAt(look);
+      camera.updateMatrixWorld();
+      flight.draw(0, reduced.matches ? 0 : elapsed, false, true);
+      drawManual(dt);
+      positionButtons();
+    }
+    renderer.render(scene, camera);
+    awake = false;
+  }
+  document.addEventListener('visibilitychange', () => {
+    previous = 0;
+    if (document.hidden) {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    } else if (!raf) {
+      awake = true;
+      raf = requestAnimationFrame(render);
+    }
+  });
+  reduced.addEventListener('change', () => {
+    awake = true;
+  });
+  resize();
+  setView('manual');
+  raf = requestAnimationFrame(render);
+  return {
+    library,
+    mode,
+    peek,
+    startLesson,
+    findings,
+    setView,
+    returnOne,
+    fly,
+    correct(book) {
+      if (nudge) nudge.book.mesh.position.copy(nudge.book.rest);
+      nudge = { book, time: 0 };
+      awake = true;
+    },
+    setCamera(value) {
+      mode = value;
+      awake = true;
+    },
+    pause() {
+      paused = !paused;
+      awake = true;
+      previous = 0;
+      return paused;
+    },
+    stop() {
+      view = 'unavailable';
+      cancelAnimationFrame(raf);
+    },
+  };
+}
