@@ -366,9 +366,23 @@ h2 { font-size: 1.22rem; line-height: 1.25; }
 .sample-spread > div:last-child { padding: 15px 12px; border-left: 1px solid #c9ad78; background: linear-gradient(90deg,#e4cc94,#fff3cc 13%); }
 .sample-spread small { font-size: .78rem; color: #795530; }
 .sample-spread p { margin-top: 5px; font-family: 'Hiragino Mincho ProN','Yu Mincho',serif; font-size: 1.04rem; line-height: 1.7; }
-.castle-page { position: relative; background: radial-gradient(circle at 72% 30%,#ffa16f 0 12%,transparent 12.5%),linear-gradient(#b5d1cc 0 58%,#a0b894 70%,#668d7e 89%); overflow: hidden; }
-.castle-page i, .castle-page b { position: absolute; left: 12%; right: 12%; bottom: 24%; height: 44%; background: repeating-linear-gradient(to top,#2b5354 0 5%,#f7e4b6 6% 21%); clip-path: polygon(4% 100%,8% 74%,0 74%,26% 54%,18% 54%,36% 36%,30% 36%,50% 8%,70% 36%,64% 36%,82% 54%,74% 54%,100% 74%,92% 74%,96% 100%); }
-.castle-page b { bottom: 14%; height: 11%; background: #776e58; clip-path: polygon(14% 0,87% 0,100% 100%,0 100%); }
+.castle-page {
+  position: relative;
+  align-self: stretch;
+  aspect-ratio: 1;
+  margin: 0;
+  background: #cbb491;
+  overflow: hidden;
+}
+.castle-page img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 54% center;
+}
 .shelf-choices { display: flex; gap: 9px; margin-top: 12px; }
 .shelf-choices button { flex: 1; display: grid; padding: 9px 5px; }
 .shelf-choices span { font-size: .88rem; }
