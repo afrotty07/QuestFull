@@ -385,7 +385,7 @@ async function startGame() {
   $('start-status').textContent = '図書館を開いています…';
   $('game').hidden = false;
   try {
-    const { openRoom } = await import('./room.js?v=recap1');
+    const { openRoom } = await import('./room.js?v=steady1');
     room = await openRoom($('scene'), $('book-buttons'), small, catalogue, choose);
     if (phase !== 'loading') {
       room.stop();

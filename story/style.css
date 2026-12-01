@@ -841,6 +841,17 @@ kbd {
   padding: 0;
   list-style: none;
   pointer-events: none;
+  visibility: hidden;
+}
+#shelf-stars.stars-ready {
+  visibility: visible;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #shelf-stars.stars-ready { animation: shelf-stars-appear .2s ease-out both; }
+}
+@keyframes shelf-stars-appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 #shelf-stars > li {
   position: absolute;
@@ -864,7 +875,6 @@ kbd {
   border: 1px solid #ffe390;
   border-radius: 6px;
   font: bold clamp(11px, 1vw, 15px)/1.3 'Hiragino Sans', sans-serif;
-  animation: star-rise .52s ease-out both;
 }
 #shelf-stars strong {
   color: #ffdb57;
@@ -920,13 +930,6 @@ kbd {
   background: #ffe195;
   transform-origin: bottom center;
   transform: rotate(var(--angle));
-}
-@keyframes star-rise {
-  from { opacity: 0; transform: translateY(7px) scale(.8); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-@media (prefers-reduced-motion: reduce) {
-  #shelf-stars .shelf-tag { animation: none; }
 }
 
 #class-guide {

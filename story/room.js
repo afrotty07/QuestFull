@@ -240,7 +240,9 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
   const shelfResultTitles = document.getElementById('shelf-result-titles');
   const booksOnShelfAtStart = booksPerShelf - library.moving.length;
   const starLabels = new Map();
+  let starsNeedLayout = true;
   function updateStars(byShelf) {
+    starsNeedLayout = true;
     for (const [number, label] of starLabels) {
       if (!byShelf.has(number)) {
         label.remove();
@@ -283,7 +285,6 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
     }
   }
   function positionStars() {
-    if (shelfStars.hidden) return;
     const blocked = [];
     const stageBox = shelfStars.getBoundingClientRect();
     for (const overlay of canvas.parentElement.querySelectorAll('.hud, #caption:not([hidden])')) {
@@ -456,9 +457,11 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
     height = Math.max(1, canvas.clientHeight);
     aspect = width / height;
     frameCamera();
+    starsNeedLayout = true;
     invalidate();
   }
   function setView(next, n = 1) {
+    if (next !== view) shelfStars.classList.remove('stars-ready');
     view = next;
     frameCamera();
     guideTime = 0;
@@ -641,7 +644,16 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
       library.gaps.visible = false;
       drawManual(dt);
       positionButtons();
-      positionStars();
+      if (view === 'wide') {
+        // Place the labels only after the camera settles, so collision avoidance cannot jump between layouts.
+        if (movingCamera) {
+          if (shelfStars.classList.contains('stars-ready')) shelfStars.classList.remove('stars-ready');
+        } else if (starsNeedLayout || !shelfStars.classList.contains('stars-ready')) {
+          positionStars();
+          starsNeedLayout = false;
+          shelfStars.classList.add('stars-ready');
+        }
+      }
     }
     drawGuides(view, guideTime, camera, reduced.matches);
     fitBuffer();
