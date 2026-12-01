@@ -171,7 +171,7 @@ export function createRoom(canvas, tiles, markers, onShelf) {
       });
     };
     if (name === 'libel') {
-      const animatedModel = new URL('./assets/libel-animated.glb?v=3', import.meta.url);
+      const animatedModel = new URL('./assets/libel-animated.glb?v=4', import.meta.url);
       loader.load(animatedModel.href, attach, undefined, () => {
         loader.load(staticModel.href, ({ scene }) => attach({ scene, animations: [] }), undefined, useIllustration);
       });
@@ -200,11 +200,6 @@ export function createRoom(canvas, tiles, markers, onShelf) {
       // The GLB packs the four expressions in a 2×2 texture atlas.
       const [, tile] = expression;
       libelFace.material.map.offset.set((tile % 2) * 0.5, Math.floor(tile / 2) * 0.5);
-      const eyelids = libelFace.morphTargetDictionary;
-      if (eyelids?.Eyelid_R !== undefined && eyelids.Eyelid_L !== undefined) {
-        libelFace.morphTargetInfluences[eyelids.Eyelid_R] = Number(tile >= 1);
-        libelFace.morphTargetInfluences[eyelids.Eyelid_L] = Number(tile >= 2);
-      }
     }
   }
 
@@ -354,10 +349,14 @@ export function createRoom(canvas, tiles, markers, onShelf) {
       look.set(midX, 0.19, midY);
       if (storyShot === 3) {
         const center = level.table[Math.floor(level.table.length / 2)];
-        const framing = center.x + (aspect > 1.42 ? .85 : 0);
-        const closeHalf = Math.max(1.49, 2.10/aspect);
-        camera.position.lerp(new T.Vector3(framing, 2.10, center.y+7.2),endFocus);
-        look.lerp(new T.Vector3(framing,1.30,center.y),endFocus);
+        const wide = innerWidth > 700;
+        // Leave room beside the last shot for Bookrin's dialogue.
+        const clearWidth = wide ? 0.61 : 1;
+        const closeHalf = Math.max(1.32, 3.03 / (aspect * clearWidth));
+        const framing = center.x + 0.25 + closeHalf * aspect * (1 - clearWidth);
+        const centerHeight = wide ? 1.03 : 0.83;
+        camera.position.lerp(new T.Vector3(framing, 3.32, center.y + 7.2), endFocus);
+        look.lerp(new T.Vector3(framing, centerHeight, center.y - 0.22), endFocus);
         half=T.MathUtils.lerp(half,closeHalf,endFocus);
       } else if (storyShot) {
         const storyAspect = pullbackAspect ?? aspect;
@@ -921,23 +920,27 @@ export function createRoom(canvas, tiles, markers, onShelf) {
     props.book.scale.setScalar(1.28);
     setReadingBook(0);
     bookrin.visible=libel.visible=true;
-    bookrin.position.set(x-.95,0,z-.43);
-    libel.position.set(x+.94,.02,z-.45);
-    bookrin.scale.setScalar(1.37); libel.scale.setScalar(1.41);
-    bookrin.rotation.set(0,.24,-.07);
-    libel.rotation.set(0,-.09,.025);
+    // Bookrin reads from the far side. Libel stands past the right edge.
+    bookrin.position.set(x - 0.40, 0.022, z - 1.02);
+    libel.position.set(x + 2.47, 0.015, z - 0.04);
+    bookrin.scale.setScalar(1.38);
+    libel.scale.setScalar(1.30);
+    bookrin.rotation.set(0, 0.22, -0.04);
+    libel.rotation.set(0, -0.20, 0.02);
     poseLibel('ReadingClub', 0);
     arrow.visible=aura.visible=false;
     const from=robot.position.clone();
-    const seat=new T.Vector3(x-.98,.064,z+.44);
+    const seat = new T.Vector3(x - 2.09, 0.064, z + 0.38);
     const warm = new T.Color('#ffdfab'), lamplight = new T.Color('#ffd399');
     return play(duration,signal,t=>{
       if (!renderer) return;
       endFocus=T.MathUtils.smootherstep(t,0,.80);
       props.nightfall(T.MathUtils.smoothstep(t,.14,.76));
       key.color.lerpColors(warm, lamplight, endFocus);
-      robot.position.lerpVectors(from,seat,endFocus);
-      robot.rotation.y=.36*(1-endFocus);
+      const glide = T.MathUtils.smootherstep(t, 0, 0.72);
+      robot.position.lerpVectors(from, seat, glide);
+      robot.position.y += 1.18 * Math.sin(Math.PI * glide);
+      robot.rotation.y = 0.12 + 0.24 * (1 - endFocus);
       props.unfold(T.MathUtils.smootherstep(t,.34,.66));
       poseLibel('ReadingClub', T.MathUtils.smoothstep(t, 0.06, 1));
       layout(false);
