@@ -190,6 +190,7 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
     upper = v();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let aspect = 1,
+    shelfDistance = 3.15,
     width = 1,
     height = 1,
     view = 'manual',
@@ -410,16 +411,24 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
       renderer.setDrawingBufferSize(width, height, scale);
     }
   }
+  function frameCamera() {
+    // Keep the eye inside the aisle. Widen the lens if the whole row needs more room.
+    const distanceToFitRow = Math.max(3.15, 6.3 / aspect);
+    shelfDistance = Math.min(4.15, distanceToFitRow);
+    camera.zoom = view === 'inspect' || view === 'source' ? shelfDistance / distanceToFitRow : 1;
+    camera.aspect = aspect;
+    camera.updateProjectionMatrix();
+  }
   function resize() {
     width = Math.max(1, canvas.clientWidth);
     height = Math.max(1, canvas.clientHeight);
     aspect = width / height;
-    camera.aspect = aspect;
-    camera.updateProjectionMatrix();
+    frameCamera();
     invalidate();
   }
   function setView(next, n = 1) {
     view = next;
+    frameCamera();
     guideTime = 0;
     shelf = n;
     invalidate();
@@ -442,7 +451,7 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
     } else if (view === 'inspect' || view === 'source') {
       const p = library.moving.find((b) => b.from === shelf).origin;
       aim.set(library.stacks.fronts.get(shelf).x, 1.39, 0.1);
-      desired.set(aim.x + (shelf === 1 ? 0.23 : -0.23), 2.04, p.z + Math.max(3.15, 6.3 / aspect));
+      desired.set(aim.x + (shelf === 1 ? 0.23 : -0.23), 2.04, p.z + shelfDistance);
     } else if (view === 'tour') {
       hallView(desired,aim,aspect);
       const t = reduced.matches ? 1 : ease(guideTime/5.2,0,1);
