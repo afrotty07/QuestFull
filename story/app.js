@@ -192,7 +192,7 @@ function present() {
   $('run').disabled = false;
   $('run').textContent = key === 'sendhome' ? '✦ ' + missingCount + '冊をたなに戻す' : '実行する ↵';
   if (step === 0) sayLibel('scan(1) で、まず入口から本棚を1台えらぶよ。1類のたなにまぎれた3類の本を見つけよう。');
-  else if (triedRange && range) sayLibel('星を押すと本の題名が見えるよ。100台ぜんぶ調べてみよう！');
+  else if (triedRange && range) sayLibel('星に本の題名が出たね。100台ぜんぶ調べてみよう！');
   else if (range) sayLibel('scan(2) にすると、入口から2台を調べるよ。見つかる本は何冊になるかな？');
   else if (key === 'if') sayLibel('if（イフ）は「もし〜なら」。本のラベルと、今いるたなの類がちがうときだけ、{ } の中に進むよ。', '1類のたななら…\nラベル1類はそのまま。ラベル3類はまいご！');
   else sayLibel(line, example);
@@ -303,7 +303,7 @@ async function result(data) {
   }
   const shelves = room.findings(data);
   stats(data.checked, data.found.length, data.marked.length);
-  caption(key === 'range' ? shelves + '台で' + data.found.length + '冊発見！ 星で題名を見よう' : messages[key]);
+  caption(key === 'range' ? shelves + '台で' + data.found.length + '冊発見！' : messages[key]);
   if (key === 'range' && scope < 100) triedRange = true;
   else step++;
   present();
@@ -385,7 +385,7 @@ async function startGame() {
   $('start-status').textContent = '図書館を開いています…';
   $('game').hidden = false;
   try {
-    const { openRoom } = await import('./room.js?v=steady1');
+    const { openRoom } = await import('./room.js?v=alltitles1');
     room = await openRoom($('scene'), $('book-buttons'), small, catalogue, choose);
     if (phase !== 'loading') {
       room.stop();
