@@ -5,10 +5,10 @@
   <meta name="theme-color" content="#12252c">
   <title>星あかりの図書館｜まいごの本をたなに戻そう</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%23101e27'/%3E%3Cpath fill='%23ffe3a4' d='m20 3 4 12 12 5-12 4-4 13-4-13-12-4 12-5z'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css?v=reading1">
-  <script src="../lesson-core.js?v=classes1" defer></script>
+  <link rel="stylesheet" href="style.css?v=sixty1">
+  <script src="../lesson-core.js?v=sixty1" defer></script>
   <script type="module">
-    if (location.protocol !== 'file:') await import('./app.js?v=reading1');
+    if (location.protocol !== 'file:') await import('./app.js?v=sixty1');
   </script>
 </head>
 <body>
@@ -77,8 +77,13 @@
     <p>きみとリベルのおかげで、もうどの本もまいごじゃないよ。ありがとう！</p>
     <button type="button" id="gift" class="gold guided-button"><small aria-hidden="true">ここをクリック</small><span>お礼のキーワードを受け取る</span></button>
     <div id="prize" hidden tabindex="-1"><small>お礼のキーワード</small><strong>グローバル</strong><span>キーワードをスタンプラリーに入力しよう！</span></div>
-    <p id="programming-message" hidden>プログラミングは、たくさんの本をさがすときにも役に立つよ。ゲームやアニメーションも作れるから、思いついたことをいろんな形で表せるよ！</p>
-    <details id="records"><summary>13冊はどのたなから戻った？</summary><ul id="routes"></ul></details>
+    <p id="programming-message" hidden>このゲームでは、「見つけた本に星をつける」「本が空を飛んでたなに帰る」動きも、プログラミングで作っているよ。きみのアイデアも、このゲームみたいなアプリやウェブサイトにできるよ！</p>
+    <details id="records"><summary>本はどのたなから戻った？</summary><ul id="routes"></ul></details>
   </div></div>
 </section>
+<dialog id="shelf-results" aria-labelledby="shelf-results-title">
+  <h2 id="shelf-results-title">このたなで見つけた3類の本</h2>
+  <ul id="shelf-result-titles"></ul>
+  <form method="dialog"><button autofocus>とじる</button></form>
+</dialog>
 </body></html>

@@ -27,11 +27,28 @@
     [96, 94],
   ];
   const homeShelf = 3;
+  const booksPerShelf = 100;
   const classes = [
     { name: '百科事典など', titles: ['こども百科事典', '図書館のひみつ', 'ものしり事典'] },
     { name: '考え方・心', titles: ['心ってなんだろう', '考えるって何だろう', '生き方のヒント'] },
     { name: '歴史・地理', titles: ['昔のくらし', '日本の歴史', '世界の地図'] },
-    { name: '社会のしくみ', titles: ['町のしくみ', '選挙のしくみ', 'お金のしくみ', '学校のきまり', '世界のくらし', '仕事の図鑑', 'みんなの法律', '市役所の仕事', '税金のひみつ', 'お店のしくみ', '世界の学校', '子どもの権利', 'みんなの福祉'] },
+    {
+      name: '社会のしくみ',
+      titles: [
+        '町のしくみ', '選挙のしくみ', 'お金のしくみ', '学校のきまり', '世界のくらし',
+        '仕事の図鑑', 'みんなの法律', '市役所の仕事', '税金のひみつ', 'お店のしくみ',
+        '世界の学校', '子どもの権利', 'みんなの福祉', '国会の一日', '裁判って何だろう',
+        '国の仕事', '市長の一日', '議会のしくみ', '投票って何だろう', '世界と日本',
+        '平和をつくる', '国連の仕事', '世界の助け合い', 'くらしと憲法', 'ルールのひみつ',
+        '働く人の一日', '銀行のしくみ', '貯金のひみつ', 'ものの値段', 'おこづかい帳',
+        '商店街の一日', '買い物のルール', '世界のお金', 'はじめての経済', '会社のしくみ',
+        '家庭のしごと', '世界の結婚式', 'お正月のならわし', '世界のお祭り', '給食のじかん',
+        '学校ができるまで', '世界の遊び', '町内会の仕事', '地域をつなぐ人', '手話でつながる',
+        '車いすと町', 'みんなの校則', 'くらしの相談室', 'ボランティア入門', '子ども会の一日',
+        '消防署の一日', '交番のしごと', '通学路の安全', '地震にそなえる町', '避難所の一日',
+        'ごみと町のルール', '水道を守る人', 'くらしを運ぶバス', '新聞が届くまで', 'だれもが住める町',
+      ],
+    },
     { name: '自然・科学', titles: ['星空の図鑑', '植物のひみつ', '数のふしぎ'] },
     { name: '技術・ものづくり', titles: ['橋はどう作る', 'ロボット工作', '電気のしくみ'] },
     { name: '産業・仕事', titles: ['お米ができるまで', '魚をとる仕事', '電車と運輸'] },
@@ -45,8 +62,24 @@
   const shelfLabel = (shelf) => classLabel(classOfShelf(shelf));
   const shelfName = (shelf) => shelfLabel(shelf) + 'のたな' +
     (shelf === homeShelf ? '（読書会）' : ' ' + String.fromCharCode(65 + Math.floor((shelf - 1) / 10)));
-  // A 3類 book must start in a different class. Shelf 83 also belongs to 3類.
+  // Retain the first two discoveries. Spread the rest across the previously marked shelves.
   const classifiedRoutes = misplaced.map(([place, shelf]) => [place, shelf === 83 ? 85 : shelf]);
+  const distantShelves = [28, 30, 38, 46, 58, 72, 85, 94];
+  const emptyPlaces = new Set(classifiedRoutes.map(([place]) => place));
+  const booksPerRow = 25;
+  const gapsPerRow = 15;
+  for (let row = 0; row < booksPerShelf / booksPerRow; row++) {
+    const first = row * booksPerRow + 1;
+    const places = Array.from({ length: booksPerRow }, (_, i) => first + i);
+    const additional = gapsPerRow - places.filter((place) => emptyPlaces.has(place)).length;
+    // Consecutive gaps make the empty space apparent from across the library.
+    const candidates = places.slice(5).concat(places.slice(0, 5));
+    for (const place of candidates.filter((candidate) => !emptyPlaces.has(candidate)).slice(0, additional)) {
+      const sourceShelf = distantShelves[(classifiedRoutes.length - misplaced.length) % distantShelves.length];
+      classifiedRoutes.push([place, sourceShelf]);
+      emptyPlaces.add(place);
+    }
+  }
   const lessons = [
     { key: 'scan', line: 'どのたなを見る？ scan(1) で、まず1番のたなをえらぼう。' },
     {
@@ -66,8 +99,8 @@
   function makeLibrary({ classified = false } = {}) {
     const places = ['森', '海', '空', '月', '虹', '風', '雲', '花', '雨', '光'];
     const things = ['冒険', '手紙', '地図', '旅', '物語', '日記', '教室', '約束', '散歩', '発明'];
-    const records = Array.from({ length: 10000 }, (_, index) => {
-      const home = Math.floor(index / 100) + 1;
+    const records = Array.from({ length: booksPerShelf * 100 }, (_, index) => {
+      const home = Math.floor(index / booksPerShelf) + 1;
       const category = classOfShelf(home);
       const subject = classes[category].titles;
       return {
@@ -75,12 +108,12 @@
         home,
         shelf: home,
         title: classified
-          ? subject[(index + Math.floor(index / 100)) % subject.length] + ' 第' + (index + 1) + '巻'
+          ? subject[(index + home - 1) % subject.length] + ' 第' + (index + 1) + '巻'
           : places[(home - 1) % 10] + 'の' + things[Math.floor(index / 10) % 10] + ' 第' + (index + 1) + '巻',
       };
     });
     (classified ? classifiedRoutes : misplaced).forEach(([position, shelf], index) => {
-      const book = records[(homeShelf - 1) * 100 + position - 1];
+      const book = records[(homeShelf - 1) * booksPerShelf + position - 1];
       book.shelf = shelf;
       if (classified) book.title = classes[classOfShelf(homeShelf)].titles[index];
     });
@@ -143,6 +176,7 @@
   globalThis.LibraryQuestLesson = Object.freeze({
     titles,
     homeShelf,
+    booksPerShelf,
     classes,
     readingShelves,
     classOfShelf,

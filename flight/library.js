@@ -215,14 +215,14 @@ const editions = [
   { title: '海の地図', ink: '#253c65', light: '#597da2', spine: 0x496d98 },
   { title: '夜の旅人', ink: '#583526', light: '#af7650', spine: 0x996143 },
 ];
-function coverArt(coverEditions, verticalTitles) {
-  return texture(256 * coverEditions.length, 384, (ctx) => {
+function coverArt(coverEditions, verticalTitles, columns, rows) {
+  return texture(256 * columns, 384 * rows, (ctx) => {
     for (const [edition, { title, ink, light }] of coverEditions.entries()) {
       const w = 256,
         h = 384,
         c = ctx;
       c.save();
-      c.translate(edition * w, 0);
+      c.translate((edition % columns) * w, Math.floor(edition / columns) * h);
       const g = c.createLinearGradient(0, 0, w, h);
       g.addColorStop(0, light);
       g.addColorStop(0.55, ink);
@@ -580,7 +580,9 @@ export function buildLibrary(scene, makeStacks, { bookRoutes = routes, movingTit
       goal = destination.get(place);
     return { place, from, origin, goal, i, title: coverEditions[i % coverEditions.length].title, group: new T.Object3D() };
   });
-  const cover = coverArt(coverEditions, Boolean(movingTitles));
+  const columns = Math.min(8, coverEditions.length);
+  const rows = Math.ceil(coverEditions.length / columns);
+  const cover = coverArt(coverEditions, Boolean(movingTitles), columns, rows);
   const coverMaterial = new T.MeshBasicMaterial({ map: cover, toneMapped: false });
   const face = new T.PlaneGeometry(0.62, 0.77);
   face.setAttribute(
@@ -592,7 +594,9 @@ export function buildLibrary(scene, makeStacks, { bookRoutes = routes, movingTit
       'attribute float edition;\n' +
       shader.vertexShader.replace(
         '#include <uv_vertex>',
-        `#include <uv_vertex>\n vMapUv.x=(vMapUv.x+edition)/${coverEditions.length}.0;`,
+        `#include <uv_vertex>
+         vMapUv.x = (vMapUv.x + mod(edition, ${columns}.0)) / ${columns}.0;
+         vMapUv.y = (vMapUv.y + ${rows - 1}.0 - floor(edition / ${columns}.0)) / ${rows}.0;`,
       );
   };
   const pieces = [];
