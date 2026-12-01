@@ -35,6 +35,7 @@ export function createRoom(canvas, tiles, markers, onShelf) {
   let libelMixer, libelAction;
   const libelClips = new Map();
   let libelCue = 'Introduce', libelProgress = 0;
+  let libelFaceMap, libelExpressions;
   const stepMark = document.createElement('span');
   stepMark.className = 'step-mark';
   stepMark.setAttribute('aria-hidden', 'true');
@@ -148,6 +149,12 @@ export function createRoom(canvas, tiles, markers, onShelf) {
       if (name === 'libel' && animations.length) {
         libelMixer = new T.AnimationMixer(model);
         for (const clip of animations) libelClips.set(clip.name, clip);
+        const cues = model.getObjectByName('Libel_Rig')?.userData.libelExpressionCues;
+        const faceMap = model.getObjectByName('Libel')?.material?.map;
+        if (cues && faceMap) {
+          libelFaceMap = faceMap;
+          libelExpressions = JSON.parse(cues);
+        }
         poseLibel(libelCue, libelProgress);
       }
       canvas.dataset[name] = 'loaded';
@@ -164,7 +171,7 @@ export function createRoom(canvas, tiles, markers, onShelf) {
       });
     };
     if (name === 'libel') {
-      const animatedModel = new URL('./assets/libel-animated.glb?v=1', import.meta.url);
+      const animatedModel = new URL('./assets/libel-animated.glb?v=2', import.meta.url);
       loader.load(animatedModel.href, attach, undefined, () => {
         loader.load(staticModel.href, ({ scene }) => attach({ scene, animations: [] }), undefined, useIllustration);
       });
@@ -188,6 +195,12 @@ export function createRoom(canvas, tiles, markers, onShelf) {
     // Sample on the storyboard's timeline so animations pause with the scene.
     libelAction.time = Math.min(clip.duration * progress, clip.duration - 0.0001);
     libelMixer.update(0);
+    const expression = libelExpressions?.[cue]?.findLast(([time]) => time <= progress);
+    if (expression) {
+      // The GLB packs the four expressions in a 2×2 texture atlas.
+      const [, tile] = expression;
+      libelFaceMap.offset.set((tile % 2) * 0.5, Math.floor(tile / 2) * 0.5);
+    }
   }
 
   function makeRobot() {

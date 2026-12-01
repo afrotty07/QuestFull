@@ -1,5 +1,5 @@
 import { levels, bookCounts, category, shelfDetail, newExploration, perform } from './levels.js?v=6';
-import { createRoom } from './room.js?v=8';
+import { createRoom } from './room.js?v=9';
 
 const $ = id => document.getElementById(id);
 const B = window.Blockly;
