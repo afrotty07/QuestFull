@@ -303,7 +303,7 @@ async function result(data) {
   }
   const shelves = room.findings(data);
   stats(data.checked, data.found.length, data.marked.length);
-  caption(key === 'range' ? shelves + 'このたなで、まいごの本を' + data.found.length + '冊見つけたよ！' : messages[key]);
+  caption(key === 'range' ? 'まいごの本 ' + data.found.length + '冊を発見（本棚' + shelves + '台）' : messages[key]);
   if (key === 'range' && scope < 100) triedRange = true;
   else step++;
   present();

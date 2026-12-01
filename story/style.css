@@ -738,6 +738,9 @@ kbd {
     flex: none;
     height: clamp(215px, 34svh, 330px);
   }
+  #workspace:has(#editor:not([hidden])) #stage:has(#shelf-stars:not([hidden])) {
+    height: clamp(325px, 39svh, 390px);
+  }
   #editor {
     width: 100%;
     padding: 8px 12px;
