@@ -660,6 +660,10 @@ kbd {
   color: #fff4dd;
   line-height: 1.6;
 }
+#programming-message code {
+  color: #ffe29a;
+  font-weight: 700;
+}
 #records {
   margin: 12px 0;
 }
@@ -872,6 +876,12 @@ kbd {
 #shelf-stars .shelf-tag span {
   text-align: left;
   white-space: pre-line;
+}
+#shelf-stars li:not(.show-title) .shelf-tag {
+  padding: 2px 4px;
+}
+#shelf-stars li:not(.show-title) .shelf-tag span {
+  display: none;
 }
 #shelf-stars button.shelf-tag {
   pointer-events: auto;
