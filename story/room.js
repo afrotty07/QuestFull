@@ -5,7 +5,7 @@ import { makeFlight, duration } from '../flight/flight.js?v=homecoming1';
 import { buildStacks, hallView } from './stacks.js?v=classes1';
 import { loadGuides } from './guides.js?v=stars1';
 
-const { classes, readingShelves, classifiedRoutes, classOfShelf, shelfLabel, shelfName } = globalThis.LibraryQuestLesson;
+const { classes, readingShelves, classifiedRoutes, classOfShelf, shelfLabel } = globalThis.LibraryQuestLesson;
 const ease = T.MathUtils.smoothstep;
 const homecomingSeconds = 8.2;
 const covers = ['#355e53', '#714756', '#354f76', '#785231', '#61436d', '#3a6353', '#804d42', '#35616c'];
@@ -35,8 +35,10 @@ function box(parent, color, x, y, z, w, h, d) {
   return mesh;
 }
 const counterZ = 6.7;
-const bookWidth = 0.58;
+const bookWidth = 0.34;
 const bookHeight = 1.09;
+const bookDepth = 0.77;
+const bookSpineZ = bookDepth / 2 + 0.02;
 function counterPosition(shelf, rank, tall) {
   const section = readingShelves.indexOf(shelf);
   const x = (tall ? 0 : section % 2 ? 2.03 : -2.03) + (rank - 1) * 1.13;
@@ -85,12 +87,12 @@ function readingCounter(scene, books, tall) {
       group.position.copy(counterPosition(shelf, index, tall));
       root.add(group);
       const cover = covers[(book.id - 1) % covers.length];
-      box(group, '#eedbb0', 0, 0, -0.04, bookWidth - 0.10, bookHeight - 0.10, 1.04);
+      box(group, '#eedbb0', 0, 0, -0.02, bookWidth - 0.062, bookHeight - 0.07, bookDepth - 0.09);
       for (const side of [-1, 1]) {
-        box(group, cover, side * (bookWidth / 2 - 0.026), 0, 0, 0.052, bookHeight, 1.16);
+        box(group, cover, side * (bookWidth / 2 - 0.014), 0, 0, 0.028, bookHeight, bookDepth);
       }
-      box(group, cover, 0, 0, 0.55, bookWidth, bookHeight, 0.085);
-      panel(group, bookWidth, bookHeight, readingSpine(book, cover), 0, 0, 0.60);
+      box(group, cover, 0, 0, bookDepth / 2, bookWidth, bookHeight, 0.03);
+      panel(group, bookWidth, bookHeight, readingSpine(book, cover), 0, 0, bookSpineZ);
       book.mesh = group;
       book.rest = group.position.clone();
     });
@@ -98,14 +100,14 @@ function readingCounter(scene, books, tall) {
   return root;
 }
 function readingSpine(book, cover) {
-  return ink(260, 490, (c, w, h) => {
+  return ink(154, 490, (c, w, h) => {
     c.fillStyle = cover;
     c.fillRect(0, 0, w, h);
     c.strokeStyle = '#eacb89';
     c.lineWidth = 7;
     c.strokeRect(8, 8, w - 16, h - 16);
     const letters = [...book.title];
-    const step = Math.min(54, 356 / letters.length);
+    const step = Math.min(64, 358 / letters.length);
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.fillStyle = '#fff5dc';
@@ -115,10 +117,10 @@ function readingSpine(book, cover) {
       c.fillText(letter, w / 2 + (smallKana ? step * 0.15 : 0), 24 + (index + 0.5) * step);
     });
     c.fillStyle = '#fff8e3';
-    c.fillRect(22, h - 88, 120, 66);
+    c.fillRect(12, h - 79, 78, 62);
     c.fillStyle = '#193332';
-    c.font = 'bold 53px sans-serif';
-    c.fillText(shelfLabel(book.home), 82, h - 53, 107);
+    c.font = 'bold 45px sans-serif';
+    c.fillText(shelfLabel(book.home), 51, h - 47, 73);
   });
 }
 function uprightPaint(title, home, visitor) {
@@ -241,16 +243,23 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
         starLabels.delete(number);
       }
     }
-    for (const [number, count] of byShelf) {
+    for (const [number, books] of byShelf) {
       if (starLabels.has(number)) continue;
       const label = document.createElement('li');
       label.dataset.shelf = number;
-      label.setAttribute('aria-label', shelfName(number) + '、' + count + '冊');
-      const tag = document.createElement('span');
-      tag.append(String(classOfShelf(number)));
-      const suffix = document.createElement('small');
-      suffix.textContent = '類';
-      tag.append(suffix);
+      const category = shelfLabel(books[0].home);
+      label.setAttribute('aria-label', books.map((book) => book.title).join('、') + '。本の分類は' + category);
+      const tag = document.createElement('div');
+      tag.className = 'shelf-tag';
+      const badge = document.createElement('strong');
+      badge.textContent = category;
+      const titles = document.createElement('ul');
+      for (const book of books) {
+        const item = document.createElement('li');
+        item.textContent = book.title;
+        titles.append(item);
+      }
+      tag.append(badge, titles);
       label.append(tag);
       shelfStars.append(label);
       starLabels.set(number, label);
@@ -260,13 +269,15 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
     if (shelfStars.hidden) return;
     const blocked = [];
     const stageBox = shelfStars.getBoundingClientRect();
-    const hud = canvas.parentElement.querySelector('.hud').getBoundingClientRect();
-    blocked.push({
-      left: hud.left - stageBox.left,
-      right: hud.right - stageBox.left,
-      top: hud.top - stageBox.top,
-      bottom: hud.bottom - stageBox.top,
-    });
+    for (const overlay of canvas.parentElement.querySelectorAll('.hud, #caption:not([hidden])')) {
+      const bounds = overlay.getBoundingClientRect();
+      blocked.push({
+        left: bounds.left - stageBox.left,
+        right: bounds.right - stageBox.left,
+        top: bounds.top - stageBox.top,
+        bottom: bounds.bottom - stageBox.top,
+      });
+    }
     const projected = [];
     for (const [number, label] of starLabels) {
       const { x, y, z, h } = fronts.get(number);
@@ -282,21 +293,25 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
         w = tag.offsetWidth,
         h = tag.offsetHeight;
       const gutter = 3;
-      let dx = 0,
-        rise = 6;
+      let dx = 0, rise = 6;
       let shortest = Infinity;
-      for (let level = 0; level < projected.length; level++) {
-        const bottom = Math.max(h + gutter, y - 6 - level * (h + gutter));
-        const lift = y - bottom;
-        if (lift >= shortest) break;
-        for (const shift of [0, -0.3, 0.3, -0.65, 0.65, -1, 1, -1.4, 1.4, -1.9, 1.9, -2.4, 2.4]) {
-          const center = Math.max(w / 2 + gutter, Math.min(width - w / 2 - gutter, x + shift * w));
-          const offset = center - x;
-          const distance = Math.hypot(offset, lift);
+      // Candidate edges come from the stage bounds and tags already placed.
+      const leftEdges = [x - w / 2, gutter, width - w - gutter];
+      const bottoms = [y - 6, y + h + 6, h + gutter, height - gutter];
+      for (const rect of blocked) {
+        leftEdges.push(rect.left - w - gutter, rect.right + gutter);
+        bottoms.push(rect.top - gutter, rect.bottom + h + gutter);
+      }
+      for (const bottom of bottoms) {
+        const top = bottom - h;
+        if (top < gutter || bottom > height - gutter) continue;
+        for (const left of leftEdges) {
+          const right = left + w;
+          if (left < gutter || right > width - gutter) continue;
+          const offset = left + w / 2 - x;
+          const lift = y - bottom;
+          const distance = Math.hypot(offset, top > y ? y - top : lift);
           if (distance >= shortest) continue;
-          const left = center - w / 2,
-            right = center + w / 2,
-            top = bottom - h;
           if (
             blocked.some(
               (r) =>
@@ -312,13 +327,20 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
           shortest = distance;
         }
       }
+      if (!Number.isFinite(shortest)) {
+        tag.style.visibility = 'hidden';
+        label.style.setProperty('--stem', '0px');
+        continue;
+      }
+      tag.style.visibility = '';
       blocked.push({ left: x + dx - w / 2, right: x + dx + w / 2, top: y - rise - h, bottom: y - rise });
       label.style.left = x + 'px';
       label.style.top = y + 'px';
       label.style.setProperty('--dx', dx + 'px');
       label.style.setProperty('--rise', rise + 'px');
-      label.style.setProperty('--stem', Math.hypot(dx, rise) + 'px');
-      label.style.setProperty('--angle', Math.atan2(dx, rise) + 'rad');
+      const stemRise = rise < -h ? rise + h : rise;
+      label.style.setProperty('--stem', Math.hypot(dx, stemRise) + 'px');
+      label.style.setProperty('--angle', Math.atan2(dx, stemRise) + 'rad');
     }
   }
   function showScope() {
@@ -483,11 +505,11 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
       const pos = book.mesh.position;
       lower
         .copy(pos)
-        .add(screen.set(-bookWidth / 2, -bookHeight / 2, 0.60))
+        .add(screen.set(-bookWidth / 2, -bookHeight / 2, bookSpineZ))
         .project(camera);
       upper
         .copy(pos)
-        .add(screen.set(bookWidth / 2, bookHeight / 2, 0.60))
+        .add(screen.set(bookWidth / 2, bookHeight / 2, bookSpineZ))
         .project(camera);
       const el = book.button;
       el.style.left = ((lower.x + upper.x + 2) * width) / 4 + 'px';
@@ -507,8 +529,9 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
     }
     const byShelf = new Map();
     for (const id of markedIds) {
-      const n = catalogue[id - 1].shelf;
-      byShelf.set(n, (byShelf.get(n) || 0) + 1);
+      const book = catalogue[id - 1];
+      if (!byShelf.has(book.shelf)) byShelf.set(book.shelf, []);
+      byShelf.get(book.shelf).push(book);
     }
     updateStars(byShelf);
     for (const badge of gapBadges.children) badge.visible = !markedIds.has(badge.userData.id);
