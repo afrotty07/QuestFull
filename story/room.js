@@ -1,11 +1,12 @@
 import * as T from '../flight/vendor/three-r187.min.js';
-import { buildLibrary, v } from '../flight/library.js?v=classes1';
-import { makeFlight, duration } from '../flight/flight.js?v=homecoming1';
+import { buildLibrary, v } from '../flight/library.js?v=sixty1';
+import { makeFlight, duration } from '../flight/flight.js?v=sixty1';
 
-import { buildStacks, hallView } from './stacks.js?v=classes1';
+import { buildStacks, hallView } from './stacks.js?v=sixty1';
 import { loadGuides } from './guides.js?v=stars1';
 
-const { classes, readingShelves, classifiedRoutes, classOfShelf, shelfLabel } = globalThis.LibraryQuestLesson;
+const { classes, readingShelves, classifiedRoutes, classOfShelf, shelfLabel, homeShelf, booksPerShelf } = globalThis.LibraryQuestLesson;
+const homeOffset = (homeShelf - 1) * booksPerShelf;
 const ease = T.MathUtils.smoothstep;
 const homecomingSeconds = 8.2;
 const covers = ['#355e53', '#714756', '#354f76', '#785231', '#61436d', '#3a6353', '#804d42', '#35616c'];
@@ -186,8 +187,8 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
   const guidesReady = loadGuides(scene);
   const library = buildLibrary(scene, buildStacks, {
       bookRoutes: classifiedRoutes,
-      movingTitles: classifiedRoutes.map(([place]) => catalogue[200 + place - 1].title),
-      destinationLabel: '3類',
+      movingTitles: classifiedRoutes.map(([place]) => catalogue[homeOffset + place - 1].title),
+      destinationLabel: shelfLabel(homeShelf),
     }),
     flight = makeFlight(scene, camera, library, hallView);
   const tall = canvas.clientWidth < 610 && canvas.clientHeight > canvas.clientWidth;
@@ -235,6 +236,8 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
   const outlines = new T.LineSegments(edges,new T.LineBasicMaterial({color:0x95ffd4,toneMapped:false}));
   scene.add(outlines);
   const shelfStars = document.getElementById('shelf-stars');
+  const shelfResults = document.getElementById('shelf-results');
+  const booksOnShelfAtStart = booksPerShelf - library.moving.length;
   const starLabels = new Map();
   function updateStars(byShelf) {
     for (const [number, label] of starLabels) {
@@ -248,16 +251,27 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
       const label = document.createElement('li');
       label.dataset.shelf = number;
       const category = shelfLabel(books[0].home);
-      label.setAttribute('aria-label', books.map((book) => book.title).join('、') + '。本の分類は' + category);
-      const tag = document.createElement('div');
+      const compact = books.length > 3;
+      const tag = document.createElement(compact ? 'button' : 'div');
       tag.className = 'shelf-tag';
       const badge = document.createElement('strong');
       badge.textContent = category;
-      const titles = document.createElement('ul');
-      for (const book of books) {
-        const item = document.createElement('li');
-        item.textContent = book.title;
-        titles.append(item);
+      const titles = document.createElement('span');
+      if (compact) {
+        titles.append(books[0].title, document.createElement('br'), 'ほか' + (books.length - 1) + '冊 ▸');
+        tag.type = 'button';
+        tag.setAttribute('aria-haspopup', 'dialog');
+        tag.addEventListener('click', () => {
+          const list = document.getElementById('shelf-result-titles');
+          list.replaceChildren(...books.map(({ title }) => {
+            const item = document.createElement('li');
+            item.textContent = title;
+            return item;
+          }));
+          shelfResults.showModal();
+        });
+      } else {
+        titles.textContent = books.map((book) => book.title).join('\n');
       }
       tag.append(badge, titles);
       label.append(tag);
@@ -348,7 +362,7 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
     edges.setDrawRange(0,scope*8);
   }
   for (const book of library.moving) {
-    book.id = 200 + book.place;
+    book.id = homeOffset + book.place;
     const pair = [];
     for (const position of [book.origin, book.goal]) {
       const m = new T.Sprite(
@@ -369,26 +383,6 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
       pair.push(m);
     }
     markers.set(book.id, pair);
-  }
-  const gapBadges = new T.Group();
-  scene.add(gapBadges);
-  const gapInk = ink(80, 140, (c, w, h) => {
-    c.fillStyle = '#654d29';
-    c.fillRect(0, 0, w, h);
-    c.strokeStyle = '#ffdc86';
-    c.lineWidth = 6;
-    c.setLineDash([10, 5]);
-    c.strokeRect(3, 3, w - 6, h - 6);
-    c.fillStyle = '#fff1c9';
-    c.font = 'bold 58px sans-serif';
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.fillText('空', w / 2, h / 2);
-  });
-  for (const b of library.moving) {
-    const p = b.goal;
-    const badge = panel(gapBadges, 0.235, 0.73, gapInk, p.x, p.y, p.z + 0.36);
-    badge.userData.id = b.id;
   }
   for (const n of [1, 2]) {
     const group = new T.Group();
@@ -470,7 +464,6 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
     counter.visible = next === 'manual' || next === 'welcome';
     buttons.hidden = next !== 'manual';
     for (const [num, group] of tags) group.visible = (next === 'inspect' || next === 'source') && n === num;
-    gapBadges.visible = next === 'target' || next === 'wide';
     halos.visible = next === 'source' || next === 'inspect';
     shelfStars.hidden = next !== 'wide';
     showScope();
@@ -492,7 +485,7 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
       const t = reduced.matches ? 1 : ease(guideTime/5.2,0,1);
       desired.lerpVectors(screen.set(.6,5.3,13.8),desired,t);
       aim.lerpVectors(screen.set(0,2.8,0),aim,t);
-    } else if (view === 'target') {
+    } else if (view === 'target' || view === 'reading-shelf') {
       aim.set(0, 2.65, 0.3);
       desired.set(0.3, 3.6, Math.max(11.4, 16.3 / aspect));
     } else {
@@ -534,7 +527,6 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
       byShelf.get(book.shelf).push(book);
     }
     updateStars(byShelf);
-    for (const badge of gapBadges.children) badge.visible = !markedIds.has(badge.userData.id);
     showScope();
     invalidate();
     return byShelf.size;
@@ -591,7 +583,7 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
     flightTime = 0;
     previous = 0;
     return new Promise((resolve) => {
-      landing = { resolve, onCount, last: 87 };
+      landing = { resolve, onCount, last: booksOnShelfAtStart };
     });
   }
   function render(now) {
@@ -617,7 +609,7 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
         ? (flightTime < 0.48 ? 0 : duration)
         : duration * flightTime / homecomingSeconds;
       flight.view(aspect, t);
-      const count = 87 + flight.draw(t, reduced.matches ? 0 : elapsed, false, reduced.matches);
+      const count = booksOnShelfAtStart + flight.draw(t, reduced.matches ? 0 : elapsed, false, reduced.matches);
       if (landing && count !== landing.last) {
         landing.last = count;
         landing.onCount(count);
@@ -643,6 +635,7 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
       camera.lookAt(look);
       camera.updateMatrixWorld();
       flight.draw(0, reduced.matches ? 0 : elapsed, false, true);
+      library.gaps.visible = false;
       drawManual(dt);
       positionButtons();
       positionStars();
@@ -682,6 +675,7 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
       invalidate();
     },
     stop() {
+      shelfResults.close();
       view = 'unavailable';
       cancelAnimationFrame(raf);
     },

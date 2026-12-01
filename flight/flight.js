@@ -155,6 +155,7 @@ export function makeFlight(scene, camera, library, hallView) {
     across = v(),
     sight = v();
   const dustSeeds = [];
+  const trailInterval = Math.max(1, Math.ceil(library.moving.length / 24));
   for (let i = 0; i < 105; i++)
     dustSeeds.push(v(Math.sin(i * 11.723) * 13, 0.55 + (((i * 71) % 100) / 100) * 8, Math.cos(i * 7.39) * 5));
   const paths = library.moving.map((book) => {
@@ -186,7 +187,7 @@ export function makeFlight(scene, camera, library, hallView) {
       curve,
       start: hallView ? 0.16 + (i % 4) * 0.04 : 0.63 + (i % 5) * 0.105 + (i > 7 ? 0.15 : 0),
       length: hallView ? 4.72 + (i % 5) * 0.17 : 4.4 + (i % 3) * 0.09,
-      trail: ribbon(scene, [0x76eadb, 0xffcc6e, 0xb0bfff, 0xffdc87][i % 4]),
+      trail: i % trailInterval === 0 ? ribbon(scene, [0x76eadb, 0xffcc6e, 0xb0bfff, 0xffdc87][i % 4]) : null,
     };
   });
   const haloGeo = new T.RingGeometry(0.79, 1, 36);
@@ -267,8 +268,10 @@ export function makeFlight(scene, camera, library, hallView) {
         hl.scale.setScalar(0.05 + 0.63 * q);
         hl.material.opacity = 0.76 * (1 - q);
       }
-      if (reduced) path.trail.mesh.visible = false;
-      else trace(path, p);
+      if (path.trail) {
+        if (reduced) path.trail.mesh.visible = false;
+        else trace(path, p);
+      }
       marks.positions[i * 3] = book.group.position.x;
       marks.positions[i * 3 + 1] = hallView && p >= 1 ? -100 : book.group.position.y + 0.57 + Math.sin(ambient * 1.5 + i) * 0.065;
       marks.positions[i * 3 + 2] = book.group.position.z + 0.29;
@@ -288,7 +291,7 @@ export function makeFlight(scene, camera, library, hallView) {
         }
       }
     });
-    marks.cloud.visible = ready || (!reduced && (hallView ? landed < library.moving.length : time < 0.7));
+    marks.cloud.visible = ready ? !hallView : !reduced && (hallView ? landed < library.moving.length : time < 0.7);
     if (hallView) marks.cloud.material.size = clamp(camera.position.length() * 0.021, 0.36, 1.85);
     marks.buffer.needsUpdate = true;
     glitter.cloud.visible = !ready && !reduced && time < 5.9;

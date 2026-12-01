@@ -1,6 +1,6 @@
 import * as T from '../flight/vendor/three-r187.min.js';
-import { v } from '../flight/library.js?v=classes1';
-const { shelfLabel } = globalThis.LibraryQuestLesson;
+import { v } from '../flight/library.js?v=sixty1';
+const { shelfLabel, booksPerShelf } = globalThis.LibraryQuestLesson;
 
 // Shelf 3 is the ornate reading-room shelf, built around its 100 landing places.
 const columns = [-6, 6, -10.4, 10.4, -14.8, 14.8, -19.2, 19.2, -23.6, 23.6];
@@ -160,8 +160,10 @@ export function buildStacks(scene, routes) {
       fronts.set(number, { x, y: 2.17, z: z + 0.61, w: 3.71, h: 4.25 });
       // The nine ordinary display books on shelf 1 plus its three visitors form the titled row.
       const displayCount = early ? 12 : 20 + visitors;
-      const others = 100 + visitors - displayCount;
-      const special = early ? (number === 1 ? [2, 6, 9] : [3, 8]) : visitors ? [10] : [];
+      const others = booksPerShelf + visitors - displayCount;
+      const special = early
+        ? (number === 1 ? [2, 6, 9] : [3, 8])
+        : Array.from({ length: visitors }, (_, i) => Math.floor((i + 0.5) * displayCount / visitors));
       let ordinaryRow = 0;
       for (let row = 0; row < 5; row++) {
         const featured = row === 1;

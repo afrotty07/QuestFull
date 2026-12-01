@@ -1,8 +1,11 @@
 const $ = (id) => document.getElementById(id);
-const { classes, readingShelves, classLabel, classOfShelf, shelfLabel, shelfName, lessons, makeLibrary, validScope, makeWorker } = globalThis.LibraryQuestLesson;
+const { classes, readingShelves, classLabel, classOfShelf, shelfLabel, shelfName, lessons, makeLibrary, validScope, makeWorker, classifiedRoutes, booksPerShelf } = globalThis.LibraryQuestLesson;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const catalogue = makeLibrary({ classified: true }),
   word = $('word');
+const missingCount = classifiedRoutes.length;
+const restoredFrom = new Set(classifiedRoutes.map(([, sourceShelf]) => sourceShelf)).size;
+const shelfCount = (count) => count + ' / ' + booksPerShelf + ' 冊';
 let room,
   phase = 'title',
   step = 0,
@@ -106,7 +109,16 @@ async function choose(book) {
   );
   chapter('manual-done');
   caption('8冊、ぜんぶ正しいたなにそろった！');
-  sayBook('見つけてくれてありがとう！ 読書会で使うほかの3類の本も、別のたなにまぎれているかも。', true);
+  sayBook('『' + readingTitle + '』が見つかった！ 明日の読書会に使うほかの本も、そろっているか見にいこう。', true);
+  next('読書会のたなを見にいく');
+}
+
+function readingShelf() {
+  chapter('reading-shelf');
+  room.setView('reading-shelf');
+  locationText('3類・読書会のたな', shelfCount(booksPerShelf - missingCount));
+  caption(missingCount + '冊が見つからない！');
+  sayBook('えっ、3類のたながスカスカだ！ ' + missingCount + '冊も足りないよ。明日までに必要なのに、どうしよう！');
   next('別の本棚も見てみよう！');
 }
 
@@ -149,8 +161,8 @@ function program() {
   $('editor').hidden = false;
   $('spell').before($('dialogue'));
   room.startLesson();
-  locationText('3類のたな', '87 / 100 冊');
-  caption('光る空き場所が13こ。まいごの本はどこかな？');
+  locationText('3類・読書会のたな', shelfCount(booksPerShelf - missingCount));
+  caption(missingCount + '冊ぶんの空き。まいごの本はどこかな？');
   present();
 }
 function present() {
@@ -178,7 +190,7 @@ function present() {
     ? '数字は調べる本棚の台数。1から100まで試せるよ。'
     : '矢印のわくに、見本と同じ小文字を打とう。';
   $('run').disabled = false;
-  $('run').textContent = key === 'sendhome' ? '✦ 13冊をたなに戻す' : '実行する ↵';
+  $('run').textContent = key === 'sendhome' ? '✦ ' + missingCount + '冊をたなに戻す' : '実行する ↵';
   if (step === 0) sayLibel('scan(1) で、まず入口から本棚を1台えらぶよ。1類のたなにまぎれた3類の本を見つけよう。');
   else if (triedRange && range) sayLibel('星が浮かんだたなに、まいごの本がいるよ。100台ぜんぶ調べてみよう！');
   else if (range) sayLibel('scan(2) にすると、入口から2台を調べるよ。見つかる本は何冊になるかな？');
@@ -320,16 +332,16 @@ async function homecoming() {
   $('gift').hidden = false;
   $('editor').hidden = true;
   window.scrollTo({ top: 0, behavior: 'instant' });
-  locationText('3類のたな', '87 / 100 冊');
-  caption('10か所のたなから、3類のたなへ！');
-  sayLibel('sendhome！ きみのコードで13冊が帰っていくよ。3類のたなを見ていてね！');
+  locationText('3類・読書会のたな', shelfCount(booksPerShelf - missingCount));
+  caption(restoredFrom + 'か所のたなから、3類のたなへ！');
+  sayLibel('sendhome！ きみのコードで' + missingCount + '冊が帰っていくよ。3類のたなを見ていてね！');
   await room.fly((count) => {
-    $('inventory').textContent = count + ' / 100 冊';
+    $('inventory').textContent = shelfCount(count);
   });
   if (phase !== 'flight') return;
   for (const b of room.library.moving) catalogue[b.id - 1].shelf = catalogue[b.id - 1].home;
   chapter('shelf-full');
-  caption('3類のたなに100冊、ぜんぶそろった！');
+  caption('3類のたなに' + booksPerShelf + '冊、ぜんぶそろった！');
   sayBook('わあ、どの本も自分の場所に帰れたね！', true);
   await delay(2200);
   if (phase !== 'shelf-full') return;
@@ -355,7 +367,8 @@ $('next').addEventListener('click', () => {
     caption('調べたい本のタイトルをクリック！');
     sayBook('『' + readingTitle + '』は3類の本だよ。白いラベルと、今いるたなの「類」を見くらべてね。');
     $('book-buttons').querySelector('button').focus({ preventScroll: true });
-  } else if (phase === 'manual-done') inspect(1);
+  } else if (phase === 'manual-done') readingShelf();
+  else if (phase === 'reading-shelf') inspect(1);
   else if (phase === 'inspect-1') inspect(2);
   else if (phase === 'inspect-2') tour();
   else if (phase === 'tour') program();
@@ -372,7 +385,7 @@ async function startGame() {
   $('start-status').textContent = '図書館を開いています…';
   $('game').hidden = false;
   try {
-    const { openRoom } = await import('./room.js?v=reading1');
+    const { openRoom } = await import('./room.js?v=sixty1');
     room = await openRoom($('scene'), $('book-buttons'), small, catalogue, choose);
     if (phase !== 'loading') {
       room.stop();
@@ -380,7 +393,7 @@ async function startGame() {
     }
     $('loading').hidden = true;
     chapter('welcome');
-    sayBook('たいへん！ 3類「社会のしくみ」の本で読書会をするのに、『' + readingTitle + '』が見つからないよ〜。いっしょにさがしてくれる？');
+    sayBook('明日は3類「社会のしくみ」の本で読書会！ でも『' + readingTitle + '』が見つからないよ〜。いっしょにさがしてくれる？');
     revealGame();
     next('8冊の本を見てみよう');
   } catch (error) {
