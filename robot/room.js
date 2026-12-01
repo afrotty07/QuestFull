@@ -32,6 +32,9 @@ export function createRoom(canvas, tiles, markers, onShelf) {
   let animation = 0, storyFrame = 0, storyShot = 0, targetShelf = null;
   let storyReveal = 0, pullbackProgress = 0, pullbackAspect = null;
   let stacks, props, endFocus = 0, storyArrival = 0;
+  let libelMixer, libelAction;
+  const libelClips = new Map();
+  let libelCue = 'Introduce', libelProgress = 0;
   const stepMark = document.createElement('span');
   stepMark.className = 'step-mark';
   stepMark.setAttribute('aria-hidden', 'true');
@@ -133,17 +136,24 @@ export function createRoom(canvas, tiles, markers, onShelf) {
     const actor = new T.Group();
     actor.visible = false;
     scene.add(actor);
-    const modelUrl = new URL('../story/models/' + name + '.glb', import.meta.url);
-    new GLTFLoader().load(modelUrl.href, ({ scene: model }) => {
+    const staticModel = new URL('../story/models/' + name + '.glb', import.meta.url);
+    const loader = new GLTFLoader();
+    const attach = ({ scene: model, animations }) => {
       const bounds = new T.Box3().setFromObject(model);
       const scale = height / bounds.getSize(new T.Vector3()).y;
       const center = bounds.getCenter(new T.Vector3());
       model.scale.setScalar(scale);
       model.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
       actor.add(model);
+      if (name === 'libel' && animations.length) {
+        libelMixer = new T.AnimationMixer(model);
+        for (const clip of animations) libelClips.set(clip.name, clip);
+        poseLibel(libelCue, libelProgress);
+      }
       canvas.dataset[name] = 'loaded';
       draw();
-    }, undefined, () => {
+    };
+    const useIllustration = () => {
       new T.TextureLoader().load(new URL('../assets/' + illustration + '.webp', import.meta.url).href, map => {
         map.colorSpace = T.SRGBColorSpace;
         const sprite = new T.Sprite(new T.SpriteMaterial({ map, toneMapped: false }));
@@ -152,8 +162,32 @@ export function createRoom(canvas, tiles, markers, onShelf) {
         actor.add(sprite);
         draw();
       });
-    });
+    };
+    if (name === 'libel') {
+      const animatedModel = new URL('./assets/libel-animated.glb?v=1', import.meta.url);
+      loader.load(animatedModel.href, attach, undefined, () => {
+        loader.load(staticModel.href, ({ scene }) => attach({ scene, animations: [] }), undefined, useIllustration);
+      });
+    } else {
+      loader.load(staticModel.href, attach, undefined, useIllustration);
+    }
     return actor;
+  }
+
+  function poseLibel(cue, progress) {
+    libelCue = cue;
+    libelProgress = progress;
+    const clip = libelClips.get('AN_Libel_' + cue);
+    if (!clip) return;
+    if (libelAction?.getClip() !== clip) {
+      libelAction?.stop();
+      libelAction = libelMixer.clipAction(clip);
+      libelAction.reset().setLoop(T.LoopOnce, 1).play();
+      libelAction.paused = true;
+    }
+    // Sample on the storyboard's timeline so animations pause with the scene.
+    libelAction.time = Math.min(clip.duration * progress, clip.duration - 0.0001);
+    libelMixer.update(0);
   }
 
   function makeRobot() {
@@ -634,6 +668,7 @@ export function createRoom(canvas, tiles, markers, onShelf) {
         libel.position.set(2.96, 0.05, 2.17);
         libel.rotation.y = 0;
         libel.visible = true;
+        poseLibel('Introduce', 1);
       }
       layout();
     };
@@ -651,8 +686,9 @@ export function createRoom(canvas, tiles, markers, onShelf) {
       bookrin.position.lerpVectors(fromBookrin, besideTable, storyReveal);
       bookrin.rotation.set(0, 0, 0);
       libel.visible = true;
-      libel.position.set(T.MathUtils.lerp(4.25, 2.96, storyReveal),
-        0.05 + 0.06 * Math.sin(Math.PI * storyReveal), 2.17);
+      poseLibel('Introduce', t);
+      libel.position.set(T.MathUtils.lerp(3.40, 2.96, storyReveal),
+        0.05 + 0.18 * Math.sin(Math.PI * T.MathUtils.smoothstep(t, 0, 0.43)), 2.17);
       if (t >= 0.31) {
         robot.visible = true;
         robot.position.set(state.x,
@@ -675,6 +711,7 @@ export function createRoom(canvas, tiles, markers, onShelf) {
       props.book.position.copy(lifted);
       props.book.scale.setScalar(1.36);
       props.unfold(1);
+      poseLibel('Inspect', 1);
       bookLabel.hidden = true;
       draw();
     };
@@ -687,6 +724,7 @@ export function createRoom(canvas, tiles, markers, onShelf) {
       props.book.position.copy(liftPosition);
       props.book.scale.setScalar(1.36);
       props.unfold(T.MathUtils.smootherstep(t,.44,1));
+      poseLibel('Inspect', t);
       if (t>=.45) bookLabel.hidden=true;
     },finish);
   }
@@ -740,7 +778,12 @@ export function createRoom(canvas, tiles, markers, onShelf) {
     const finish = () => {
       codes.forEach(code => loaded.add(code));
       paint(state);
-      if (renderer && story) { robot.rotation.y = 0; syncCargo(); draw(); }
+      if (renderer && story) {
+        robot.rotation.y = 0;
+        poseLibel('CheckLoad', 1);
+        syncCargo();
+        draw();
+      }
     };
     if (!renderer) {
       finish();
@@ -751,6 +794,7 @@ export function createRoom(canvas, tiles, markers, onShelf) {
     return play(duration, new AbortController().signal, t => {
       if (!renderer) return;
       if (story) {
+        poseLibel('CheckLoad', t);
         const fold = T.MathUtils.smoothstep(t, 0, 0.18);
         props.unfold(1 - fold);
         if (t < 0.36) {
@@ -842,6 +886,7 @@ export function createRoom(canvas, tiles, markers, onShelf) {
     key.color.set('#ffdfab');
     if (bookrin) { bookrin.visible=false; bookrin.scale.setScalar(1); }
     if (libel) { libel.visible=false; libel.scale.setScalar(1); }
+    poseLibel('Introduce', 0);
     if (robot) robot.visible=aura.visible=arrow.visible=true;
   }
 
@@ -862,7 +907,8 @@ export function createRoom(canvas, tiles, markers, onShelf) {
     libel.position.set(x+.94,.02,z-.45);
     bookrin.scale.setScalar(1.37); libel.scale.setScalar(1.41);
     bookrin.rotation.set(0,.24,-.07);
-    libel.rotation.set(0,-.22,.055);
+    libel.rotation.set(0,-.09,.025);
+    poseLibel('ReadingClub', 0);
     arrow.visible=aura.visible=false;
     const from=robot.position.clone();
     const seat=new T.Vector3(x-.98,.064,z+.44);
@@ -874,7 +920,8 @@ export function createRoom(canvas, tiles, markers, onShelf) {
       key.color.lerpColors(warm, lamplight, endFocus);
       robot.position.lerpVectors(from,seat,endFocus);
       robot.rotation.y=.36*(1-endFocus);
-      props.unfold(T.MathUtils.smootherstep(t,.40,.84));
+      props.unfold(T.MathUtils.smootherstep(t,.34,.66));
+      poseLibel('ReadingClub', T.MathUtils.smoothstep(t, 0.06, 1));
       layout(false);
     },()=>layout());
   }
