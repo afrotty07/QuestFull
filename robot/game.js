@@ -42,6 +42,7 @@ let levelIndex = -1, level, state, start, activeRun = null, loading = false;
 let classified = false, comparing = false, markedBlock = null, executionStep = 0;
 const programs = new Map();
 const cleared = new Set();
+let finalProgram = [];
 const room = createRoom($('room'), $('tiles'), $('markers'), showShelf);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 new ResizeObserver(() => {
@@ -293,9 +294,10 @@ function showSuccess() {
   ][levelIndex];
   $('complete-learning').hidden = levelIndex === 0;
   $('complete-learning').querySelector('p').textContent = last
-    ? 'まっすぐは for でくり返して、角では向きを変えたね。きみが考えた道を、ロボットが走ったんだ！'
+    ? 'きみの指示でロボットが走ったね。プログラミングを学ぶと、自分で考えた動きをゲームやアニメにできるよ！'
     : '「前へ進む」を2つつないでも、for で2回くり返しても、ロボットは同じ2マスを進むんだね。';
   $('gift').hidden = !last;
+  $('show-javascript').hidden = !last;
   $('prize').hidden = true;
   $('continue').hidden = last;
   $('continue').textContent = levelIndex === 0 ? '次へ　1類と2類 →' : '次へ　3類から9類 →';
@@ -315,6 +317,46 @@ function blockProgram(first) {
   }
   return instructions;
 }
+
+const javascriptActions = {
+  forward: ['robot.forward()', '前へ1マス進む'],
+  left: ['robot.left()', '左を向く'],
+  right: ['robot.right()', '右を向く'],
+};
+
+function javascriptLines(commands, depth = 0) {
+  const indent = '  '.repeat(depth);
+  const counter = ['i', 'j', 'k'][depth] ?? 'i' + depth;
+  return commands.flatMap(command => {
+    if (command.type !== 'repeat_route') {
+      return [indent + javascriptActions[command.type][0] + ';'];
+    }
+    return [
+      indent + `for (let ${counter} = 0; ${counter} < ${command.count}; ${counter}++) {`,
+      ...javascriptLines(command.body, depth + 1),
+      indent + '}',
+    ];
+  });
+}
+
+$('show-javascript').addEventListener('click', () => {
+  const lines = javascriptLines(finalProgram);
+  $('javascript-code').textContent = lines.join('\n');
+  $('javascript-commands').replaceChildren(...Object.values(javascriptActions).map(([example, meaning]) => {
+    const item = document.createElement('div');
+    const label = document.createElement('dt');
+    const code = document.createElement('code');
+    code.textContent = example;
+    label.append(code);
+    const gloss = document.createElement('dd');
+    gloss.textContent = meaning;
+    item.append(label, gloss);
+    return item;
+  }));
+  $('javascript').showModal();
+  $('javascript').scrollTop = 0;
+  $('javascript-code').parentElement.scrollTop = 0;
+});
 
 function hasRepeatedMove(instructions, repeated = false) {
   return instructions.some(command => command.body
@@ -354,6 +396,7 @@ async function runProgram() {
     return;
   }
 
+  if (levelIndex === levels.length - 1) finalProgram = program;
   clearStep();
   executionStep = 0;
   let blocked = false;

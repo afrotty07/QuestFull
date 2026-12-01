@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#122b32">
   <title>お片づけロボット｜星あかりの図書館</title>
   <link rel="icon" href="assets/owl.webp">
-  <link rel="stylesheet" href="style.css?v=6">
+  <link rel="stylesheet" href="style.css?v=reading-code-1">
   <script src="vendor/blockly_compressed.js" defer></script>
   <script src="vendor/ja.js" defer></script>
-  <script type="module" src="game.js?v=11"></script>
+  <script type="module" src="game.js?v=12"></script>
 </head>
 <body>
 <header class="site-header">
@@ -95,9 +95,8 @@
   <p class="librarian">リベルくん</p>
   <h2 id="class-title">この本は、どっちのたな？</h2>
   <div class="sample-spread" aria-label="本の見開き">
-    <figure class="castle-page">
-      <img src="assets/edo-castle-town.webp" width="768" height="768" alt="江戸城をイメージした挿絵。石垣の上に天守がそびえ、堀の向こうに商家が並ぶ。">
-    </figure>
+    <img class="history-illustration" src="assets/edo-castle-town.webp" width="180" height="180"
+      style="display:block; width:100%; height:auto" alt="江戸城をイメージした挿絵。石垣の上に天守がそびえ、堀の向こうに商家が並ぶ。">
     <div><small>本の中のひとこと</small><p>江戸時代、お城のまわりには、お店や家がならんでいました。</p></div>
   </div>
   <p id="class-hint" role="status">何について書いてあるか、読んでえらぼう。</p>
@@ -124,8 +123,30 @@
     <strong>グローバル</strong>
     <span>キーワードをスタンプラリーに入力しよう！</span>
   </div>
-  <button type="button" id="continue" class="primary"></button>
-  <form method="dialog"><button>片づいた部屋を見る</button></form>
+  <div class="complete-actions">
+    <button type="button" id="continue" class="primary"></button>
+    <button type="button" id="show-javascript" hidden>ブロックをJavaScriptで見る</button>
+    <form method="dialog"><button>片づいた部屋を見る</button></form>
+  </div>
+</dialog>
+<dialog id="javascript" aria-labelledby="javascript-title">
+  <p class="librarian">リベルくん</p>
+  <h2 id="javascript-title">きみのブロックを、JavaScriptに</h2>
+  <p>最後に実行したブロックを、文字で書くとこうなるよ。上から順に読むよ。</p>
+  <div class="code-lookup">
+    <div>
+      <h3>きみのプログラム</h3>
+      <pre tabindex="0" aria-label="きみのJavaScriptのコード"><code id="javascript-code"></code></pre>
+    </div>
+    <section aria-labelledby="code-guide">
+      <h3 id="code-guide">ブロックと見くらべよう</h3>
+      <p class="robot-code-note">このゲームのロボットには、こうやって指示するよ。</p>
+      <dl id="javascript-commands"></dl>
+      <p class="for-explanation"><code>for</code> はくり返し。<code>i &lt; 4</code> なら、0から数えて4回。<code>{ }</code> の中に、毎回やる指示を書くよ。</p>
+      <p>プログラミングで、キャラクターを動かしたり、クリックで絵や音が変わる作品を作ったりできるよ。きみなら、どんな動きを作ってみたい？</p>
+    </section>
+  </div>
+  <form method="dialog"><button class="primary">読書会にもどる</button></form>
 </dialog>
 <noscript>ゲームを遊ぶにはJavaScriptを有効にしてね。</noscript>
 </body>
