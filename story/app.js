@@ -18,16 +18,18 @@ function chapter(name) {
   phase = name;
   $('game').dataset.chapter = name;
 }
-function tell(name, line, image) {
+function tell(name, line, image, example = '') {
   $('character').src = '../assets/' + image + '.webp';
   $('speaker').textContent = name;
   $('line').textContent = line;
+  $('speech-example').textContent = example;
+  $('speech-example').hidden = !example;
 }
 function sayBook(line, happy = false) {
   tell('ブックリン', line, happy ? 'bookrin-teacher' : 'bookrin-worried');
 }
-function sayLibel(line) {
-  tell('リベル', line, 'libel');
+function sayLibel(line, example) {
+  tell('リベル', line, 'libel', example);
 }
 function locationText(name, count) {
   $('place').textContent = name;
@@ -50,6 +52,7 @@ function playWithout3D() {
   worker?.terminate();
   room?.stop();
   chapter('unavailable');
+  $('workspace').before($('dialogue'));
   $('book-buttons').inert = true;
   for (const id of ['editor', 'shelf-stars', 'ending', 'next', 'caption', 'titles']) $(id).hidden = true;
   const link = document.createElement('a');
@@ -127,6 +130,7 @@ function program() {
   next('');
   $('titles').hidden = true;
   $('editor').hidden = false;
+  $('spell').before($('dialogue'));
   room.startLesson();
   locationText('3番のたな', '87 / 100 冊');
   caption('光る空き場所が13こ。まいごの本はどこかな？');
@@ -135,7 +139,7 @@ function program() {
 function present() {
   chapter('code');
   $('spell').dataset.action = 'type';
-  const { key, line } = lessons[step],
+  const { key, line, example } = lessons[step],
     range = key === 'range';
   $('step-count').textContent = step + 1 + ' / ' + lessons.length;
   $('type-prompt').textContent = range ? 'わくの数字を変えよう' : 'わくに打とう';
@@ -158,16 +162,9 @@ function present() {
     : '矢印のわくに、見本と同じ小文字を打とう。';
   $('run').disabled = false;
   $('run').textContent = key === 'sendhome' ? '✦ 13冊をたなに戻す' : '実行する ↵';
-  const first = 'わたしはリベル。きみが見つけた決まりを、コードにしよう！ scan で1番のたなをえらんでね。';
-  sayLibel(
-    triedRange && range
-      ? '星が浮かんだのは、まいごの本がいるたなだよ。最後は100にしてみよう！'
-      : step === 0
-        ? first
-        : key === 'mark'
-          ? 'mark は「印をつける」。まいごの本に印をつけると、そのたなの上に星が出るよ。'
-          : line,
-  );
+  if (step === 0) sayLibel('わたしはリベル。きみが見つけた決まりをコードにしよう！ scan(1) で1番のたなをえらんでね。');
+  else if (triedRange && range) sayLibel('星が浮かんだたなに、まいごの本がいるよ。最後は100にしてみよう！');
+  else sayLibel(line, example);
   word.focus({ preventScroll: true });
   if (range) word.select();
 }
@@ -259,8 +256,8 @@ async function result(data) {
   locationText(close ? '1番のたな' : '調べたたな', close ? data.available + ' 冊' : scope + ' / 100 たな');
   const messages = {
     scan: '1番のたなをえらんだよ。',
-    for: '1冊ずつ調べたよ。',
-    if: '番号がちがう3冊が青く光ったよ！',
+    for: 'for で1冊ずつ、' + data.checked + '冊を数えたよ。',
+    if: data.checked + '冊のうち、if で番号がちがった' + data.found.length + '冊が光ったよ！',
     mark: '1番のたなの上に星が出たよ。見つけた本は3冊！',
   };
   if ((key === 'for' || key === 'range') && !reduced.matches) {
@@ -296,6 +293,7 @@ function buildRoutes(ids) {
 
 async function homecoming() {
   chapter('flight');
+  $('workspace').before($('dialogue'));
   $('ending').hidden = true;
   $('prize').hidden = true;
   $('records').open = false;
@@ -352,7 +350,7 @@ async function startGame() {
   $('start-status').textContent = '図書館を開いています…';
   $('game').hidden = false;
   try {
-    const { openRoom } = await import('./room.js?v=guide1');
+    const { openRoom } = await import('./room.js?v=dialogue1');
     room = await openRoom($('scene'), $('book-buttons'), small, catalogue, choose);
     if (phase !== 'loading') {
       room.stop();
