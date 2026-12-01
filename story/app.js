@@ -1,7 +1,7 @@
 const $ = (id) => document.getElementById(id);
-const { titles, lessons, makeLibrary, validScope, makeWorker } = globalThis.LibraryQuestLesson;
+const { classes, readingShelves, classLabel, classOfShelf, shelfLabel, shelfName, lessons, makeLibrary, validScope, makeWorker } = globalThis.LibraryQuestLesson;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const catalogue = makeLibrary(),
+const catalogue = makeLibrary({ classified: true }),
   word = $('word');
 let room,
   phase = 'title',
@@ -9,13 +9,29 @@ let room,
   scope = 1,
   worker = null,
   triedRange = false;
-const small = titles.map((title, i) => ({ id: i + 1, title, home: (i % 4) + 1, shelf: (i % 4) + 1 }));
+const small = readingShelves.flatMap((home, index) =>
+  classes[classOfShelf(home)].titles.slice(0, 2).map((title, n) => ({
+    id: index * 2 + n + 1,
+    title,
+    home,
+    shelf: home,
+  })),
+);
 const misplaced = small[Math.floor(Math.random() * small.length)];
-misplaced.shelf = ((misplaced.home + Math.floor(Math.random() * 3)) % 4) + 1;
+const otherShelves = readingShelves.filter((shelf) => shelf !== misplaced.home);
+misplaced.shelf = otherShelves[Math.floor(Math.random() * otherShelves.length)];
+$('class-guide').replaceChildren(...classes.map(({ name }, code) => {
+  const item = document.createElement('li');
+  const label = document.createElement('strong');
+  label.textContent = classLabel(code);
+  item.append(label, ' ' + name);
+  return item;
+}));
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function chapter(name) {
   phase = name;
+  $('class-guide').hidden = name !== 'tour';
   $('game').dataset.chapter = name;
 }
 function tell(name, line, image, example = '') {
@@ -26,7 +42,7 @@ function tell(name, line, image, example = '') {
   $('speech-example').hidden = !example;
 }
 function sayBook(line, happy = false) {
-  tell('ブックリン', line, happy ? 'bookrin-teacher' : 'bookrin-worried');
+  tell('ぶっくりん', line, happy ? 'bookrin-teacher' : 'bookrin-worried');
 }
 function sayLibel(line, example) {
   tell('リベル', line, 'libel', example);
@@ -73,23 +89,23 @@ async function choose(book) {
     book.button.classList.add('checked-book');
     book.button.setAttribute('aria-description', '調べた本。ここで合っているよ。');
     caption('✓ ここで合ってるよ！　ほかの本もクリックしよう。');
-    sayBook('『' + book.title + '』のラベルは' + book.home + '。今いるたなと同じだね。');
+    sayBook('『' + book.title + '』のラベルは' + shelfLabel(book.home) + '。今いるたなと同じだね。');
     return;
   }
   chapter('one-flying');
   $('book-buttons').inert = true;
-  caption(book.shelf + '番のたな　→　' + book.home + '番のたな');
-  sayBook('『' + book.title + '』を見つけた！ ' + book.home + '番のたなに戻るところを見てね。');
+  caption(shelfLabel(book.shelf) + 'のたな　→　' + shelfLabel(book.home) + 'のたな');
+  sayBook('『' + book.title + '』を見つけた！ ' + shelfLabel(book.home) + 'のたなに戻るところを見てね。');
   await room.returnOne(book);
   if (phase !== 'one-flying') return;
   book.shelf = book.home;
   book.button.setAttribute(
     'aria-label',
-    book.home + '番のたな。' + book.title + '、ラベル' + book.home + '番',
+    shelfLabel(book.home) + 'のたな。' + book.title + '、ラベル' + shelfLabel(book.home),
   );
   chapter('manual-done');
   caption('8冊、ぜんぶ正しいたなにそろった！');
-  sayBook('見つけてくれてありがとう！ 奥の本棚にも、ちがう番号の本が見えるよ。', true);
+  sayBook('見つけてくれてありがとう！ 奥の本棚にも、ちがう類の本が見えるよ。', true);
   next('別の本棚も見てみよう！');
 }
 
@@ -98,7 +114,7 @@ function inspect(n) {
   caption('');
   room.peek(n);
   const guests = room.library.moving.filter((b) => b.from === n);
-  locationText(n + '番のたな', 'まいご ' + guests.length + '冊');
+  locationText(shelfLabel(n) + 'のたな', 'まいご ' + guests.length + '冊');
   $('titles').replaceChildren(
     ...guests.map((b) => {
       const span = document.createElement('span');
@@ -108,11 +124,11 @@ function inspect(n) {
   );
   $('titles').hidden = false;
   if (n === 1) {
-    sayBook('ここは1番のたな。でも、金色のラベルが「3」の本が3冊もあるよ！');
-    next('2番のたなも見る');
+    sayBook('ここは1類「考え方・心」のたな。3類「社会のしくみ」の本が3冊もあるよ！');
+    next('2類のたなも見る');
   } else {
-    sayBook('2番のたなにも2冊！ 図書館には1万冊もあるのに、どうしよう！');
-    next('ブックリンについていく');
+    sayBook('2類「歴史・地理」のたなにも3類が2冊！ 図書館には1万冊もあるのに、どうしよう！');
+    next('ぶっくりんについていく');
   }
 }
 
@@ -121,8 +137,8 @@ function tour() {
   $('titles').hidden = true;
   caption('');
   room.setView('tour');
-  locationText('星あかりの図書館', room.library.stacks.fronts.size + 'この本棚');
-  sayBook('上から見てみて！ あっちにも、こっちにも本棚があるよ。');
+  locationText('星あかりの図書館', room.library.stacks.fronts.size + '台の本棚');
+  sayBook('0類から9類まで、どの類にも本棚が10台ずつあるよ。ぜんぶで100台！');
   next('リベルと作戦を立てる');
 }
 function program() {
@@ -132,7 +148,7 @@ function program() {
   $('editor').hidden = false;
   $('spell').before($('dialogue'));
   room.startLesson();
-  locationText('3番のたな', '87 / 100 冊');
+  locationText('3類のたな', '87 / 100 冊');
   caption('光る空き場所が13こ。まいごの本はどこかな？');
   present();
 }
@@ -158,12 +174,14 @@ function present() {
   word.removeAttribute('aria-invalid');
   word.inputMode = range ? 'numeric' : 'text';
   $('spell-hint').textContent = range
-    ? '矢印のわくで、1から100まで試せるよ。'
+    ? '数字は調べる本棚の台数。1から100まで試せるよ。'
     : '矢印のわくに、見本と同じ小文字を打とう。';
   $('run').disabled = false;
   $('run').textContent = key === 'sendhome' ? '✦ 13冊をたなに戻す' : '実行する ↵';
-  if (step === 0) sayLibel('わたしはリベル。きみが見つけた決まりをコードにしよう！ scan(1) で1番のたなをえらんでね。');
-  else if (triedRange && range) sayLibel('星が浮かんだたなに、まいごの本がいるよ。最後は100にしてみよう！');
+  if (step === 0) sayLibel('scan(1) は、入口から本棚を1台えらぶ命令。まず1類のたなを見よう。');
+  else if (triedRange && range) sayLibel('星が浮かんだたなに、まいごの本がいるよ。100台ぜんぶ調べてみよう！');
+  else if (range) sayLibel('scan(2) にすると、入口から2台を調べるよ。見つかる本は何冊になるかな？');
+  else if (key === 'if') sayLibel('if（イフ）は「もし〜なら」。本のラベルと、今いるたなの類がちがうときだけ、{ } の中に進むよ。', '1類のたななら…\nラベル1類はそのまま。ラベル3類はまいご！');
   else sayLibel(line, example);
   word.focus({ preventScroll: true });
   if (range) word.select();
@@ -178,7 +196,7 @@ word.addEventListener('input', () => {
   word.classList.toggle('typed', Boolean(value) && ok);
   word.classList.toggle('wrong', Boolean(value) && !ok);
   word.removeAttribute('aria-invalid');
-  if (range && ok) caption('次は1番から' + value + '番まで調べるよ。');
+  if (range && ok) caption('次は入口から本棚を' + value + '台調べるよ。');
   $('spell-hint').textContent = !value
     ? '見本を見て打ってね。'
     : !ok
@@ -227,7 +245,7 @@ $('spell').addEventListener('submit', (event) => {
       event.preventDefault();
       if (phase === 'running') retry();
     };
-    worker.postMessage(catalogue.map(({ id, home, shelf }) => ({ id, home, shelf })));
+    worker.postMessage(catalogue.map(({ id, home, shelf }) => ({ id, shelf, labelClass: classOfShelf(home), shelfClass: classOfShelf(shelf) })));
   } catch {
     retry();
   }
@@ -253,12 +271,12 @@ async function result(data) {
   const close = ['scan', 'for', 'if'].includes(key);
   room.setView(close ? 'source' : 'wide');
 
-  locationText(close ? '1番のたな' : '調べたたな', close ? data.available + ' 冊' : scope + ' / 100 たな');
+  locationText(close ? '1類のたな' : '調べたたな', close ? data.available + ' 冊' : scope + ' / 100 台');
   const messages = {
-    scan: '1番のたなをえらんだよ。',
+    scan: '1類のたなをえらんだよ。',
     for: 'for で1冊ずつ、' + data.checked + '冊を数えたよ。',
-    if: data.checked + '冊のうち、if で番号がちがった' + data.found.length + '冊が光ったよ！',
-    mark: '1番のたなの上に星が出たよ。見つけた本は3冊！',
+    if: data.checked + '冊のうち、if で類がちがった' + data.found.length + '冊が光ったよ！',
+    mark: '1類のたなの上に星が出たよ。見つけた本は3冊！',
   };
   if ((key === 'for' || key === 'range') && !reduced.matches) {
     caption('本を1冊ずつ調べているよ…');
@@ -284,7 +302,7 @@ function buildRoutes(ids) {
       const book = catalogue[id - 1],
         row = document.createElement('li'),
         from = document.createElement('span');
-      from.textContent = book.shelf + '番のたなから → ' + book.home + '番へ';
+      from.textContent = shelfName(book.shelf) + ' → ' + shelfName(book.home);
       row.append('『' + book.title + '』　', from);
       return row;
     }),
@@ -300,22 +318,22 @@ async function homecoming() {
   $('gift').hidden = false;
   $('editor').hidden = true;
   window.scrollTo({ top: 0, behavior: 'instant' });
-  locationText('3番のたな', '87 / 100 冊');
-  caption('10か所のたなから、3番のたなへ！');
-  sayLibel('sendhome！ きみのコードで13冊が帰っていくよ。3番のたなを見ていてね！');
+  locationText('3類のたな', '87 / 100 冊');
+  caption('10か所のたなから、3類のたなへ！');
+  sayLibel('sendhome！ きみのコードで13冊が帰っていくよ。3類のたなを見ていてね！');
   await room.fly((count) => {
     $('inventory').textContent = count + ' / 100 冊';
   });
   if (phase !== 'flight') return;
   for (const b of room.library.moving) catalogue[b.id - 1].shelf = catalogue[b.id - 1].home;
   chapter('shelf-full');
-  caption('3番のたなに100冊、ぜんぶそろった！');
+  caption('3類のたなに100冊、ぜんぶそろった！');
   sayBook('わあ、どの本も自分の場所に帰れたね！', true);
   await delay(2200);
   if (phase !== 'shelf-full') return;
   chapter('done');
   $('ending').hidden = false;
-  tell('ブックリン', '手伝ってくれたきみに、お礼があるよ！', 'bookrin-thanks');
+  tell('ぶっくりん', '手伝ってくれたきみに、お礼があるよ！', 'bookrin-thanks');
   $('ending-title').focus({ preventScroll: true });
   $('ending').scrollIntoView({ block: 'start', behavior: reduced.matches ? 'instant' : 'smooth' });
 }
@@ -331,7 +349,7 @@ $('next').addEventListener('click', () => {
     room.setView('manual');
     next('');
     caption('調べたい本のタイトルをクリック！');
-    sayBook('1冊だけ、ちがうたなにいるよ。本の白いラベルと、たなの番号を見くらべてね。');
+    sayBook('1冊だけ、ちがうたなにいるよ。本の白いラベルと、たなの「類」を見くらべてね。');
     $('book-buttons').querySelector('button').focus({ preventScroll: true });
   } else if (phase === 'manual-done') inspect(1);
   else if (phase === 'inspect-1') inspect(2);
@@ -350,7 +368,7 @@ async function startGame() {
   $('start-status').textContent = '図書館を開いています…';
   $('game').hidden = false;
   try {
-    const { openRoom } = await import('./room.js?v=dialogue1');
+    const { openRoom } = await import('./room.js?v=classes1');
     room = await openRoom($('scene'), $('book-buttons'), small, catalogue, choose);
     if (phase !== 'loading') {
       room.stop();
@@ -358,7 +376,7 @@ async function startGame() {
     }
     $('loading').hidden = true;
     chapter('welcome');
-    sayBook('ぼくはブックリン。この図書館の案内役だよ！ 読書会で使う本を、いっしょに見てくれる？');
+    sayBook('ぼくはぶっくりん。本は、ないようごとに0類から9類に分けてあるよ。読書会の本をいっしょに見てくれる？');
     revealGame();
     next('8冊の本を見てみよう');
   } catch (error) {

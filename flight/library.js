@@ -202,7 +202,7 @@ function plaque(text, hero) {
     c.strokeRect(10, 10, w - 20, h - 20);
     star(c, 24, 50, 7, '#f6dc9b');
     star(c, 216, 50, 7, '#f6dc9b');
-    c.font = 'bold 67px Georgia, serif';
+    c.font = 'bold 67px sans-serif';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.fillStyle = '#ffedbf';
@@ -215,9 +215,9 @@ const editions = [
   { title: '海の地図', ink: '#253c65', light: '#597da2', spine: 0x496d98 },
   { title: '夜の旅人', ink: '#583526', light: '#af7650', spine: 0x996143 },
 ];
-function coverArt() {
-  return texture(1024, 384, (ctx) => {
-    for (const [edition, { title, ink, light }] of editions.entries()) {
+function coverArt(coverEditions, verticalTitles) {
+  return texture(256 * coverEditions.length, 384, (ctx) => {
+    for (const [edition, { title, ink, light }] of coverEditions.entries()) {
       const w = 256,
         h = 384,
         c = ctx;
@@ -308,14 +308,28 @@ function coverArt() {
       c.fillStyle = '#ffde9f';
       c.textAlign = 'center';
       c.font = 'bold 29px "Yu Mincho", serif';
-      c.fillText(title, 128, 279);
+      if (verticalTitles) {
+        const letters = [...title];
+        const step = Math.min(25, 160 / letters.length);
+        c.fillStyle = '#182833';
+        c.fillRect(107, 126, 42, 164);
+        c.fillStyle = '#ffde9f';
+        c.font = 'bold ' + step + 'px sans-serif';
+        c.textBaseline = 'middle';
+        letters.forEach((letter, index) => c.fillText(letter, 128, 128 + (index + 0.5) * step));
+      } else {
+        c.fillText(title, 128, 279, 226);
+      }
       c.fillRect(75, 296, 106, 1);
       star(c, 128, 320, 7, '#efcc86');
       c.restore();
     }
   });
 }
-export function buildLibrary(scene, makeStacks) {
+export function buildLibrary(scene, makeStacks, { bookRoutes = routes, movingTitles, destinationLabel = '3', shelfPlate = String } = {}) {
+  const coverEditions = movingTitles
+    ? movingTitles.map((title, i) => ({ ...editions[i % editions.length], title }))
+    : editions;
   scene.background = new T.Color(0x122437);
   scene.fog = new T.FogExp2(0x19293e, makeStacks ? 0.008 : 0.027);
   scene.add(new T.HemisphereLight(0xffe9d2, 0x829ca4, 1.65));
@@ -400,7 +414,7 @@ export function buildLibrary(scene, makeStacks) {
     for (const offset of [-0.23, 0.23]) gold(x + offset, 4.8, -3.65, 0.03, 8.8, 0.04);
   }
   // Each small shelf is a physical launch point. All coordinates are in the same room.
-  const stacks = makeStacks?.(scene);
+  const stacks = makeStacks?.(scene, bookRoutes);
   const sourceSlots = stacks?.sourceSlots ?? new Map();
   const shelfBooks = stacks?.shelfBooks ?? new Map();
   const centers = [
@@ -448,8 +462,8 @@ export function buildLibrary(scene, makeStacks) {
       box(trim, x + (side * w) / 2, base + h / 2, z, 0.14, h, 1);
       gold(x + (side * w) / 2, base + h / 2, z + 0.5, 0.025, h, 0.018);
     }
-    flat(plaque(String(num), false), 0.71, 0.295, x, base + h + 0.018, z + 0.56);
-    const count = routes.filter((r) => r[1] === num).length;
+    flat(plaque(shelfPlate(num), false), 0.71, 0.295, x, base + h + 0.018, z + 0.56);
+    const count = bookRoutes.filter((r) => r[1] === num).length;
     const special = count === 3 ? [2, 6, 9] : count === 2 ? [3, 8] : [5];
     const places = [];
     const spines = [];
@@ -477,7 +491,7 @@ export function buildLibrary(scene, makeStacks) {
     sourceSlots.set(num, places);
     shelfBooks.set(num, spines);
   }
-  const missing = new Set(routes.map((r) => r[0]));
+  const missing = new Set(bookRoutes.map((r) => r[0]));
   const destination = new Map();
   const start = 0.6,
     dz = 0.2;
@@ -516,7 +530,7 @@ export function buildLibrary(scene, makeStacks) {
   box(wood, 0, 0.26, dz, 8.03, 0.39, 1.42);
   box(trim, 0, 4.66, dz, 8.01, 0.19, 1.31);
   gold(0, 4.78, dz + 0.57, 7.95, 0.05, 0.055);
-  flat(plaque('3', true), 1.25, 0.53, 0, 4.81, dz + 0.71);
+  flat(plaque(destinationLabel, true), 1.25, 0.53, 0, 4.81, dz + 0.71);
   const floorGlow = texture(128, 128, (c, w, h) => {
     const g = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
     g.addColorStop(0, 'rgba(255,249,197,1)');
@@ -561,24 +575,24 @@ export function buildLibrary(scene, makeStacks) {
     scene.add(inst);
   }
   // The covers, page block, foil and spine stay together as each volume turns.
-  const moving = routes.map(([place, from], i) => {
+  const moving = bookRoutes.map(([place, from], i) => {
     const origin = sourceSlots.get(from).shift(),
       goal = destination.get(place);
-    return { place, from, origin, goal, i, title: editions[i % editions.length].title, group: new T.Object3D() };
+    return { place, from, origin, goal, i, title: coverEditions[i % coverEditions.length].title, group: new T.Object3D() };
   });
-  const cover = coverArt();
+  const cover = coverArt(coverEditions, Boolean(movingTitles));
   const coverMaterial = new T.MeshBasicMaterial({ map: cover, toneMapped: false });
   const face = new T.PlaneGeometry(0.62, 0.77);
   face.setAttribute(
     'edition',
-    new T.InstancedBufferAttribute(new Float32Array(moving.map((b) => b.i % editions.length)), 1),
+    new T.InstancedBufferAttribute(new Float32Array(moving.map((b) => b.i % coverEditions.length)), 1),
   );
   coverMaterial.onBeforeCompile = (shader) => {
     shader.vertexShader =
       'attribute float edition;\n' +
       shader.vertexShader.replace(
         '#include <uv_vertex>',
-        '#include <uv_vertex>\n vMapUv.x=(vMapUv.x+edition)*0.25;',
+        `#include <uv_vertex>\n vMapUv.x=(vMapUv.x+edition)/${coverEditions.length}.0;`,
       );
   };
   const pieces = [];

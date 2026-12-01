@@ -67,7 +67,7 @@ a {
   display: grid;
   align-items: center;
   padding: clamp(42px, 8vh, 100px) clamp(32px, 9vw, 160px);
-  background: #10242d url('title-library.webp') 65% center / cover no-repeat;
+  background: #10242d url('title-library.webp?v=classes1') 65% center / cover no-repeat;
 }
 #title-screen::before,
 #title-screen::after {
@@ -251,10 +251,9 @@ nav {
 #game[data-chapter='manual'] .pick::before {
   content: '';
   position: absolute;
-  right: 1.5%;
-  top: 50%;
-  transform: translateY(-50%);
-  height: 78%;
+  right: 7%;
+  bottom: 7%;
+  height: 21%;
   max-height: 26px;
   aspect-ratio: 1;
   background: #ffe29a;
@@ -262,10 +261,10 @@ nav {
 }
 #game[data-chapter='manual'] .pick::after {
   position: absolute;
-  right: 1.5%;
-  top: 50%;
-  transform: translateY(-50%) scale(.65);
-  height: 78%;
+  right: 7%;
+  bottom: 7%;
+  transform: scale(.65);
+  height: 21%;
   max-height: 26px;
   aspect-ratio: 1;
 }
@@ -880,4 +879,29 @@ kbd {
 @media (max-width: 700px) {
   #shelf-stars span { gap: 1px; padding: 0 3px; font-size: 11px; }
   #shelf-stars small { display: none; }
+}
+
+#class-guide {
+  position: absolute;
+  inset: auto 10px 10px;
+  width: max-content;
+  max-width: calc(100% - 20px);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(5, auto);
+  gap: 3px 12px;
+  padding: 7px 12px;
+  list-style: none;
+  background: #102229ef;
+  border: 1px solid #ad996c;
+  border-radius: 8px;
+  color: #fff4dd;
+  font-size: clamp(0.78rem, 1.12vw, 1.03rem);
+}
+#class-guide strong {
+  white-space: nowrap;
+  color: #ffdd91;
+}
+@media (max-width: 700px) {
+  #class-guide { grid-template-columns: repeat(2, auto); }
 }
