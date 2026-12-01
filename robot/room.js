@@ -1,6 +1,6 @@
 import * as T from '../flight/vendor/three-r187.min.js';
 import { GLTFLoader } from '../flight/vendor/gltf-loader-r187.min.js';
-import { category } from './levels.js?v=3';
+import { category } from './levels.js?v=4';
 
 const colors = {
   0: '#a76f37', 1: '#9171a8', 2: '#4877ad', 3: '#ab654c', 4: '#53926b',
@@ -12,6 +12,10 @@ export function createRoom(canvas, tiles, markers, onShelf) {
   const direction = document.createElement('span');
   direction.className = 'direction';
   direction.setAttribute('aria-hidden', 'true');
+  const bookLabel = document.createElement('span');
+  bookLabel.className = 'book-label';
+  bookLabel.setAttribute('aria-hidden', 'true');
+  bookLabel.hidden = true;
   const shelfButtons = new Map();
   const shelfBooks = new Map();
   const tableBooks = [];
@@ -20,6 +24,10 @@ export function createRoom(canvas, tiles, markers, onShelf) {
   const sparks = [];
   let level, state, renderer, scene, camera, room, robot, bookrin, libel, aura, arrow, movingBook, readingBook, key;
   let animation = 0, storyFrame = 0, storyShot = 0, targetShelf = null;
+  let storyReveal = 0, pullbackProgress = 0, pullbackAspect = null;
+  let drawingWidth = 0, drawingHeight = 0, drawingScale = 0;
+  const routeMarks = [];
+  const look = new T.Vector3();
   const tabletop = 0.79;
   const unit = new T.BoxGeometry();
   const gold = new T.MeshStandardMaterial({ color: '#ab8a57', roughness: 0.55 });
@@ -28,6 +36,7 @@ export function createRoom(canvas, tiles, markers, onShelf) {
   const inlay = new T.MeshStandardMaterial({ color: '#947361', roughness: 0.92 });
   const crystal = new T.MeshStandardMaterial({ color: '#e7bc76', emissive: '#dfa33c', emissiveIntensity: 0.8 });
   const gridInk = new T.MeshBasicMaterial({ color: '#b4a27d' });
+  const routeInk = new T.MeshBasicMaterial({ color: '#ffe3a0', transparent: true, opacity: 0.73 });
   const rug = new T.MeshStandardMaterial({ color: '#245852', roughness: 0.99 });
   const rugEdge = new T.MeshStandardMaterial({ color: '#47736a', roughness: 0.96 });
   const brass = new T.MeshBasicMaterial({ color: '#ecc783' });
@@ -261,6 +270,14 @@ export function createRoom(canvas, tiles, markers, onShelf) {
   function draw() {
     if (!level || !state) return;
     if (renderer) {
+      if (storyShot === 2 && pullbackAspect === null) {
+        const book = tableBooks.find(entry => entry.code === 0);
+        bookLabel.hidden = !book?.mesh.visible;
+        if (book?.mesh.visible) {
+          const { x, y, z } = book.mesh.position;
+          position(bookLabel, x, z, y + 0.18);
+        }
+      }
       renderer.render(scene, camera);
       return;
     }
@@ -269,23 +286,38 @@ export function createRoom(canvas, tiles, markers, onShelf) {
     direction.style.setProperty('--turn', (turn - Math.PI / 2) + 'rad');
   }
 
-  function layout() {
+  function layout(render = true) {
     if (!level) return;
     if (renderer) {
       const width = canvas.clientWidth || 1, height = canvas.clientHeight || 1;
-      renderer.setDrawingBufferSize(width, height, Math.min(devicePixelRatio, 1.6));
+      const scale = Math.min(devicePixelRatio, 1.6);
+      if (width !== drawingWidth || height !== drawingHeight || scale !== drawingScale) {
+        renderer.setDrawingBufferSize(width, height, scale);
+        [drawingWidth, drawingHeight, drawingScale] = [width, height, scale];
+      }
       const aspect = width / height;
       const midX = (level.map[0].length - 1) / 2, midY = (level.map.length - 1) / 2;
+      const firstRoom = level.shelves.A === 0;
+      const gameX = midX + (firstRoom ? 0 : 1.25);
       let half = Math.max((level.map[0].length + 0.8) / (2 * aspect), (level.map.length * 0.9 + 0.95) / 2);
+      camera.position.set(gameX, 15.2, midY + 10.4);
+      look.set(midX, 0.19, midY);
       if (storyShot) {
-        const focusX = aspect > 1.4 ? (storyShot === 1 ? 3.1 : 3.55) : 2.43;
-        half = Math.max(storyShot === 1 ? 1.51 : 1.70, (storyShot === 1 ? 2.0 : 2.61) / aspect);
-        camera.position.set(focusX + 1.35, 4.33, 8.04);
-        camera.lookAt(focusX, 0.68, 1.78);
-      } else {
-        camera.position.set(midX + 1.25, 15.2, midY + 10.4);
-        camera.lookAt(midX, 0.19, midY);
+        const storyAspect = pullbackAspect ?? aspect;
+        const wide = storyAspect > 1.42;
+        const storyFocus = T.MathUtils.lerp(wide ? 2.93 : 1.71, wide ? 3.48 : 2.48, storyReveal);
+        const storyHalf = Math.max(T.MathUtils.lerp(1.28, 1.55, storyReveal),
+          T.MathUtils.lerp(1.78, 2.58, storyReveal) / storyAspect);
+        camera.position.set(T.MathUtils.lerp(storyFocus, gameX, pullbackProgress),
+          T.MathUtils.lerp(T.MathUtils.lerp(2.93, 3.19, storyReveal), 15.2, pullbackProgress),
+          T.MathUtils.lerp(8.18, midY + 10.4, pullbackProgress));
+        look.set(T.MathUtils.lerp(storyFocus, midX, pullbackProgress),
+          T.MathUtils.lerp(T.MathUtils.lerp(0.92, 0.77, storyReveal), 0.19, pullbackProgress),
+          T.MathUtils.lerp(1.77, midY, pullbackProgress));
+        const minimumWidth = T.MathUtils.lerp(storyHalf * storyAspect, half * aspect, pullbackProgress);
+        half = Math.max(T.MathUtils.lerp(storyHalf, half, pullbackProgress), minimumWidth / aspect);
       }
+      camera.lookAt(look);
       camera.left = -half * aspect;
       camera.right = -camera.left;
       camera.top = half;
@@ -301,9 +333,10 @@ export function createRoom(canvas, tiles, markers, onShelf) {
       label.hidden = storyShot === 1;
       label.tabIndex = storyShot ? -1 : 0;
     }
-    draw();
+    direction.hidden = storyShot === 1;
+    if (render) draw();
   }
-  new ResizeObserver(layout).observe(board);
+  new ResizeObserver(() => layout()).observe(canvas);
 
   function setLevel(next, initial) {
     level = next;
@@ -317,6 +350,11 @@ export function createRoom(canvas, tiles, markers, onShelf) {
     shelfButtons.clear();
     shelfBooks.clear();
     tableBooks.length = 0;
+    routeMarks.length = 0;
+    if (bookrin) bookrin.visible = false;
+    if (libel) libel.visible = false;
+    bookLabel.hidden = true;
+    bookLabel.textContent = level.books[0].title;
     loaded.clear();
     targetShelf = null;
     readingBook = null;
@@ -433,9 +471,23 @@ export function createRoom(canvas, tiles, markers, onShelf) {
         }
       }
     }
-    if (renderer) addSortingTable();
+    if (renderer) {
+      addSortingTable();
+      if (level.shelves.A === 0) {
+        const start = level.positions.get('S');
+        const target = level.positions.get('A');
+        for (let x = start.x + 1; x <= target.x; x++) {
+          const mark = new T.Mesh(arrow.geometry, routeInk);
+          mark.rotation.x = -Math.PI / 2;
+          mark.scale.setScalar(1.11);
+          mark.position.set(x, 0.051, start.y + 0.13);
+          room.add(mark);
+          routeMarks.push(mark);
+        }
+      }
+    }
     tiles.replaceChildren(grid);
-    markers.replaceChildren(labels, direction);
+    markers.replaceChildren(labels, bookLabel, direction);
     paint(state);
     layout();
   }
@@ -507,9 +559,13 @@ export function createRoom(canvas, tiles, markers, onShelf) {
 
   function opening(reduced) {
     storyShot = 1;
+    storyReveal = 0;
     if (renderer) {
       arrow.visible = false;
-      robot.rotation.y = -0.18;
+      robot.visible = false;
+      aura.visible = false;
+      routeMarks.forEach(mark => { mark.visible = false; });
+      robot.rotation.y = 0;
       bookrin.visible = true;
       const began = performance.now();
       let last = -Infinity;
@@ -518,7 +574,7 @@ export function createRoom(canvas, tiles, markers, onShelf) {
           const progress = reduced ? 0 : (now - began) / 1000;
           const stride = Math.sin(progress * 2.35);
           bookrin.position.set(2.05 + stride * 0.50, 0.025 + Math.abs(Math.sin(progress * 14)) * 0.052, 2.31);
-          bookrin.rotation.set(-0.09, 0.1 + Math.cos(progress * 2.35) * 0.52, -Math.cos(progress * 2.35) * 0.10);
+          bookrin.rotation.set(0, Math.cos(progress * 2.35) * 0.19, -Math.cos(progress * 2.35) * 0.075);
           draw();
           last = now;
         }
@@ -529,30 +585,89 @@ export function createRoom(canvas, tiles, markers, onShelf) {
     layout();
   }
 
-  function pointToShelf() {
+  function introduceRobot(duration) {
     cancelAnimationFrame(storyFrame);
-    storyShot = 2;
-    targetShelf = Object.keys(level.shelves)[0];
-    paint(state);
-    if (renderer) {
-      robot.rotation.y = 0.10;
-      bookrin.position.set(2.10, 0.024, 2.24);
-      bookrin.rotation.set(0, -0.26, 0.03);
-      libel.position.set(2.91, 0.05, 2.17);
-      libel.rotation.y = -0.09;
-      libel.visible = true;
+    const reveal = () => {
+      storyShot = 2;
+      storyReveal = 1;
+      targetShelf = Object.keys(level.shelves)[0];
+      paint(state);
+      if (renderer) {
+        robot.rotation.y = 0;
+        robot.visible = true;
+        aura.visible = true;
+        bookrin.position.set(2.10, 0.024, 2.24);
+        bookrin.rotation.set(0, 0, 0);
+        libel.position.set(2.96, 0.05, 2.17);
+        libel.rotation.y = 0;
+        libel.visible = true;
+      }
+      layout();
+    };
+    if (!renderer || duration <= 1) {
+      reveal();
+      return Promise.resolve();
     }
-    layout();
+    const fromBookrin = bookrin.position.clone();
+    const besideTable = new T.Vector3(2.10, 0.024, 2.24);
+    return play(duration, new AbortController().signal, t => {
+      if (!renderer) return;
+      storyReveal = T.MathUtils.smootherstep(t, 0, 1);
+      const entry = T.MathUtils.smoothstep(t, 0.31, 1);
+      bookrin.position.lerpVectors(fromBookrin, besideTable, storyReveal);
+      bookrin.rotation.set(0, 0, 0);
+      libel.visible = true;
+      libel.position.set(T.MathUtils.lerp(4.25, 2.96, storyReveal),
+        0.05 + 0.06 * Math.sin(Math.PI * storyReveal), 2.17);
+      if (t >= 0.31) {
+        robot.visible = true;
+        robot.position.set(T.MathUtils.lerp(0.55, state.x, entry),
+          0.057 + Math.sin(Math.PI * entry) * 0.12, T.MathUtils.lerp(3.48, state.y, entry));
+        robot.rotation.y = T.MathUtils.lerp(0.26, 0, entry);
+      }
+      layout(false);
+    }, reveal);
   }
 
-  function endOpening() {
-    cancelAnimationFrame(storyFrame);
-    storyShot = 0;
-    if (bookrin) bookrin.visible = false;
-    if (libel) libel.visible = false;
-    if (arrow) arrow.visible = true;
-    paint(state);
+  function pullBack(duration, revealEditor) {
+    pullbackAspect = (canvas.clientWidth || 1) / (canvas.clientHeight || 1);
+    bookLabel.hidden = true;
+    // Establish the full-width frame before CSS starts opening the editor column.
     layout();
+    revealEditor();
+    const finish = () => {
+      storyShot = 0;
+      pullbackProgress = 0;
+      pullbackAspect = null;
+      if (renderer) {
+        bookrin.position.set(2.24, 0.024, 3.39);
+        libel.position.set(3.23, 0.043, 3.41);
+        arrow.visible = true;
+        routeMarks.forEach(mark => { mark.visible = true; });
+        routeInk.opacity = 0.76;
+      }
+      paint(state);
+      layout();
+    };
+    if (!renderer || duration <= 1) {
+      finish();
+      return Promise.resolve();
+    }
+    return play(duration, new AbortController().signal, t => {
+      if (!renderer) return;
+      pullbackProgress = T.MathUtils.smootherstep(t, 0, 1);
+      const stepAside = T.MathUtils.smoothstep(t, 0.13, 0.89);
+      const lift = Math.abs(Math.sin(stepAside * Math.PI * 3)) * 0.07;
+      bookrin.position.set(T.MathUtils.lerp(2.10, 2.24, stepAside), 0.024 + lift,
+        T.MathUtils.lerp(2.24, 3.39, stepAside));
+      libel.position.set(T.MathUtils.lerp(2.96, 3.23, stepAside), 0.043 + lift,
+        T.MathUtils.lerp(2.17, 3.41, stepAside));
+      robot.rotation.y = Math.PI / 2 * T.MathUtils.smoothstep(t, 0.39, 0.94);
+      arrow.visible = t > 0.46;
+      routeMarks.forEach(mark => { mark.visible = t > 0.46; });
+      routeInk.opacity = 0.76 * T.MathUtils.smoothstep(t, 0.46, 0.87);
+      layout(false);
+    }, finish);
   }
 
   function handoff(duration, story) {
@@ -714,5 +829,5 @@ export function createRoom(canvas, tiles, markers, onShelf) {
       });
     }, () => paint(state)).finally(() => board.classList.remove('celebrating'));
   }
-  return { setLevel, opening, pointToShelf, handoff, endOpening, paint, animate, celebrate };
+  return { setLevel, opening, introduceRobot, handoff, pullBack, paint, animate, celebrate };
 }
