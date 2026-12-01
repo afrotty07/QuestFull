@@ -1,5 +1,5 @@
-import { levels, category, shelfDetail, newExploration, perform } from './levels.js?v=2';
-import { createRoom } from './room.js?v=2';
+import { levels, category, shelfDetail, newExploration, perform } from './levels.js?v=3';
+import { createRoom } from './room.js?v=3';
 
 const $ = id => document.getElementById(id);
 const B = window.Blockly;
@@ -38,7 +38,7 @@ const workspace = B.inject($('blockly'), {
   sounds: false,
 });
 
-let levelIndex = -1, level, state, start, activeRun = null;
+let levelIndex = -1, level, state, start, activeRun = null, loading = false;
 const programs = new Map();
 const cleared = new Set();
 const room = createRoom($('room'), $('tiles'), $('markers'), showShelf);
@@ -50,7 +50,7 @@ function tell(message) {
 }
 
 function showShelf(id) {
-  if (activeRun) return;
+  if (activeRun || loading) return;
   const code = level.shelves[id];
   const book = level.books.find(entry => entry.home === id);
   const detail = shelfDetail[code] ? '。' + shelfDetail[code] + 'の本を置くところだよ' : '';
@@ -87,14 +87,14 @@ function drawLevelNav() {
     button.type = 'button';
     button.dataset.level = index;
     if (index === levelIndex) button.setAttribute('aria-current', 'step');
-    button.disabled = index > 0 && !cleared.has(index - 1);
+    button.disabled = loading || (index > 0 && !cleared.has(index - 1));
     button.textContent = (cleared.has(index) ? '✓ ' : index + 1 + '　') + entry.name;
     button.addEventListener('click', () => { if (index !== levelIndex) openLevel(index); });
     return button;
   }));
 }
 
-function openLevel(index) {
+async function openLevel(index, opening = false) {
   stopRun();
   if (levelIndex >= 0) programs.set(levelIndex, B.serialization.workspaces.save(workspace));
   levelIndex = index;
@@ -125,9 +125,32 @@ function openLevel(index) {
   $('level-count').textContent = 'ミッション ' + (index + 1) + ' / ' + levels.length;
   $('for-note').hidden = index === 0;
   drawLevelNav();
-  tell('ロボットは右向き。ブロックを「スタート」の下につないでね。');
   room.setLevel(level, state);
   showState();
+  if (opening) {
+    room.opening(reducedMotion.matches);
+    return;
+  }
+  await loadCargo(false);
+}
+
+async function loadCargo(story) {
+  loading = true;
+  drawLevelNav();
+  $('run').disabled = true;
+  $('reset').disabled = true;
+  tell('仕分け机の本をロボットにのせているよ。');
+  await room.handoff(reducedMotion.matches ? 30 : story ? 1900 : 1370, story);
+  $('opening').hidden = true;
+  document.querySelector('main').classList.remove('opening-view');
+  room.endOpening();
+  B.svgResize(workspace);
+  loading = false;
+  $('run').disabled = false;
+  $('reset').disabled = false;
+  drawLevelNav();
+  tell('本をのせたよ。ロボットは右向き。「前へ進む」1個で1マス動くよ。');
+  if (story) $('run').focus();
 }
 
 function stopRun() {
@@ -186,6 +209,7 @@ function hasRepeatedMove(instructions, repeated = false) {
 }
 
 async function runProgram() {
+  if (loading) return;
   if (activeRun) {
     stopRun();
     room.paint(state);
@@ -301,26 +325,28 @@ $('clear').addEventListener('click', () => {
   tell('ブロックを消したよ。「1つもどす」で元に戻せるよ。');
 });
 $('undo').addEventListener('click', () => workspace.undo(false));
-$('continue').addEventListener('click', () => {
+$('continue').addEventListener('click', async () => {
   $('complete').close();
-  openLevel(levelIndex + 1);
+  await openLevel(levelIndex + 1);
   $('run').focus();
 });
 
-$('opening-next').addEventListener('click', () => {
-  if ($('opening-next').dataset.ready) {
-    $('opening').close();
+$('opening-next').addEventListener('click', async () => {
+  const next = $('opening-next');
+  if (next.dataset.ready) {
+    next.disabled = true;
+    next.textContent = 'ロボットに本を渡しています…';
+    await loadCargo(true);
     return;
   }
+  room.pointToShelf();
   $('story-portrait').src = '../assets/libel.webp';
   $('story-speaker').textContent = 'リベルくん';
-  $('story-title').textContent = '助っ人は、お片づけロボット！';
-  $('story-line').textContent = 'ぼくが作ったロボットに本をのせよう。きみがブロックで道を教えれば、本のラベルと同じたなに着いたとき、ぴったりの本を入れてくれるよ。';
-  $('opening-next').textContent = 'ロボットを動かす →';
-  $('opening-next').dataset.ready = 'true';
+  $('story-title').textContent = 'まずは0類のたなへ！';
+  $('story-line').textContent = 'ぼくのお片づけロボットに、山の一番上の『こども百科事典』を渡そう。光っているたなまでの道を、ブロックで教えてね。';
+  next.textContent = '本をロボットに渡す →';
+  next.dataset.ready = 'true';
 });
-$('opening').addEventListener('close', () => $('run').focus());
 
-openLevel(0);
-$('run').disabled = false;
-$('opening').showModal();
+openLevel(0, true);
+$('opening-next').disabled = false;

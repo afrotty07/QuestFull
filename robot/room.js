@@ -1,6 +1,6 @@
 import * as T from '../flight/vendor/three-r187.min.js';
 import { GLTFLoader } from '../flight/vendor/gltf-loader-r187.min.js';
-import { category } from './levels.js?v=2';
+import { category } from './levels.js?v=3';
 
 const colors = {
   0: '#a76f37', 1: '#9171a8', 2: '#4877ad', 3: '#ab654c', 4: '#53926b',
@@ -14,15 +14,20 @@ export function createRoom(canvas, tiles, markers, onShelf) {
   direction.setAttribute('aria-hidden', 'true');
   const shelfButtons = new Map();
   const shelfBooks = new Map();
-  const pendingPiles = [];
+  const tableBooks = [];
+  const loaded = new Set();
+  const cargo = new Map();
   const sparks = [];
-  let level, state, renderer, scene, camera, room, robot, aura, movingBook, readingBook, key, animation = 0;
+  let level, state, renderer, scene, camera, room, robot, bookrin, libel, aura, arrow, movingBook, readingBook, key;
+  let animation = 0, storyFrame = 0, storyShot = 0, targetShelf = null;
+  const tabletop = 0.79;
   const unit = new T.BoxGeometry();
   const gold = new T.MeshStandardMaterial({ color: '#ab8a57', roughness: 0.55 });
   const wood = new T.MeshStandardMaterial({ color: '#4a2e30', roughness: 0.86 });
   const lacquer = new T.MeshStandardMaterial({ color: '#714334', roughness: 0.81 });
   const inlay = new T.MeshStandardMaterial({ color: '#947361', roughness: 0.92 });
   const crystal = new T.MeshStandardMaterial({ color: '#e7bc76', emissive: '#dfa33c', emissiveIntensity: 0.8 });
+  const gridInk = new T.MeshBasicMaterial({ color: '#b4a27d' });
   const rug = new T.MeshStandardMaterial({ color: '#245852', roughness: 0.99 });
   const rugEdge = new T.MeshStandardMaterial({ color: '#47736a', roughness: 0.96 });
   const brass = new T.MeshBasicMaterial({ color: '#ecc783' });
@@ -33,6 +38,13 @@ export function createRoom(canvas, tiles, markers, onShelf) {
   const mats = Object.fromEntries(Object.entries(colors).map(([code, color]) => [code, new T.MeshStandardMaterial({ color, roughness: 0.74 })]));
   const coverColors = Object.values(mats);
   const screen = new T.Vector3();
+  const cargoOrigin = new T.Vector3();
+  const arrowShape = new T.Shape();
+  arrowShape.moveTo(-0.11, -0.09);
+  arrowShape.lineTo(0.12, 0);
+  arrowShape.lineTo(-0.11, 0.09);
+  arrowShape.lineTo(-0.065, 0);
+  arrowShape.closePath();
   const sparkShape = new T.OctahedronGeometry(1);
   const lampGlow = new T.CircleGeometry(0.14, 18);
   const glowMat = new T.MeshBasicMaterial({ color: '#ffe5a3', transparent: true, opacity: 0.27, depthWrite: false });
@@ -61,48 +73,89 @@ export function createRoom(canvas, tiles, markers, onShelf) {
     return book;
   }
 
-  function addPile(x, y, pileIndex, pileCount) {
-    const group = new T.Group();
-    group.position.set(x, 0, y);
-    room.add(group);
-    box(group, lacquer, 0, 0.076, 0, 0.81, 0.13, 0.83);
-    box(group, gold, 0, 0.142, 0, 0.84, 0.025, 0.86);
-    box(group, wood, 0, 0.077, 0.417, 0.72, 0.075, 0.026);
-    box(group, brass, 0, 0.08, 0.435, 0.16, 0.032, 0.02);
-    if (level.queued.length === level.books.length && pileIndex === 0) {
-      const pages = new T.Group();
-      pages.position.set(0, 0.19, 0);
-      pages.rotation.y = 0.13;
-      group.add(pages);
-      const halves = [-1, 1].map(side => {
-        const leaf = new T.Group();
-        pages.add(leaf);
-        box(leaf, mats[9], side * 0.157, 0, 0, 0.31, 0.035, 0.48);
-        box(leaf, paper, side * 0.147, 0.022, 0, 0.28, 0.035, 0.43);
-        for (let i = 0; i < 5; i++) {
-          box(leaf, inlay, side * 0.15, 0.041, (i - 2) * 0.055, 0.17 - (i % 3) * 0.02, 0.003, 0.01);
-        }
-        return leaf;
-      });
-      pages.visible = false;
-      readingBook = { pages, halves };
+  function buildStackBook(parent, code) {
+    const book = new T.Group();
+    const cover = mats[code];
+    box(book, paper, 0, 0, 0, 0.385, 0.069, 0.49);
+    for (const side of [-1, 1]) {
+      box(book, cover, 0, side * 0.041, 0, 0.42, 0.014, 0.52);
     }
-    const pile = level.queued.filter((_, i) => i % pileCount === pileIndex);
-    for (const [i, code] of [...pile].reverse().entries()) {
-      const stack = new T.Group();
-      stack.position.set(Math.sin(i * 9 + x) * 0.077, 0.2 + i * 0.113, Math.sin(i * 5 + y) * 0.082);
-      stack.rotation.y = Math.sin(i * 7 + x + y) * 0.38;
-      stack.scale.set(1.65, 1.46, 1.38);
-      const cover = mats[code];
-      box(stack, paper, 0, 0, 0, 0.345, 0.055, 0.42);
-      for (const side of [-1, 1]) {
-        box(stack, cover, 0, side * 0.034, 0, 0.375, 0.012, 0.45);
+    box(book, cover, 0, 0, 0.251, 0.41, 0.09, 0.022);
+    box(book, brass, 0.12, 0, 0.264, 0.04, 0.057, 0.006);
+    parent.add(book);
+    return book;
+  }
+
+  function addSortingTable() {
+    const first = level.table[0], last = level.table.at(-1);
+    const width = last.x - first.x + 0.92;
+    const center = (first.x + last.x) / 2;
+    const z = first.y;
+    box(room, lacquer, center, tabletop - 0.05, z, width, 0.10, 0.88);
+    box(room, wood, center, tabletop - 0.16, z + 0.36, width - 0.12, 0.14, 0.11);
+    box(room, brass, center, tabletop - 0.06, z + 0.445, width - 0.08, 0.016, 0.012);
+    for (const end of [-1, 1]) {
+      const x = center + end * (width / 2 - 0.15);
+      for (const edge of [-1, 1]) box(room, wood, x, 0.36, z + edge * 0.31, 0.105, 0.72, 0.105);
+      box(room, lacquer, x, 0.24, z, 0.08, 0.085, 0.68);
+    }
+    box(room, gold, center, tabletop - 0.155, z + 0.421, 0.18, 0.053, 0.014);
+    const count = Math.min(3, level.queued.length);
+    for (let column = 0; column < count; column++) {
+      const pile = level.queued.filter((_, index) => index % count === column).reverse();
+      for (const [index, code] of pile.entries()) {
+        const mesh = buildStackBook(room, code);
+        const x = center + ((column + 0.5) / count - 0.5) * (width - 0.04) + Math.sin(index * 9 + column) * 0.032;
+        mesh.position.set(x, tabletop + 0.049 + index * 0.1, z + Math.sin(index * 5 + column) * 0.057);
+        mesh.rotation.y = Math.sin(index * 7 + column) * 0.34 - 0.1;
+        tableBooks.push({ mesh, code, column, yaw: mesh.rotation.y, origin: mesh.position.clone() });
       }
-      box(stack, cover, 0, 0, 0.214, 0.37, 0.074, 0.02);
-      box(stack, brass, 0.105, 0, 0.228, 0.025, 0.052, 0.005);
-      group.add(stack);
-      pendingPiles.push({ stack, code, tile: y * level.map[0].length + x });
     }
+
+    if (level.queued.length !== level.books.length) return;
+    const pages = new T.Group();
+    pages.position.set(center, tabletop + 0.025, z);
+    pages.rotation.y = 0.13;
+    room.add(pages);
+    const halves = [-1, 1].map(side => {
+      const leaf = new T.Group();
+      pages.add(leaf);
+      box(leaf, mats[9], side * 0.157, 0, 0, 0.31, 0.035, 0.48);
+      box(leaf, paper, side * 0.147, 0.022, 0, 0.28, 0.035, 0.43);
+      for (let i = 0; i < 5; i++) {
+        box(leaf, inlay, side * 0.15, 0.041, (i - 2) * 0.055, 0.17 - (i % 3) * 0.02, 0.003, 0.01);
+      }
+      return leaf;
+    });
+    pages.visible = false;
+    readingBook = { pages, halves };
+  }
+
+  function loadActor(name, height, illustration) {
+    const actor = new T.Group();
+    actor.visible = false;
+    scene.add(actor);
+    const modelUrl = new URL('../story/models/' + name + '.glb', import.meta.url);
+    new GLTFLoader().load(modelUrl.href, ({ scene: model }) => {
+      const bounds = new T.Box3().setFromObject(model);
+      const scale = height / bounds.getSize(new T.Vector3()).y;
+      const center = bounds.getCenter(new T.Vector3());
+      model.scale.setScalar(scale);
+      model.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
+      actor.add(model);
+      canvas.dataset[name] = 'loaded';
+      draw();
+    }, undefined, () => {
+      new T.TextureLoader().load(new URL('../assets/' + illustration + '.webp', import.meta.url).href, map => {
+        map.colorSpace = T.SRGBColorSpace;
+        const sprite = new T.Sprite(new T.SpriteMaterial({ map, toneMapped: false }));
+        sprite.center.set(0.5, 0);
+        sprite.scale.set(height, height, 1);
+        actor.add(sprite);
+        draw();
+      });
+    });
+    return actor;
   }
 
   function makeRobot() {
@@ -119,10 +172,23 @@ export function createRoom(canvas, tiles, markers, onShelf) {
     );
     aura.rotation.x = -Math.PI / 2;
     aura.position.y = 0.044;
+    arrow = new T.Mesh(new T.ShapeGeometry(arrowShape), brass);
+    arrow.rotation.x = -Math.PI / 2;
+    const carrier = new T.Group();
+    carrier.position.set(0, 0.43, -0.34);
+    box(carrier, wood, 0, -0.055, 0, 0.37, 0.055, 0.34);
+    box(carrier, brass, 0, -0.035, -0.178, 0.39, 0.035, 0.026);
+    for (const side of [-1, 1]) box(carrier, brass, side * 0.182, -0.032, 0, 0.023, 0.039, 0.345);
+    for (const code of Object.keys(mats).map(Number)) {
+      const book = buildStackBook(carrier, code);
+      book.scale.setScalar(0.64);
+      cargo.set(code, book);
+    }
+    robot.add(carrier);
     movingBook = new T.Group();
     Object.values(mats).forEach(material => makeUprightBook(movingBook, material, 0, 0, 0, 1.28));
     movingBook.visible = false;
-    scene.add(aura, robot, movingBook);
+    scene.add(aura, arrow, robot, movingBook);
     for (let i = 0; i < 42; i++) {
       const spark = new T.Mesh(sparkShape, i % 4 ? sparkGold : sparkMint);
       spark.visible = false;
@@ -165,6 +231,8 @@ export function createRoom(canvas, tiles, markers, onShelf) {
     scene.add(rim);
     camera = new T.OrthographicCamera(-5, 5, 4, -4, 0.1, 70);
     makeRobot();
+    bookrin = loadActor('bookrin', 1.14, 'bookrin-worried');
+    libel = loadActor('libel', 1.04, 'libel');
     board.classList.add('three');
   } catch {
     renderer = null;
@@ -173,7 +241,7 @@ export function createRoom(canvas, tiles, markers, onShelf) {
     event.preventDefault();
     renderer = null;
     board.classList.remove('three');
-    draw();
+    layout();
   });
 
   function position(element, x, y, offset = 0) {
@@ -192,25 +260,36 @@ export function createRoom(canvas, tiles, markers, onShelf) {
 
   function draw() {
     if (!level || !state) return;
-    if (renderer) renderer.render(scene, camera);
+    if (renderer) {
+      renderer.render(scene, camera);
+      return;
+    }
     const [x, y, turn] = animation ? currentPose : [state.x, state.y, state.facing * Math.PI / 2];
-    position(direction, x, y + (renderer ? 0.26 : 0), renderer ? 0.05 : 0);
+    position(direction, x, y);
     direction.style.setProperty('--turn', (turn - Math.PI / 2) + 'rad');
   }
 
   function layout() {
     if (!level) return;
     if (renderer) {
-      const width = board.clientWidth || 1, height = board.clientHeight || 1;
+      const width = canvas.clientWidth || 1, height = canvas.clientHeight || 1;
       renderer.setDrawingBufferSize(width, height, Math.min(devicePixelRatio, 1.6));
+      const aspect = width / height;
       const midX = (level.map[0].length - 1) / 2, midY = (level.map.length - 1) / 2;
-      const half = Math.max((level.map[0].length + 0.75) / 2 * height / width, (level.map.length * 0.9 + 0.95) / 2);
-      camera.left = -half * width / height;
+      let half = Math.max((level.map[0].length + 0.8) / (2 * aspect), (level.map.length * 0.9 + 0.95) / 2);
+      if (storyShot) {
+        const focusX = aspect > 1.4 ? (storyShot === 1 ? 3.1 : 3.55) : 2.43;
+        half = Math.max(storyShot === 1 ? 1.51 : 1.70, (storyShot === 1 ? 2.0 : 2.61) / aspect);
+        camera.position.set(focusX + 1.35, 4.33, 8.04);
+        camera.lookAt(focusX, 0.68, 1.78);
+      } else {
+        camera.position.set(midX + 1.25, 15.2, midY + 10.4);
+        camera.lookAt(midX, 0.19, midY);
+      }
+      camera.left = -half * aspect;
       camera.right = -camera.left;
       camera.top = half;
       camera.bottom = -half;
-      camera.position.set(midX + 1.25, 15.2, midY + 10.4);
-      camera.lookAt(midX, 0.19, midY);
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
     }
@@ -219,6 +298,8 @@ export function createRoom(canvas, tiles, markers, onShelf) {
       position(label, x, y - (renderer ? 0.36 : 0.17), renderer ? 0.92 : 0);
       const stepWidth = renderer ? board.clientWidth / (camera.right - camera.left) : board.clientWidth / level.map[0].length;
       label.style.setProperty('--label-width', Math.floor(stepWidth - 5) + 'px');
+      label.hidden = storyShot === 1;
+      label.tabIndex = storyShot ? -1 : 0;
     }
     draw();
   }
@@ -235,18 +316,18 @@ export function createRoom(canvas, tiles, markers, onShelf) {
     }
     shelfButtons.clear();
     shelfBooks.clear();
-    pendingPiles.length = 0;
+    tableBooks.length = 0;
+    loaded.clear();
+    targetShelf = null;
     readingBook = null;
     const grid = document.createDocumentFragment();
     const labels = document.createDocumentFragment();
     tiles.style.setProperty('--cols', level.map[0].length);
-    let pileIndex = 0;
-    const pileCount = level.map.join('').split('P').length - 1;
     for (const [y, row] of level.map.entries()) {
       for (const [x, cell] of [...row].entries()) {
         const slot = document.createElement('span');
-        slot.className = cell === '#' ? 'wall' : cell === 'P' ? 'pile' : 'tile';
-        if (cell === 'P') slot.textContent = '▤';
+        slot.className = cell === '#' ? 'wall' : cell === 'T' ? 'sorting-table' : 'tile';
+        if (cell === 'T') slot.textContent = '仕分け机';
         if (cell === 'S') slot.classList.add('start-tile');
         const code = level.shelves[cell];
         if (code !== undefined) {
@@ -269,6 +350,10 @@ export function createRoom(canvas, tiles, markers, onShelf) {
         grid.append(slot);
         if (!renderer) continue;
         box(room, cell === '#' ? darkWood : floor[(x + y) % 2], x, -0.095, y, 0.976, 0.17, 0.976);
+        if (cell !== '#') {
+          box(room, gridInk, x + 0.489, 0.001, y, 0.021, 0.014, 1);
+          box(room, gridInk, x, 0.001, y + 0.489, 1, 0.014, 0.021);
+        }
         if (cell === '#') {
           const front = y === level.map.length - 1;
           const back = y === 0;
@@ -305,8 +390,8 @@ export function createRoom(canvas, tiles, markers, onShelf) {
             glow.rotation.x = -0.9;
             room.add(glow);
           }
-        } else if (cell === 'P') {
-          addPile(x, y, pileIndex++, Math.min(pileCount, 3));
+        } else if (cell === 'T') {
+          continue;
         } else if (code !== undefined) {
           box(room, mats[code], x, 0.012, y, 0.93, 0.045, 0.93);
           for (const side of [-1, 1]) {
@@ -348,6 +433,7 @@ export function createRoom(canvas, tiles, markers, onShelf) {
         }
       }
     }
+    if (renderer) addSortingTable();
     tiles.replaceChildren(grid);
     markers.replaceChildren(labels, direction);
     paint(state);
@@ -362,6 +448,8 @@ export function createRoom(canvas, tiles, markers, onShelf) {
       robot.rotation.y = Math.PI / 2 - turn;
       aura.position.x = x;
       aura.position.z = y;
+      arrow.position.set(x + Math.cos(turn) * 0.44, 0.049, y + Math.sin(turn) * 0.44);
+      arrow.rotation.set(-Math.PI / 2, 0, -turn);
     }
   }
   function paint(next, showReadingBook = true) {
@@ -376,30 +464,153 @@ export function createRoom(canvas, tiles, markers, onShelf) {
       movingBook.visible = false;
       for (const spark of sparks) spark.visible = false;
     }
-    for (const [id, label] of shelfButtons) label.classList.toggle('visited', state.returned.has(id));
+    for (const [id, label] of shelfButtons) {
+      const done = state.returned.has(id);
+      label.classList.toggle('visited', done);
+      label.classList.toggle('target', id === targetShelf && !done);
+    }
     for (const [id, { restored, ring }] of shelfBooks) {
       restored.visible = state.returned.has(id);
-      ring.material.opacity = 0;
+      ring.scale.setScalar(0.44);
+      ring.material.opacity = id === targetShelf && !restored.visible ? 0.85 : 0;
     }
-    const activePiles = new Set();
-    const delivered = new Set([...state.returned].map(id => level.shelves[id]));
-    for (const { stack, code, tile } of pendingPiles) {
-      stack.visible = !delivered.has(code);
-      if (stack.visible) activePiles.add(tile);
-    }
-    const stackHeights = new Map();
-    for (const { stack, tile } of pendingPiles) {
-      if (!stack.visible) continue;
-      const height = stackHeights.get(tile) ?? 0;
-      stack.position.y = 0.2 + height * 0.113;
-      stackHeights.set(tile, height + 1);
-    }
-    for (const [index, tile] of Array.from(tiles.children).entries()) {
-      if (tile.classList.contains('pile')) {
-        tile.textContent = (renderer ? activePiles.has(index) : delivered.size < level.queued.length) ? '▤' : '';
-      }
-    }
+    refreshBooks();
+
     draw();
+  }
+
+  function refreshBooks() {
+    const heights = new Map();
+    for (const { mesh, code, column, origin, yaw } of tableBooks) {
+      mesh.visible = !loaded.has(code);
+      if (!mesh.visible) continue;
+      const height = heights.get(column) ?? 0;
+      mesh.position.set(origin.x, tabletop + 0.049 + height * 0.10, origin.z);
+      mesh.rotation.set(0, yaw, 0);
+      mesh.scale.setScalar(1);
+      heights.set(column, height + 1);
+    }
+    refreshCargo();
+  }
+
+  function refreshCargo() {
+    const delivered = new Set([...state.returned].map(id => level.shelves[id]));
+    let slot = 0;
+    for (const [code, book] of cargo) {
+      book.visible = loaded.has(code) && !delivered.has(code);
+      if (!book.visible) continue;
+      book.position.set((slot % 2 ? 0.08 : -0.08), Math.floor(slot / 2) * 0.065, 0);
+      book.scale.set(0.39, 0.72, 0.61);
+      slot++;
+    }
+  }
+
+  function opening(reduced) {
+    storyShot = 1;
+    if (renderer) {
+      arrow.visible = false;
+      robot.rotation.y = -0.18;
+      bookrin.visible = true;
+      const began = performance.now();
+      let last = -Infinity;
+      const worry = now => {
+        if (now - last >= 30) {
+          const progress = reduced ? 0 : (now - began) / 1000;
+          const stride = Math.sin(progress * 2.35);
+          bookrin.position.set(2.05 + stride * 0.50, 0.025 + Math.abs(Math.sin(progress * 14)) * 0.052, 2.31);
+          bookrin.rotation.set(-0.09, 0.1 + Math.cos(progress * 2.35) * 0.52, -Math.cos(progress * 2.35) * 0.10);
+          draw();
+          last = now;
+        }
+        if (!reduced && renderer) storyFrame = requestAnimationFrame(worry);
+      };
+      worry(began);
+    }
+    layout();
+  }
+
+  function pointToShelf() {
+    cancelAnimationFrame(storyFrame);
+    storyShot = 2;
+    targetShelf = Object.keys(level.shelves)[0];
+    paint(state);
+    if (renderer) {
+      robot.rotation.y = 0.10;
+      bookrin.position.set(2.10, 0.024, 2.24);
+      bookrin.rotation.set(0, -0.26, 0.03);
+      libel.position.set(2.91, 0.05, 2.17);
+      libel.rotation.y = -0.09;
+      libel.visible = true;
+    }
+    layout();
+  }
+
+  function endOpening() {
+    cancelAnimationFrame(storyFrame);
+    storyShot = 0;
+    if (bookrin) bookrin.visible = false;
+    if (libel) libel.visible = false;
+    if (arrow) arrow.visible = true;
+    paint(state);
+    layout();
+  }
+
+  function handoff(duration, story) {
+    const codes = Object.values(level.shelves);
+    const books = codes.map(code => tableBooks.find(entry => entry.code === code)).filter(Boolean);
+    const finish = () => {
+      codes.forEach(code => loaded.add(code));
+      paint(state);
+    };
+    if (!renderer) {
+      finish();
+      return Promise.resolve();
+    }
+    const target = new T.Vector3();
+    const held = new T.Vector3(1.94, 0.69, 2.49);
+    const signal = new AbortController().signal;
+    return play(duration, signal, t => {
+      if (!renderer) return;
+      books.forEach(({ mesh, code, origin, yaw }, index) => {
+        const flight = T.MathUtils.clamp((t - index * 0.05) / ((story ? 0.8 : 0.97) - (books.length - 1) * 0.05), 0, 1);
+        if (flight === 0) return;
+        if (flight === 1) {
+          if (!loaded.has(code)) {
+            loaded.add(code);
+            mesh.visible = false;
+            refreshCargo();
+          }
+          return;
+        }
+        cargo.get(code).parent.getWorldPosition(target);
+        const halfway = story && flight < 0.55;
+        const stage = story ? (halfway ? flight / 0.49 : (flight - 0.60) / 0.40) : flight;
+        const ease = T.MathUtils.smoothstep(stage, 0, 1);
+        const from = story && !halfway ? held : origin;
+        const to = halfway ? held : target;
+        mesh.position.lerpVectors(from, to, ease);
+        mesh.position.y += Math.sin(Math.PI * ease) * (story ? 0.36 : 0.64);
+        mesh.rotation.set(0.24 * Math.sin(flight * Math.PI), T.MathUtils.lerp(yaw, robot.rotation.y, flight), 0);
+        mesh.scale.setScalar(T.MathUtils.lerp(1, 0.66, flight));
+      });
+      if (story) {
+        bookrin.rotation.z = Math.sin(Math.PI * t) * 0.13;
+        const burst = Math.max(0, (t - 0.80) * 5);
+        if (burst > 0) {
+          cargo.get(codes[0]).getWorldPosition(target);
+          for (let i = 0; i < 9; i++) {
+            const spark = sparks[i];
+            const spin = i / 9 * Math.PI * 2;
+            spark.visible = burst < 1;
+            spark.position.set(target.x + Math.cos(spin) * (0.09 + 0.31 * burst),
+              target.y + 0.09 + burst * (0.19 + i % 3 * 0.10),
+              target.z + Math.sin(spin) * (0.09 + 0.31 * burst));
+            spark.scale.setScalar(0.036 * (1 - burst));
+          }
+        }
+      }
+      aura.material.color.set(t > 0.79 ? '#dbffa7' : '#dcc17f');
+    }, finish);
   }
 
   function play(duration, signal, step, finish) {
@@ -433,8 +644,9 @@ export function createRoom(canvas, tiles, markers, onShelf) {
       movingBook.children.forEach((book, index) => { book.visible = index === level.shelves[settled]; });
     }
     function bookArc(t, target) {
-      target.set(next.x + 0.22 * t, 0.54 + 0.59 * Math.sin(t * Math.PI) - 0.18 * t,
-        next.y + 0.14 - 0.50 * t);
+      target.set(T.MathUtils.lerp(cargoOrigin.x, next.x + 0.22, t),
+        T.MathUtils.lerp(cargoOrigin.y, 0.36, t) + 0.67 * Math.sin(t * Math.PI),
+        T.MathUtils.lerp(cargoOrigin.z, next.y - 0.36, t));
     }
     return play(duration, signal, t => {
       const movement = settled ? Math.min(1, t / 0.41) : t;
@@ -443,6 +655,9 @@ export function createRoom(canvas, tiles, markers, onShelf) {
         fromAngle + turn * Math.PI / 2 * ease, Math.sin(movement * Math.PI) * 0.095);
       if (!renderer || !shelf || t < 0.38) return;
       const flight = Math.min(1, (t - 0.38) / 0.46);
+      const delivered = cargo.get(level.shelves[settled]);
+      delivered.getWorldPosition(cargoOrigin);
+      delivered.visible = false;
       aura.material.color.set('#d5ffad');
       movingBook.visible = flight < 1;
       bookArc(flight, movingBook.position);
@@ -499,5 +714,5 @@ export function createRoom(canvas, tiles, markers, onShelf) {
       });
     }, () => paint(state)).finally(() => board.classList.remove('celebrating'));
   }
-  return { setLevel, paint, animate, celebrate };
+  return { setLevel, opening, pointToShelf, handoff, endOpening, paint, animate, celebrate };
 }

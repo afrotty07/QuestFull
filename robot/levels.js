@@ -11,7 +11,7 @@ export const levels = [
     intro: '『こども百科事典』を1冊のせたよ。まずは「前へ進む」をつないで、0類（総記）のたなへ案内してね。',
     hint: 'ロボットは右を向いているよ。「前へ進む」を3つつなぐと、0類の色つきマスに着くよ。',
     actions: [forward],
-    map: ['########', '#PPP..P#', '#S..A..#', '#P.....#', '########'],
+    map: ['########', '#TT....#', '#S..A..#', '#......#', '########'],
     shelves: { A: 0 },
     books: [{ title: 'こども百科事典', home: 'A' }],
   },
@@ -20,7 +20,7 @@ export const levels = [
     intro: '1類は哲学（心や考え方）、2類は歴史。どちらのたなも同じ道にあるね。for で同じ動きをくり返そう。',
     hint: 'for のわくの中に「前へ進む」を1つ入れて、回数を2にしよう。1マスずつ進んで、たなに着くたび本が入るよ。',
     actions: [forward, repeat],
-    map: ['#######', '#PP.PP#', '#SAB..#', '#.....#', '#######'],
+    map: ['#######', '#TT...#', '#SAB..#', '#.....#', '#######'],
     shelves: { A: 1, B: 2 },
     books: [
       { title: '考えるって何だろう', home: 'A' },
@@ -32,7 +32,7 @@ export const levels = [
     intro: '3類は社会科学（社会のしくみ）。3類から9類のたなを、for と向きを変えるブロックで回ろう。',
     hint: '下の通路に4つ、上に3つのたながあるよ。下を右へ進むなら、4回進む → 左を向く → 2回進む → 左を向く → 3回進む、と分けられるよ。',
     actions: [forward, 'left', 'right', repeat],
-    map: ['#########', '#.GFE...#', '#.###.P.#', '#SABCD..#', '#PPP..P.#', '#########'],
+    map: ['#########', '#.GFE...#', '#.###...#', '#SABCD..#', '#..TTT..#', '#########'],
     shelves: { A: 3, B: 4, C: 5, D: 6, E: 7, F: 8, G: 9 },
     books: [
       { title: '町のしくみ', home: 'A' },
@@ -46,11 +46,13 @@ export const levels = [
   },
 ].map((level, index, chapters) => {
   const positions = new Map();
+  const table = [];
   level.map.forEach((row, y) => [...row].forEach((cell, x) => {
+    if (cell === 'T') table.push({ x, y });
     if (cell === 'S' || Object.hasOwn(level.shelves, cell)) positions.set(cell, { x, y });
   }));
   const queued = chapters.slice(index).flatMap(chapter => Object.values(chapter.shelves));
-  return { ...level, positions, queued };
+  return { ...level, positions, table, queued };
 });
 
 export function newExploration(level) {
@@ -65,7 +67,7 @@ export function perform(level, state, command) {
   const [dx, dy] = directions[state.facing];
   const x = state.x + dx, y = state.y + dy;
   const target = level.map[y]?.[x] ?? '#';
-  if (target === '#' || target === 'P') {
+  if (target === '#' || target === 'T') {
     return { error: 'ここから前へは進めないよ。地図で通路とロボットの向きを見てみよう。' };
   }
   Object.assign(state, { x, y });
