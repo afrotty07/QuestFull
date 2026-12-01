@@ -4,18 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#122b32">
-  <title>お片づけロボット｜星あかりの図書館</title>
+  <title>プログラミングでお片付けロボットを動かそう！｜星あかりの図書館</title>
   <link rel="icon" href="assets/owl.webp">
-  <link rel="stylesheet" href="style.css?v=reading-code-3">
+  <link rel="stylesheet" href="style.css?v=title-1">
   <script src="vendor/blockly_compressed.js" defer></script>
   <script src="vendor/ja.js" defer></script>
-  <script type="module" src="game.js?v=14"></script>
+  <script type="module" src="game.js?v=15"></script>
 </head>
 <body>
-<header class="site-header">
-  <div class="brand"><span class="emblem" aria-hidden="true">✦</span><div><span>星あかりの図書館</span><h1>お片づけロボット</h1></div></div>
+<header class="site-header" id="game-header" hidden>
+  <div class="brand"><span class="emblem" aria-hidden="true">✦</span><div><span>星あかりの図書館</span><h1>プログラミングでお片付けロボットを動かそう！</h1></div></div>
 </header>
-<main id="game" class="opening-view entry-layout">
+<main id="game" class="title-view opening-view entry-layout">
   <div class="reveal-row">
     <div class="reveal-inner">
       <section class="mission" aria-label="ミッション">
@@ -42,10 +42,16 @@
         <canvas id="room" aria-hidden="true"></canvas>
         <div id="tiles" aria-hidden="true"></div>
         <div id="markers" aria-label="本棚"></div>
-        <p id="scene-time">読書会まであと少し<span>夕ぐれの図書館</span></p>
-        <section id="opening" aria-labelledby="story-title">
+        <section id="title-screen" aria-labelledby="game-title">
+          <p class="title-library"><span aria-hidden="true">✦</span> 星あかりの図書館</p>
+          <h1 id="game-title"><span>プログラミングで</span><span>お片付けロボットを</span><span>動かそう！</span></h1>
+          <p class="title-mission">ブロックをつないでプログラミング。<br>ロボットを動かして、300冊の本をたなに届けよう。</p>
+          <button type="button" class="title-start" id="begin-game" disabled>はじめる <span aria-hidden="true">→</span></button>
+        </section>
+        <p id="scene-time" hidden>読書会まであと少し<span>夕ぐれの図書館</span></p>
+        <section id="opening" aria-labelledby="story-title" hidden>
           <div class="story-character"><img id="story-portrait" src="../assets/bookrin-worried.webp" alt="" width="55" height="55"><strong id="story-speaker">ぶっくりん</strong></div>
-          <h2 id="story-title">今夜の読書会がピンチ！</h2>
+          <h2 id="story-title" tabindex="-1">今夜の読書会がピンチ！</h2>
           <p id="story-line" aria-live="polite">わっ、くずれる！ もうすぐ星あかりの読書会なのに、机にまだ300冊もあるよ。このままじゃ本を開く場所がないよ！</p>
           <button type="button" class="primary" id="opening-next" disabled>リベルくんに相談する →</button>
         </section>
@@ -125,6 +131,7 @@
   </div>
   <div class="complete-actions">
     <button type="button" id="continue" class="primary"></button>
+    <button type="button" id="restart-game" hidden>スタートに戻る</button>
     <form method="dialog"><button>片づいた部屋を見る</button></form>
   </div>
 </dialog>

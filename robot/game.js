@@ -1,5 +1,5 @@
 import { levels, bookCounts, category, shelfDetail, newExploration, perform } from './levels.js?v=6';
-import { createRoom } from './room.js?v=11';
+import { createRoom } from './room.js?v=12';
 
 const $ = id => document.getElementById(id);
 const B = window.Blockly;
@@ -197,7 +197,7 @@ async function openLevel(index, opening = false) {
   room.setLevel(level, state);
   showState();
   if (opening) {
-    room.opening(reducedMotion.matches);
+    room.showTitle();
     return;
   }
   if (index === 1 && !classified) await chooseClass();
@@ -298,6 +298,7 @@ function showSuccess() {
   $('gift').hidden = !last;
   $('prize').hidden = true;
   $('continue').hidden = last;
+  $('restart-game').hidden = !last;
   $('continue').textContent = levelIndex === 0 ? '次へ　1類と2類 →' : '次へ　3類から9類 →';
   $('complete').classList.toggle('finale', last);
   $('complete').showModal();
@@ -622,12 +623,25 @@ $('opening-next').addEventListener('click', async () => {
   $('story-portrait').src = '../assets/libel.webp';
   $('story-speaker').textContent = 'リベルくん';
   $('story-title').textContent = 'ロボットに手伝ってもらおう！';
-  $('story-line').textContent = 'ぼくが作ったお片づけロボットだよ。プログラミングで進み方を教えて、片づけを手伝ってもらおう！ まずは本を開いて、どのたなに運ぶかたしかめよう。';
+$('story-line').textContent = 'ぼくが作ったお片付けロボットだよ。プログラミングで進み方を教えて、片づけを手伝ってもらおう！ まずは本を開いて、どのたなに運ぶかたしかめよう。';
   next.textContent = '百科事典をひらく →';
   await room.introduceRobot(reducedMotion.matches ? 1 : 2000);
   next.dataset.ready = 'book';
   next.disabled = false;
 });
 
+$('begin-game').addEventListener('click', () => {
+  $('title-screen').hidden = true;
+  $('game').classList.remove('title-view');
+  $('game-header').hidden = false;
+  $('scene-time').hidden = false;
+  $('opening').hidden = false;
+  $('opening-next').disabled = false;
+  room.opening(reducedMotion.matches);
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  $('story-title').focus({ preventScroll: true });
+});
+$('restart-game').addEventListener('click', () => window.location.reload());
+
 openLevel(0, true);
-$('opening-next').disabled = false;
+$('begin-game').disabled = false;
