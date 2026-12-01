@@ -310,9 +310,12 @@ export function createRoom(canvas, tiles, markers, onShelf) {
       } else if (storyShot) {
         const storyAspect = pullbackAspect ?? aspect;
         const wide = storyAspect > 1.42;
-        const storyFocus = T.MathUtils.lerp(wide ? 2.88 : 1.89, wide ? 3.07 : 2.14, storyReveal);
+        const nominalFocus = T.MathUtils.lerp(wide ? 2.88 : 1.89, wide ? 3.07 : 2.14, storyReveal);
         const storyHalf = Math.max(T.MathUtils.lerp(1.62 + .18*(1-storyArrival), 1.72, storyReveal),
           T.MathUtils.lerp(1.87, 2.28, storyReveal) / storyAspect);
+        const startX = level.positions.get('S').x;
+        // Keep the wings and cart inside the shot at the wide-layout breakpoint.
+        const storyFocus = Math.min(nominalFocus, startX - 0.64 + storyHalf * storyAspect);
         camera.position.set(T.MathUtils.lerp(storyFocus, gameX, pullbackProgress),
           T.MathUtils.lerp(T.MathUtils.lerp(2.42, 2.83, storyReveal), 15.2, pullbackProgress),
           T.MathUtils.lerp(8.18, midY + 10.4, pullbackProgress));
