@@ -1,40 +1,32 @@
-import { levels, category, newExploration, checkCondition, perform } from './levels.js';
-import { createRoom } from './room.js';
+import { levels, category, shelfDetail, newExploration, perform } from './levels.js?v=2';
+import { createRoom } from './room.js?v=2';
 
 const $ = id => document.getElementById(id);
 const B = window.Blockly;
 const actions = {
-  forward: ['↑  1マス進む', 174, '今向いているほうへ進むよ。'],
-  left: ['↶  左を向く', 202, '同じマスのまま、向きだけ変わるよ。'],
-  right: ['↷  右を向く', 202, '同じマスのまま、向きだけ変わるよ。'],
-  inspect: ['✦  たなを調べる', 284, '色つきのマスで調べよう。まいごの本を見つけたら、その場であずかるよ。'],
-  deliver: ['↥  本を戻す', 25, '本の行き先と同じたなの色つきマスで使おう。'],
+  forward: ['↑  前へ進む', 174, '今向いているほうへ1マス進むよ。'],
+  left: ['↶  左を向く', 208, '同じマスのまま、左に90度向きを変えるよ。'],
+  right: ['↷  右を向く', 208, '同じマスのまま、右に90度向きを変えるよ。'],
 };
+const toolbox = types => ({ kind: 'flyoutToolbox', contents: types.map(type => ({ kind: 'block', type })) });
 B.common.defineBlocksWithJsonArray([
-  { type: 'robot_start', message0: '⚑  スタート', nextStatement: null, colour: 39 },
+  { type: 'robot_start', message0: '⚑  スタート', nextStatement: null, colour: 37 },
   ...Object.entries(actions).map(([type, [message0, colour, tooltip]]) =>
     ({ type, message0, colour, tooltip, previousStatement: null, nextStatement: null })),
   {
-    type: 'repeat_route', message0: '%1 回くり返す', args0: [{ type: 'field_number', name: 'COUNT', value: 2, min: 1, max: 12, precision: 1 }],
+    type: 'repeat_route', message0: 'for  %1 回くり返す',
+    args0: [{ type: 'field_number', name: 'COUNT', value: 2, min: 1, max: 12, precision: 1 }],
     message1: '%1', args1: [{ type: 'input_statement', name: 'DO' }],
-    previousStatement: null, nextStatement: null, colour: 137,
-    tooltip: '中に入れたブロックを同じ順番で何回か行うよ。',
-  },
-  {
-    type: 'if_route', message0: 'もし %1 なら', args0: [{ type: 'field_dropdown', name: 'TEST', options: [
-      ['前が通れる', 'ahead'], ['たながある', 'shelf'], ['ここに戻せる本がある', 'return'],
-    ] }],
-    message1: '%1', args1: [{ type: 'input_statement', name: 'DO' }],
-    previousStatement: null, nextStatement: null, colour: 261,
-    tooltip: 'えらんだ条件に当てはまるときだけ、中のブロックを行うよ。',
+    previousStatement: null, nextStatement: null, colour: 131,
+    tooltip: '中に入れた指示を、数字の回数だけ、上から順に行うよ。',
   },
 ]);
 
 const workspace = B.inject($('blockly'), {
   media: './vendor/media/',
-  toolbox: { kind: 'flyoutToolbox', contents: [...Object.keys(actions), 'repeat_route', 'if_route'].map(type => ({ kind: 'block', type })) },
+  toolbox: toolbox(levels[0].actions),
   theme: B.Theme.defineTheme('library', { base: B.Themes.Classic, componentStyles: {
-    workspaceBackgroundColour: '#fff9ee', flyoutBackgroundColour: '#e6ebde', flyoutOpacity: 1,
+    workspaceBackgroundColour: '#fff9ed', flyoutBackgroundColour: '#e9ece1', flyoutOpacity: 1,
     flyoutForegroundColour: '#193835', scrollbarColour: '#9aaf9d', scrollbarOpacity: 0.58,
   } }),
   grid: { spacing: 24, length: 3, colour: '#c6c2ae', snap: false },
@@ -60,23 +52,45 @@ function tell(message) {
 function showShelf(id) {
   if (activeRun) return;
   const code = level.shelves[id];
-  tell(code + '類「' + category[code] + '」のたな。' + (state.checked.has(id)
-    ? 'ここは調べたよ。'
-    : 'ロボットを色つきのマスまで動かして調べよう。'));
+  const book = level.books.find(entry => entry.home === id);
+  const detail = shelfDetail[code] ? '。' + shelfDetail[code] + 'の本を置くところだよ' : '';
+  tell(code + '類「' + category[code] + '」' + detail + '。『' + book.title +
+    (state.returned.has(id) ? '』は片づけたよ。' : '』はここに入るよ。'));
 }
 
 function showState() {
-  $('checked').textContent = state.checked.size + ' / ' + Object.keys(level.shelves).length;
-  $('carried').textContent = state.carried.size + '冊';
-  $('returned').textContent = state.returned.size + ' / ' + level.books.length;
-  $('bag').hidden = state.carried.size === 0;
-  $('bag-list').replaceChildren(...[...state.carried].map(id => {
-    const book = level.books[id], code = level.shelves[book.home];
+  $('returned').textContent = state.returned.size + ' / ' + level.books.length + '冊';
+  $('remaining').textContent = (level.books.length - state.returned.size) + '冊';
+  $('bag-list').replaceChildren(...level.books.map(book => {
+    const code = level.shelves[book.home];
     const row = document.createElement('li');
+    const done = state.returned.has(book.home);
+    const title = document.createElement('strong');
+    title.textContent = book.title;
     const badge = document.createElement('span');
     badge.textContent = code + '類 ' + category[code];
-    row.append(book.title, badge);
+    if (done) {
+      row.classList.add('shelved');
+      const check = document.createElement('small');
+      check.textContent = '✓';
+      check.setAttribute('aria-label', '片づけ済み');
+      title.prepend(check);
+    }
+    row.append(title, badge);
     return row;
+  }));
+}
+
+function drawLevelNav() {
+  $('levels').replaceChildren(...levels.map((entry, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.level = index;
+    if (index === levelIndex) button.setAttribute('aria-current', 'step');
+    button.disabled = index > 0 && !cleared.has(index - 1);
+    button.textContent = (cleared.has(index) ? '✓ ' : index + 1 + '　') + entry.name;
+    button.addEventListener('click', () => { if (index !== levelIndex) openLevel(index); });
+    return button;
   }));
 }
 
@@ -90,6 +104,7 @@ function openLevel(index) {
   B.Events.disable();
   try {
     workspace.clear();
+    workspace.updateToolbox(toolbox(level.actions));
     if (saved) B.serialization.workspaces.load(saved, workspace);
     start = workspace.getTopBlocks(false).find(block => block.type === 'robot_start');
     if (!start) {
@@ -104,47 +119,50 @@ function openLevel(index) {
     B.Events.enable();
   }
   workspace.scroll(0, 0);
+  $('objective').textContent = level.objective;
   $('intro').textContent = level.intro;
   $('hint').textContent = level.hint;
-  const buttons = levels.map((entry, number) => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.dataset.level = number;
-    button.setAttribute('aria-current', number === index ? 'step' : 'false');
-    button.textContent = (cleared.has(number) ? '✓ ' : number + 1 + '　') + entry.name;
-    button.addEventListener('click', () => { if (number !== levelIndex) openLevel(number); });
-    return button;
-  });
-  $('levels').replaceChildren(...buttons);
-  tell('ロボットは右を向いているよ。ブロックをつないで、実行してみよう。');
+  $('level-count').textContent = 'ミッション ' + (index + 1) + ' / ' + levels.length;
+  $('for-note').hidden = index === 0;
+  drawLevelNav();
+  tell('ロボットは右向き。ブロックを「スタート」の下につないでね。');
   room.setLevel(level, state);
   showState();
 }
 
 function stopRun() {
-  if (activeRun) activeRun.abort();
+  activeRun?.abort();
   activeRun = null;
   workspace.highlightBlock(null);
   $('blockly').inert = false;
   $('undo').disabled = false;
   $('clear').disabled = false;
   $('run').textContent = '▶ 実行する';
+  $('run').setAttribute('aria-pressed', 'false');
+  $('loop-progress').textContent = 'for は、わくの中の指示をくり返すよ。';
 }
 
 function completed() {
-  return state.checked.size === Object.keys(level.shelves).length && state.returned.size === level.books.length;
+  return state.returned.size === level.books.length && (levelIndex === 0 || state.usedFor);
 }
 
 function showSuccess() {
   cleared.add(levelIndex);
-  const button = $('levels').children[levelIndex];
-  button.textContent = '✓ ' + level.name;
+  drawLevelNav();
   const last = levelIndex === levels.length - 1;
-  $('complete-title').textContent = last ? '図書館の見回り、大成功！' : 'この部屋の見回り、成功！';
-  $('complete-line').textContent = last
-    ? 'ありがとう！ リベルくんのロボットが、きみのプログラムで全部のたなを調べて、本を元の場所に届けたよ。'
-    : '全部のたなを調べて、まいごの本を元のたなに戻せたよ！';
+  $('complete-title').textContent = last ? '明日の読書会、開けるよ！' : '本がぴったりのたなに入ったよ！';
+  $('complete-line').textContent = [
+    'ありがとう！ 次は哲学と歴史の本。リベルくん、同じ動きをまとめる方法はある？',
+    '2冊とも片づいたよ！ 残りの7冊は、曲がった先にもたながあるんだ。お手伝い、もう少しお願い！',
+    'ありがとう！ 0類から9類まで片づいたよ。明日は、みんなで好きな本を広げられるね。',
+  ][levelIndex];
+  $('complete-learning').hidden = levelIndex === 0;
+  $('complete-learning').querySelector('p').textContent = last
+    ? 'まっすぐは for でくり返して、角では向きを変えたね。きみが考えた道を、ロボットが走ったんだ！'
+    : 'for の中に指示を1つ入れるだけで、同じ動きを2回できたね。';
   $('continue').hidden = last;
+  $('continue').textContent = levelIndex === 0 ? '次へ　1類と2類 →' : '次へ　3類から9類 →';
+  $('complete').classList.toggle('finale', last);
   $('complete').showModal();
 }
 
@@ -152,21 +170,27 @@ function blockProgram(first) {
   const instructions = [];
   for (let block = first; block; block = block.getNextBlock()) {
     const command = { id: block.id, type: block.type };
-    if (block.type === 'repeat_route' || block.type === 'if_route') {
+    if (block.type === 'repeat_route') {
       command.body = blockProgram(block.getInputTargetBlock('DO'));
       command.count = Number(block.getFieldValue('COUNT'));
-      command.condition = block.getFieldValue('TEST');
     }
     instructions.push(command);
   }
   return instructions;
 }
 
+function hasRepeatedMove(instructions, repeated = false) {
+  return instructions.some(command => command.body
+    ? hasRepeatedMove(command.body, repeated || command.count > 1)
+    : repeated && command.type === 'forward');
+}
+
 async function runProgram() {
   if (activeRun) {
     stopRun();
     room.paint(state);
-    tell('とめたよ。この位置から、つぎの指示を出せるよ。');
+    showState();
+    tell('とめたよ。今の位置から、次の指示を出せるよ。');
     return;
   }
   if (completed()) {
@@ -174,52 +198,82 @@ async function runProgram() {
     return;
   }
   const program = blockProgram(start.getNextBlock());
-  if (!program.length) { tell('まず「スタート」の下にブロックをつないでね。'); return; }
+  if (!program.length) {
+    tell('「前へ進む」を「スタート」の下にドラッグして、つなげよう。');
+    return;
+  }
   if (workspace.getTopBlocks(false).length !== 1) {
     tell('はなれているブロックがあるよ。実行するものは「スタート」につなげてね。');
+    return;
+  }
+  if (levelIndex > 0 && !state.usedFor && !hasRepeatedMove(program)) {
+    tell('「前へ進む」を for のわくの中に入れて、2回以上くり返す指示を作ろう。');
     return;
   }
 
   const controller = new AbortController();
   activeRun = controller;
   const { signal } = controller;
-  const stepDuration = reducedMotion.matches ? 25 : $('speed').value === '2' ? 95 : 245;
+  const stepDuration = reducedMotion.matches ? 25 : $('speed').value === '2' ? 125 : 280;
+  const shelfDuration = reducedMotion.matches ? 45 : $('speed').value === '2' ? 450 : 820;
   let remaining = 240;
+  const repeatedMoves = new Set();
   $('blockly').inert = true;
   $('undo').disabled = true;
   $('clear').disabled = true;
   $('run').textContent = '■ とめる';
+  $('run').setAttribute('aria-pressed', 'true');
   tell('プログラムを実行中…');
 
-  async function execute(instructions) {
+  async function execute(instructions, repeated = false) {
     for (const command of instructions) {
       if (signal.aborted) return false;
-      if (--remaining < 0) { tell('指示が長すぎるよ。少しずつ実行してみよう。'); return false; }
+      if (--remaining < 0) {
+        tell('指示が長すぎるよ。少しずつ実行してみよう。');
+        return false;
+      }
       workspace.highlightBlock(command.id);
       if (command.body) {
-        if (!command.body.length) { tell('くり返しや「もし」の中にも、動かすブロックを入れてね。'); return false; }
-        const runs = command.type === 'repeat_route' ? command.count : Number(checkCondition(level, state, command.condition));
-        for (let n = 0; n < runs; n++) if (!(await execute(command.body))) return false;
+        if (!command.body.length) {
+          tell('for のわくの中に、くり返したいブロックを入れてね。');
+          return false;
+        }
+        for (let n = 0; n < command.count; n++) {
+          $('loop-progress').textContent = 'for　' + (n + 1) + ' / ' + command.count + ' 回目';
+          if (!(await execute(command.body, repeated || command.count > 1))) return false;
+        }
       } else {
         const previous = { x: state.x, y: state.y, facing: state.facing };
         const result = perform(level, state, command.type);
-        if (result.error) { tell(result.error); return false; }
+        if (result.error) {
+          tell(result.error);
+          return false;
+        }
+        if (repeated && command.type === 'forward') {
+          if (repeatedMoves.has(command.id)) state.usedFor = true;
+          repeatedMoves.add(command.id);
+        }
+        await room.animate(previous, state, result.settled, result.settled ? shelfDuration : stepDuration, signal);
+        if (signal.aborted) return false;
         if (result.text) tell(result.text);
         showState();
-        await room.animate(previous, state, result.effect, result.effect ? Math.max(180, stepDuration) : stepDuration, signal);
-        if (signal.aborted || completed()) return false;
+        if (completed()) return false;
       }
     }
     return true;
   }
+
   try {
     const finished = await execute(program);
     if (signal.aborted) return;
     if (completed()) {
-      tell('全部のたなを調べて、まいごの本がそろったよ！');
-      showSuccess();
+      tell('この部屋の本は、ぜんぶ片づいたよ！');
+      await room.celebrate(reducedMotion.matches ? 80 : levelIndex === levels.length - 1 ? 1750 : 950, signal);
+      if (!signal.aborted) showSuccess();
     } else if (finished) {
-      tell('ここで指示はおしまい。この位置から、残りのたなへ進もう。');
+      tell(state.returned.size === level.books.length
+        ? '本はぜんぶそろったよ。最後に、同じ「前へ進む」を for で2回くり返してみよう。'
+        : '指示をさいごまで実行したよ。残りの本を、今の位置から届けよう。');
     }
   } finally {
     if (activeRun === controller) stopRun();
@@ -232,7 +286,7 @@ $('reset').addEventListener('click', () => {
   state = newExploration(level);
   room.paint(state);
   showState();
-  tell('出発地点にもどったよ。たなの調査と本の場所も最初の状態だよ。');
+  tell('ロボットと本が最初の場所にもどったよ。ブロックはそのまま使えるよ。');
 });
 $('clear').addEventListener('click', () => {
   B.Events.setGroup(true);
@@ -250,7 +304,23 @@ $('undo').addEventListener('click', () => workspace.undo(false));
 $('continue').addEventListener('click', () => {
   $('complete').close();
   openLevel(levelIndex + 1);
+  $('run').focus();
 });
+
+$('opening-next').addEventListener('click', () => {
+  if ($('opening-next').dataset.ready) {
+    $('opening').close();
+    return;
+  }
+  $('story-portrait').src = '../assets/libel.webp';
+  $('story-speaker').textContent = 'リベルくん';
+  $('story-title').textContent = '助っ人は、お片づけロボット！';
+  $('story-line').textContent = 'ぼくが作ったロボットに本をのせよう。きみがブロックで道を教えれば、本のラベルと同じたなに着いたとき、ぴったりの本を入れてくれるよ。';
+  $('opening-next').textContent = 'ロボットを動かす →';
+  $('opening-next').dataset.ready = 'true';
+});
+$('opening').addEventListener('close', () => $('run').focus());
 
 openLevel(0);
 $('run').disabled = false;
+$('opening').showModal();

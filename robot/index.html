@@ -4,21 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#122b32">
-  <title>ロボット探検隊｜星あかりの図書館</title>
+  <title>お片づけロボット｜星あかりの図書館</title>
   <link rel="icon" href="assets/owl.webp">
-  <link rel="stylesheet" href="style.css?v=1">
+  <link rel="stylesheet" href="style.css?v=2">
   <script src="vendor/blockly_compressed.js" defer></script>
   <script src="vendor/ja.js" defer></script>
-  <script type="module" src="game.js?v=1"></script>
+  <script type="module" src="game.js?v=2"></script>
 </head>
 <body>
 <header class="site-header">
-  <div class="brand"><span class="emblem" aria-hidden="true">✦</span><div><span>星あかりの図書館</span><h1>ロボット探検隊</h1></div></div>
+  <div class="brand"><span class="emblem" aria-hidden="true">✦</span><div><span>星あかりの図書館</span><h1>お片づけロボット</h1></div></div>
   <a href="../story/">3Dストーリー版 <span aria-hidden="true">↗</span></a>
 </header>
 <main>
   <section class="mission" aria-label="ミッション">
-    <nav id="levels" aria-label="探検する部屋"></nav>
+    <nav id="levels" aria-label="ミッションを選ぶ"></nav>
     <div class="briefing">
       <img src="../assets/libel.webp" alt="" width="48" height="48">
       <div><strong>リベルくん</strong><p id="intro"></p></div>
@@ -26,9 +26,9 @@
     </div>
   </section>
   <div class="playground">
-    <section class="map-panel" aria-labelledby="map-title">
+    <section class="map-panel" aria-labelledby="objective">
       <div class="map-heading">
-        <div><h2 id="map-title">図書館の地図</h2><p>茶色の通路を進んで、たなの色つきマスに立とう。</p></div>
+        <div><p id="level-count"></p><h2 id="objective"></h2></div>
         <div class="compass"><span aria-hidden="true">↑</span> 北</div>
       </div>
       <div id="map" class="board">
@@ -39,19 +39,19 @@
       <div class="status-panel">
         <p id="status" role="status">図書館を開いています…</p>
         <dl class="counts">
-          <div><dt>調べたたな</dt><dd id="checked"></dd></div>
-          <div><dt>あずかった本</dt><dd id="carried"></dd></div>
-          <div><dt>戻した本</dt><dd id="returned"></dd></div>
+          <div><dt>片づけた本</dt><dd id="returned"></dd></div>
+          <div><dt>のこり</dt><dd id="remaining"></dd></div>
         </dl>
-        <div id="bag" hidden><h3>あずかっている本と行き先</h3><ul id="bag-list"></ul></div>
+        <details id="bag" open><summary>この部屋の本と行き先</summary><ul id="bag-list"></ul></details>
       </div>
     </section>
     <section class="program-panel" aria-labelledby="program-title">
       <div class="program-heading">
-        <div><h2 id="program-title">ロボットへの指示</h2><p>ブロックをつなげると、今の位置から動くよ。</p></div>
-        <button type="button" id="run" class="primary" disabled>▶ 実行する</button>
+        <div><h2 id="program-title">ロボットへの指示</h2><p>ブロックをつなぎ、色つきの棚まで案内しよう。</p></div>
+        <button type="button" id="run" class="primary" aria-pressed="false" disabled>▶ 実行する</button>
       </div>
       <div id="blockly" aria-label="ブロックプログラム"></div>
+      <div id="for-note" hidden><p id="loop-progress">for は、わくの中の指示をくり返すよ。</p></div>
       <div class="controls">
         <button type="button" id="undo">1つもどす</button>
         <button type="button" id="reset">ロボットをもどす</button>
@@ -65,12 +65,19 @@
     </section>
   </div>
 </main>
+<dialog id="opening" aria-labelledby="story-title">
+  <div class="story-character"><img id="story-portrait" src="../assets/bookrin-worried.webp" alt="" width="64" height="64"><strong id="story-speaker">ぶっくりん</strong></div>
+  <h2 id="story-title">明日の読書会がピンチ！</h2>
+  <p id="story-line">本がこんなに山積みだよ！ 明日までに片づけないと、みんなで本を読む場所がないよ〜！</p>
+  <button type="button" class="primary" id="opening-next" autofocus>リベルくんに相談する →</button>
+</dialog>
 <dialog id="complete" aria-labelledby="complete-title">
-  <img src="../assets/bookrin-thanks.webp" alt="" width="80" height="80">
-  <h2 id="complete-title">見回り成功！</h2>
+  <div class="story-character"><img src="../assets/bookrin-thanks.webp" alt="" width="72" height="72"><strong>ぶっくりん</strong></div>
+  <h2 id="complete-title"></h2>
   <p id="complete-line"></p>
-  <button type="button" id="continue" class="primary">次の部屋へ</button>
-  <form method="dialog"><button>地図を見る</button></form>
+  <div id="complete-learning"><strong>リベルくん</strong><p></p></div>
+  <button type="button" id="continue" class="primary"></button>
+  <form method="dialog"><button>片づいた部屋を見る</button></form>
 </dialog>
 <noscript>ゲームを遊ぶにはJavaScriptを有効にしてね。</noscript>
 </body>
