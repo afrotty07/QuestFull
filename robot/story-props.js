@@ -1,6 +1,6 @@
 // Painted scenery and folded paper pieces share the same ink and gilded edges.
 import * as T from '../flight/vendor/three-r187.min.js';
-import { companions } from './levels.js?v=5';
+import { bookCounts } from './levels.js?v=6';
 
 function illustration(w, h, draw) {
   const canvas = document.createElement('canvas');
@@ -47,18 +47,18 @@ function ellipse(ctx, x, y, rx, ry, color) {
   ctx.fill();
 }
 
-function windowPainting(ctx, morning) {
+function windowPainting(ctx, night) {
   const w = 1536,
     h = 512;
   const wall = ctx.createLinearGradient(0, 0, 0, h);
-  wall.addColorStop(0, morning ? '#84866d' : '#122a37');
-  wall.addColorStop(1, morning ? '#c09972' : '#59463e');
+  wall.addColorStop(0, night ? '#0c172d' : '#122a37');
+  wall.addColorStop(1, night ? '#3b3a56' : '#59463e');
   ctx.fillStyle = wall;
   ctx.fillRect(0, 0, w, h);
   const sky = ctx.createLinearGradient(0, 32, 0, 455);
-  sky.addColorStop(0, morning ? '#77b9cc' : '#283759');
-  sky.addColorStop(0.5, morning ? '#ffe0a1' : '#977096');
-  sky.addColorStop(1, morning ? '#ffeab4' : '#f4b27e');
+  sky.addColorStop(0, night ? '#151c48' : '#283759');
+  sky.addColorStop(0.5, night ? '#243a70' : '#977096');
+  sky.addColorStop(1, night ? '#4e628c' : '#f4b27e');
   for (let k = 0; k < 5; k++) {
     const x = ((k + 0.5) * w) / 5,
       r = 113;
@@ -77,10 +77,10 @@ function windowPainting(ctx, morning) {
     ctx.stroke();
     ctx.clip();
     if (k === 1) {
-      ellipse(ctx, x + 34, 143, 24, 24, morning ? '#fff4bb' : '#ffdfa4');
-      if (!morning) ellipse(ctx, x + 45, 135, 21, 21, '#69547c');
+      ellipse(ctx, x + 34, 143, 24, 24, night ? '#fff4bb' : '#ffdfa4');
+      ellipse(ctx, x + 45, 135, 21, 21, night ? '#293b73' : '#69547c');
     }
-    for (let i = 0; i < 17; i++) {
+    for (let i = 0; i < (night ? 42 : 17); i++) {
       star(ctx, x - r + ((i * 77 + 17 * k) % 226), 72 + ((i * 71 + k * 57) % 202), i % 4 ? 2.1 : 6, '#ffedbd');
     }
     for (let j = 0; j < 2; j++) {
@@ -93,7 +93,7 @@ function windowPainting(ctx, morning) {
       polygon(
         ctx,
         [...line, [x + r + 10, 480]],
-        morning ? ['#86a99c', '#5c8c81'][j] : ['#826d89', '#595d77'][j],
+        night ? ['#3d4e72', '#2a3854'][j] : ['#826d89', '#595d77'][j],
       );
     }
     ctx.strokeStyle = '#b99164';
@@ -205,9 +205,9 @@ function cutouts(ctx, type) {
 export function makeStoryProps() {
   const plane = new T.PlaneGeometry(1, 1);
   const dusk = illustration(1536, 512, (c) => windowPainting(c, false));
-  const dawn = illustration(1536, 512, (c) => windowPainting(c, true));
+  const nightSky = illustration(1536, 512, (c) => windowPainting(c, true));
   const scenery = new T.Group();
-  const skies = [dusk, dawn].map((material, index) => {
+  const skies = [dusk, nightSky].map((material, index) => {
     const mesh = new T.Mesh(plane, material);
     mesh.scale.set(13.2, 4.4, 1);
     mesh.position.z = index * 0.008;
@@ -257,9 +257,9 @@ export function makeStoryProps() {
   return {
     scenery,
     book,
-    daylight(t) {
+    nightfall(t) {
       skies[1].visible = t > 0;
-      dawn.opacity = t;
+      nightSky.opacity = t;
     },
     unfold(t) {
       book.visible = t > 0;
@@ -301,20 +301,20 @@ export function fallbackScenery(canvas, shot, opened = false) {
       );
   }
   function paint() {
-    const morning = shot === 3;
+    const night = shot === 3;
     ctx.save();
     ctx.scale(900 / 1536, 275 / 512);
-    windowPainting(ctx, morning);
+    windowPainting(ctx, night);
     ctx.restore();
     ctx.fillStyle = '#5a3936';
     ctx.fillRect(0, 270, 900, 190);
     ctx.fillStyle = '#8e684c';
     ctx.fillRect(45, 327, 740, 18);
     for (const x of [68, 737]) ctx.fillRect(x, 341, 19, 119);
-    if (!morning) {
+    if (!night) {
       const bindings = ['#946284', '#477d7b', '#a96744', '#5d6982', '#8d813f'];
       for (let col = 0; col < 10; col++) {
-        for (let i = 0; i <= companions[col]; i++) {
+        for (let i = 0; i < bookCounts[col]; i++) {
           const x = 77 + col * 63 + Math.sin(i * 0.4 + col) * 4,
             y = 324 - i * 5.5;
           ctx.save();
@@ -329,8 +329,8 @@ export function fallbackScenery(canvas, shot, opened = false) {
       }
     }
     character(
-      '../assets/' + (morning ? 'bookrin-thanks' : 'bookrin-worried') + '.webp',
-      morning ? 155 : 320,
+      '../assets/' + (night ? 'bookrin-thanks' : 'bookrin-worried') + '.webp',
+      night ? 155 : 320,
       244,
       174,
     );
