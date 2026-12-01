@@ -1,8 +1,8 @@
 import * as T from '../flight/vendor/three-r187.min.js';
 import { GLTFLoader } from '../flight/vendor/gltf-loader-r187.min.js';
-import { category } from './levels.js?v=5';
-import { makeBookStacks } from './book-stacks.js?v=5';
-import { makeStoryProps, fallbackScenery } from './story-props.js?v=5';
+import { category } from './levels.js?v=6';
+import { makeBookStacks } from './book-stacks.js?v=6';
+import { makeStoryProps, fallbackScenery } from './story-props.js?v=6';
 
 const colors = {
   0: '#a76f37', 1: '#9171a8', 2: '#4877ad', 3: '#ab654c', 4: '#53926b',
@@ -25,11 +25,10 @@ export function createRoom(canvas, tiles, markers, onShelf) {
   bookLabel.hidden = true;
   const shelfButtons = new Map();
   const shelfBooks = new Map();
-  const tableBooks = [];
   const loaded = new Set();
   const cargo = new Map();
   const sparks = [];
-  let level, state, renderer, scene, camera, room, robot, bookrin, libel, aura, arrow, movingBook, readingBook, key;
+  let level, state, renderer, scene, camera, room, robot, carrier, lift, liftArm, bookrin, libel, aura, arrow, readingBook, key;
   let animation = 0, storyFrame = 0, storyShot = 0, targetShelf = null;
   let storyReveal = 0, pullbackProgress = 0, pullbackAspect = null;
   let stacks, props, endFocus = 0, storyArrival = 0;
@@ -70,7 +69,12 @@ export function createRoom(canvas, tiles, markers, onShelf) {
   const mats = Object.fromEntries(Object.entries(colors).map(([code, color]) => [code, new T.MeshStandardMaterial({ color, roughness: 0.74 })]));
   const coverColors = Object.values(mats);
   const screen = new T.Vector3();
-  const cargoOrigin = new T.Vector3();
+  const trayPosition = new T.Vector3();
+  const liftPosition = new T.Vector3();
+  const armAnchor = new T.Vector3();
+  const armAxis = new T.Vector3();
+  const up = new T.Vector3(0, 1, 0);
+  let heldBook = false;
   const arrowShape = new T.Shape();
   arrowShape.moveTo(-0.11, -0.09);
   arrowShape.lineTo(0.12, 0);
@@ -91,38 +95,6 @@ export function createRoom(canvas, tiles, markers, onShelf) {
     parent.add(mesh);
     return mesh;
   }
-  function makeUprightBook(parent, material, x, y, z, scale = 1) {
-    const book = new T.Group();
-    book.position.set(x, y, z);
-    book.scale.setScalar(scale);
-    box(book, paper, 0, 0, 0, 0.11, 0.30, 0.19);
-    for (const side of [-1, 1]) {
-      box(book, material, side * 0.061, 0, 0, 0.018, 0.32, 0.21);
-    }
-    box(book, material, 0, 0, 0.10, 0.131, 0.32, 0.025);
-    box(book, brass, 0, 0.085, 0.116, 0.085, 0.022, 0.006);
-    parent.add(book);
-    return book;
-  }
-
-  function buildStackBook(parent, code) {
-    const book = new T.Group();
-    const cover = mats[code];
-    box(book, paper, 0, 0, 0, 0.385, 0.069, 0.49);
-    for (const side of [-1, 1]) {
-      box(book, cover, 0, side * 0.041, 0, 0.42, 0.014, 0.52);
-    }
-    box(book, cover, 0, 0, 0.251, 0.41, 0.09, 0.022);
-    box(book, brass, 0.12, 0, 0.264, 0.04, 0.057, 0.006);
-    for (const side of [-1,1]) {
-      box(book, brass, side*.185, .05, 0, .005, .002, .46);
-      box(book, brass, 0, .05, side*.23, .37, .002, .005);
-    }
-    box(book, paper, -.10, 0, .265, .075, .068, .006);
-    parent.add(book);
-    return book;
-  }
-
   function addSortingTable() {
     const first = level.table[0], last = level.table.at(-1);
     const width = last.x - first.x + 0.92;
@@ -138,15 +110,6 @@ export function createRoom(canvas, tiles, markers, onShelf) {
     }
     box(room, gold, center, tabletop - 0.155, z + 0.421, 0.18, 0.053, 0.014);
     stacks = makeBookStacks(level,room,colors,tabletop);
-    for (const code of level.queued) {
-      const mesh=buildStackBook(room,code);
-      const origin=stacks.top(code);
-      mesh.position.copy(origin);
-      mesh.scale.setScalar(.79);
-      mesh.rotation.y = .1*Math.sin(code);
-      tableBooks.push({mesh,code,yaw:mesh.rotation.y,origin});
-    }
-
     if (level.queued.length !== level.books.length) return;
     const pages = new T.Group();
     pages.position.set(center, tabletop + 0.025, z);
@@ -209,21 +172,27 @@ export function createRoom(canvas, tiles, markers, onShelf) {
     aura.position.y = 0.044;
     arrow = new T.Mesh(new T.ShapeGeometry(arrowShape), brass);
     arrow.rotation.x = -Math.PI / 2;
-    const carrier = new T.Group();
-    carrier.position.set(0, 0.43, -0.34);
-    box(carrier, wood, 0, -0.055, 0, 0.37, 0.055, 0.34);
-    box(carrier, brass, 0, -0.035, -0.178, 0.39, 0.035, 0.026);
-    for (const side of [-1, 1]) box(carrier, brass, side * 0.182, -0.032, 0, 0.023, 0.039, 0.345);
-    for (const code of Object.keys(mats).map(Number)) {
-      const book = buildStackBook(carrier, code);
-      book.scale.setScalar(0.64);
-      cargo.set(code, book);
+    carrier = new T.Group();
+    carrier.position.set(0, 0.23, -0.52);
+    box(carrier, lacquer, 0, -0.046, 0, 0.87, 0.092, 0.46);
+    box(carrier, brass, 0, -0.008, -0.234, 0.88, 0.048, 0.032);
+    box(carrier, gold, 0, -0.108, 0.29, 0.18, 0.10, 0.25);
+    for (const side of [-1, 1]) {
+      box(carrier, brass, side * 0.426, 0.018, 0, 0.026, 0.080, 0.46);
+      const wheel = new T.Mesh(new T.CylinderGeometry(0.088, 0.088, 0.048, 14), darkWood);
+      wheel.rotation.z = Math.PI / 2;
+      wheel.position.set(side * 0.388, -0.144, -0.085);
+      carrier.add(wheel);
     }
     robot.add(carrier);
-    movingBook = new T.Group();
-    Object.values(mats).forEach(material => makeUprightBook(movingBook, material, 0, 0, 0, 1.28));
-    movingBook.visible = false;
-    scene.add(aura, arrow, robot, movingBook);
+    lift = new T.Group();
+    for (const x of [-0.114, 0.114]) {
+      box(lift, brass, x, -0.025, 0, 0.054, 0.034, 0.33);
+    }
+    box(lift, lacquer, 0, 0.017, -0.14, 0.29, 0.090, 0.035);
+    liftArm = new T.Mesh(unit, gold);
+    lift.visible = liftArm.visible = false;
+    scene.add(aura, arrow, robot, lift, liftArm);
     for (let i = 0; i < 42; i++) {
       const spark = new T.Mesh(sparkShape, i % 4 ? sparkGold : sparkMint);
       spark.visible = false;
@@ -301,13 +270,11 @@ export function createRoom(canvas, tiles, markers, onShelf) {
   function draw() {
     if (!level || !state) return;
     if (renderer) {
-      if (storyShot === 2 && !props.book.visible && pullbackAspect === null) {
-        const book = tableBooks.find(entry => entry.code === 0);
-        bookLabel.hidden = !book?.mesh.visible;
-        if (book?.mesh.visible) {
-          const { x, y, z } = book.mesh.position;
-          position(bookLabel, x, z, y + 0.18);
-        }
+      bookLabel.hidden = storyShot !== 2 || heldBook || loaded.has(0) || pullbackAspect !== null;
+      if (!bookLabel.hidden) {
+        const { x, y, z } = stacks.top(0);
+        position(bookLabel, x, z, y + 0.10);
+        bookLabel.style.top = `max(35px, ${bookLabel.style.top})`;
       }
       renderer.render(scene, camera);
       return;
@@ -343,14 +310,14 @@ export function createRoom(canvas, tiles, markers, onShelf) {
       } else if (storyShot) {
         const storyAspect = pullbackAspect ?? aspect;
         const wide = storyAspect > 1.42;
-        const storyFocus = T.MathUtils.lerp(wide ? 2.93 : 1.71, wide ? 3.48 : 2.48, storyReveal);
-        const storyHalf = Math.max(T.MathUtils.lerp(1.54 + .18*(1-storyArrival), 1.64, storyReveal),
-          T.MathUtils.lerp(1.78, 2.58, storyReveal) / storyAspect);
+        const storyFocus = T.MathUtils.lerp(wide ? 2.88 : 1.89, wide ? 3.07 : 2.14, storyReveal);
+        const storyHalf = Math.max(T.MathUtils.lerp(1.62 + .18*(1-storyArrival), 1.72, storyReveal),
+          T.MathUtils.lerp(1.87, 2.28, storyReveal) / storyAspect);
         camera.position.set(T.MathUtils.lerp(storyFocus, gameX, pullbackProgress),
           T.MathUtils.lerp(T.MathUtils.lerp(2.42, 2.83, storyReveal), 15.2, pullbackProgress),
           T.MathUtils.lerp(8.18, midY + 10.4, pullbackProgress));
         look.set(T.MathUtils.lerp(storyFocus, midX, pullbackProgress),
-          T.MathUtils.lerp(T.MathUtils.lerp(1.22, 1.03, storyReveal), 0.19, pullbackProgress),
+          T.MathUtils.lerp(T.MathUtils.lerp(1.26, 1.22, storyReveal), 0.19, pullbackProgress),
           T.MathUtils.lerp(1.77, midY, pullbackProgress));
         const minimumWidth = T.MathUtils.lerp(storyHalf * storyAspect, half * aspect, pullbackProgress);
         half = Math.max(T.MathUtils.lerp(storyHalf, half, pullbackProgress), minimumWidth / aspect);
@@ -386,19 +353,26 @@ export function createRoom(canvas, tiles, markers, onShelf) {
     if (renderer) {
       if (room) scene.remove(room);
       stacks?.dispose();
-      for (const shelf of shelfBooks.values()) shelf.ring.material.dispose();
+      for (const ring of shelfBooks.values()) ring.material.dispose();
       room = new T.Group();
       scene.add(room);
     }
     shelfButtons.clear();
     shelfBooks.clear();
-    tableBooks.length = 0;
+    cargo.clear();
+    heldBook = false;
     routeMarks.length = 0;
     if (bookrin) bookrin.visible = false;
     if (libel) libel.visible = false;
     bookLabel.hidden = true;
     bookLabel.textContent = level.books[0].title;
     loaded.clear();
+    const codes = Object.values(level.shelves);
+    const columns = Math.min(4, codes.length);
+    for (const [index, code] of codes.entries()) {
+      cargo.set(code, new T.Vector3((index % columns - (columns - 1) / 2) * 0.203, 0,
+        codes.length <= 4 ? 0 : (Math.floor(index / columns) - 0.5) * 0.205));
+    }
     targetShelf = null;
     readingBook = null;
     const grid = document.createDocumentFragment();
@@ -481,21 +455,17 @@ export function createRoom(canvas, tiles, markers, onShelf) {
             box(room, lacquer, x + side * 0.41, 0.33, y - 0.36, 0.066, 0.63, 0.31);
           }
           box(room, darkWood, x, 0.3, y - 0.47, 0.84, 0.59, 0.08);
-          box(room, lacquer, x, 0.16, y - 0.37, 0.84, 0.065, 0.29);
+          box(room, lacquer, x, 0.13, y - 0.37, 0.84, 0.055, 0.31);
+          box(room, lacquer, x, 0.34, y - 0.37, 0.84, 0.035, 0.31);
           box(room, lacquer, x, 0.62, y - 0.37, 0.9, 0.06, 0.34);
           box(room, gold, x, 0.625, y - 0.19, 0.86, 0.022, 0.017);
-          for (let i = 0; i < 3; i++) {
-            const cover = coverColors[(code + i * 3) % coverColors.length];
-            makeUprightBook(room, cover, x - 0.29 + 0.112 * i, 0.33, y - 0.36, 0.79 + (i % 2) * 0.08);
-          }
-          const restored = makeUprightBook(room, mats[code], x + 0.22, 0.36, y - 0.36);
           const ring = new T.Mesh(arrivalRing, new T.MeshBasicMaterial({
             color: '#f7d27c', side: T.DoubleSide, transparent: true, opacity: 0, depthWrite: false, toneMapped: false,
           }));
           ring.rotation.x = -Math.PI / 2;
           ring.position.set(x, 0.057, y);
           room.add(ring);
-          shelfBooks.set(cell, { restored, ring });
+          shelfBooks.set(cell, ring);
         } else {
           box(room, rugEdge, x, 0.001, y, 0.925, 0.018, 0.925);
           box(room, rug, x, 0.011, y, 0.88, 0.012, 0.88);
@@ -555,12 +525,15 @@ export function createRoom(canvas, tiles, markers, onShelf) {
     if (renderer) {
       if (syncStacks && stacks) {
         stacks.reset();
-        for (const id of next.returned) stacks.travel(level.shelves[id],level.positions.get(id),1);
+        for (const id of next.returned) {
+          const code = level.shelves[id];
+          stacks.deposit(code, cargoPosition(code), robot.rotation.y, level.positions.get(id), 1);
+        }
       }
       key.intensity = 2.5;
       if (readingBook) setReadingBook(showReadingBook && state.returned.size === level.books.length ? 1 : 0);
       aura.material.color.set('#dcc17f');
-      movingBook.visible = false;
+      lift.visible = liftArm.visible = false;
       for (const spark of sparks) spark.visible = false;
     }
     for (const [id, label] of shelfButtons) {
@@ -568,36 +541,36 @@ export function createRoom(canvas, tiles, markers, onShelf) {
       label.classList.toggle('visited', done);
       label.classList.toggle('target', id === targetShelf && !done);
     }
-    for (const [id, { restored, ring }] of shelfBooks) {
-      restored.visible = state.returned.has(id);
+    for (const [id, ring] of shelfBooks) {
       ring.scale.setScalar(0.44);
-      ring.material.opacity = id === targetShelf && !restored.visible ? 0.85 : 0;
+      ring.material.opacity = id === targetShelf && !state.returned.has(id) ? 0.85 : 0;
     }
-    refreshBooks();
+    syncCargo();
 
     draw();
   }
 
-  function refreshBooks() {
-    for (const { mesh, code, origin, yaw } of tableBooks) {
-      mesh.visible = !loaded.has(code);
-      if (!mesh.visible) continue;
-      mesh.position.copy(origin);
-      mesh.rotation.set(0, yaw, 0);
-      mesh.scale.setScalar(.79);
-    }
-    refreshCargo();
+  function cargoPosition(code) {
+    return carrier.localToWorld(trayPosition.copy(cargo.get(code)));
   }
 
-  function refreshCargo() {
-    const delivered = new Set([...state.returned].map(id => level.shelves[id]));
-    let slot = 0;
-    for (const [code, book] of cargo) {
-      book.visible = loaded.has(code) && !delivered.has(code);
-      if (!book.visible) continue;
-      book.position.set((slot % 2 ? 0.08 : -0.08), Math.floor(slot / 2) * 0.065, 0);
-      book.scale.set(0.39, 0.72, 0.61);
-      slot++;
+  function positionLift(position, yaw) {
+    lift.visible = liftArm.visible = true;
+    lift.position.copy(position);
+    lift.rotation.y = yaw;
+    carrier.localToWorld(armAnchor.set(0, -0.085, 0.15));
+    armAxis.subVectors(lift.position, armAnchor);
+    liftArm.position.copy(armAnchor).addScaledVector(armAxis, 0.5);
+    liftArm.scale.set(0.048, Math.max(0.01, armAxis.length()), 0.063);
+    liftArm.quaternion.setFromUnitVectors(up, armAxis.normalize());
+  }
+
+  function syncCargo(skip) {
+    if (!renderer) return;
+    for (const [id, code] of Object.entries(level.shelves)) {
+      if (id !== skip && loaded.has(code) && !state.returned.has(id)) {
+        stacks.load(code, cargoPosition(code), robot.rotation.y, 1);
+      }
     }
   }
 
@@ -609,7 +582,7 @@ export function createRoom(canvas, tiles, markers, onShelf) {
       props.scenery.visible = true;
       props.scenery.position.set(3.5,1.91,-.65);
       props.scenery.scale.set(1,.47,1);
-      props.daylight(0);
+      props.nightfall(0);
       key.color.set('#ffd09d');
       arrow.visible = false;
       robot.visible = false;
@@ -626,12 +599,7 @@ export function createRoom(canvas, tiles, markers, onShelf) {
           // The row sways towards the waiting hands, lands, and stays settled.
           const catchBeat = reduced ? 0 : Math.sin(Math.PI*T.MathUtils.smoothstep(progress,.36,2.0));
           const stride = Math.sin(progress*2.65);
-          const stack = tableBooks.filter(entry => entry.code === 5);
-          stacks.sway(5,catchBeat);
-          stack.forEach(({mesh,origin},i) => {
-            mesh.rotation.z = -.16*catchBeat*(i+1);
-            mesh.position.x = origin.x + .23*catchBeat*(i+1);
-          });
+          stacks.sway(5, catchBeat);
           bookrin.position.set(2.32 + stride * .22 + catchBeat*.17,
             .025 + Math.abs(stride)*.05 + catchBeat*.08, 1.85);
           bookrin.rotation.set(-.10*catchBeat, Math.cos(progress*2.65)*.15, -.13*stride-.2*catchBeat);
@@ -684,8 +652,8 @@ export function createRoom(canvas, tiles, markers, onShelf) {
         0.05 + 0.06 * Math.sin(Math.PI * storyReveal), 2.17);
       if (t >= 0.31) {
         robot.visible = true;
-        robot.position.set(T.MathUtils.lerp(0.55, state.x, entry),
-          0.057 + Math.sin(Math.PI * entry) * 0.12, T.MathUtils.lerp(3.48, state.y, entry));
+        robot.position.set(state.x,
+          0.057 + Math.sin(Math.PI * entry) * 0.12, T.MathUtils.lerp(state.y + .52, state.y, entry));
         robot.rotation.y = T.MathUtils.lerp(0.26, 0, entry);
       }
       layout(false);
@@ -694,11 +662,13 @@ export function createRoom(canvas, tiles, markers, onShelf) {
 
   function openEncyclopedia(duration) {
     if (!renderer) { fallbackPage = true; fallbackScenery(fallback,2,true); return Promise.resolve(); }
-    const entry = tableBooks.find(b => b.code === 0);
+    const top = stacks.top(0);
+    const liftPosition = new T.Vector3();
+    heldBook = true;
     const lifted = new T.Vector3(1.69,1.69,1.96);
     const finish = () => {
       if (!renderer) return;
-      entry.mesh.visible = false;
+      stacks.inspect(0, false);
       props.book.position.copy(lifted);
       props.book.scale.setScalar(1.36);
       props.unfold(1);
@@ -709,9 +679,9 @@ export function createRoom(canvas, tiles, markers, onShelf) {
     return play(duration,new AbortController().signal,t => {
       if (!renderer) return;
       const lift=T.MathUtils.smootherstep(t,0,.5);
-      entry.mesh.position.lerpVectors(entry.origin,lifted,lift);
-      entry.mesh.visible=t<.45;
-      props.book.position.copy(entry.mesh.position);
+      liftPosition.lerpVectors(top, lifted, lift);
+      stacks.inspect(0, t < 0.45, liftPosition);
+      props.book.position.copy(liftPosition);
       props.book.scale.setScalar(1.36);
       props.unfold(T.MathUtils.smootherstep(t,.44,1));
       if (t>=.45) bookLabel.hidden=true;
@@ -754,6 +724,7 @@ export function createRoom(canvas, tiles, markers, onShelf) {
       libel.position.set(T.MathUtils.lerp(2.96, 3.23, stepAside), 0.043 + lift,
         T.MathUtils.lerp(2.17, 3.41, stepAside));
       robot.rotation.y = Math.PI / 2 * T.MathUtils.smoothstep(t, 0.39, 0.94);
+      syncCargo();
       arrow.visible = t > 0.46;
       routeMarks.forEach(mark => { mark.visible = t > 0.46; });
       routeInk.opacity = 0.76 * T.MathUtils.smoothstep(t, 0.46, 0.87);
@@ -763,66 +734,46 @@ export function createRoom(canvas, tiles, markers, onShelf) {
 
   function handoff(duration, story) {
     const codes = Object.values(level.shelves);
-    const books = codes.map(code => tableBooks.find(entry => entry.code === code)).filter(Boolean);
     const finish = () => {
       codes.forEach(code => loaded.add(code));
       paint(state);
+      if (renderer && story) { robot.rotation.y = 0; syncCargo(); draw(); }
     };
     if (!renderer) {
       finish();
       return Promise.resolve();
     }
-    const target = new T.Vector3();
-    const held = new T.Vector3(1.94, 0.69, 2.49);
-    const signal = new AbortController().signal;
-    const popPosition = props.book.position.clone();
-    return play(duration, signal, t => {
+    const inspection = props.book.position.clone();
+    const returning = new T.Vector3();
+    return play(duration, new AbortController().signal, t => {
       if (!renderer) return;
       if (story) {
-        props.unfold(1 - T.MathUtils.smootherstep(t,0,.23));
-        if (t<.23) return;
-        books[0].mesh.visible = !loaded.has(codes[0]);
-        t = (t-.23)/.77;
-      }
-      books.forEach(({ mesh, code, origin, yaw }, index) => {
-        const flight = T.MathUtils.clamp((t - index * 0.05) / ((story ? 0.8 : 0.97) - (books.length - 1) * 0.05), 0, 1);
-        if (flight === 0) return;
-        if (flight === 1) {
-          if (!loaded.has(code)) {
-            loaded.add(code);
-            mesh.visible = false;
-            refreshCargo();
-          }
+        const fold = T.MathUtils.smoothstep(t, 0, 0.18);
+        props.unfold(1 - fold);
+        if (t < 0.36) {
+          const slide = T.MathUtils.smoothstep(t, 0.18, 0.36);
+          stacks.inspect(0, fold >= 1, returning.lerpVectors(inspection, stacks.top(0), slide));
           return;
         }
-        cargo.get(code).parent.getWorldPosition(target);
-        const halfway = story && flight < 0.55;
-        const stage = story ? (halfway ? flight / 0.49 : (flight - 0.60) / 0.40) : flight;
-        const ease = T.MathUtils.smoothstep(stage, 0, 1);
-        const from = story ? (halfway ? popPosition : held) : origin;
-        const to = halfway ? held : target;
-        mesh.position.lerpVectors(from, to, ease);
-        mesh.position.y += Math.sin(Math.PI * ease) * (story ? 0.36 : 0.64);
-        mesh.rotation.set(0.24 * Math.sin(flight * Math.PI), T.MathUtils.lerp(yaw, robot.rotation.y, flight), 0);
-        mesh.scale.setScalar(T.MathUtils.lerp(1, 0.66, flight));
-      });
-      if (story) {
-        bookrin.rotation.z = Math.sin(Math.PI * t) * 0.13;
-        const burst = Math.max(0, (t - 0.80) * 5);
-        if (burst > 0) {
-          cargo.get(codes[0]).getWorldPosition(target);
-          for (let i = 0; i < 9; i++) {
-            const spark = sparks[i];
-            const spin = i / 9 * Math.PI * 2;
-            spark.visible = burst < 1;
-            spark.position.set(target.x + Math.cos(spin) * (0.09 + 0.31 * burst),
-              target.y + 0.09 + burst * (0.19 + i % 3 * 0.10),
-              target.z + Math.sin(spin) * (0.09 + 0.31 * burst));
-            spark.scale.setScalar(0.036 * (1 - burst));
-          }
+        t = (t - 0.36) / 0.64;
+      }
+      const front = story ? 0 : Math.PI / 2;
+      robot.rotation.y = front + Math.sin(Math.PI * t) * (story ? 1.92 : -0.68);
+      let lifting = false;
+      for (const [index, code] of codes.entries()) {
+        const progress = t * codes.length - index;
+        const pack = T.MathUtils.smootherstep(progress, 0.08, 0.89);
+        const tray = cargoPosition(code);
+        stacks.load(code, tray, robot.rotation.y, pack);
+        if (progress >= 0 && progress < 0.95) {
+          liftPosition.lerpVectors(stacks.base(code), tray, pack);
+          liftPosition.y += Math.sin(Math.PI * pack) * 0.17;
+          positionLift(liftPosition, robot.rotation.y);
+          lifting = true;
         }
       }
-      aura.material.color.set(t > 0.79 ? '#dbffa7' : '#dcc17f');
+      if (!lifting) lift.visible = liftArm.visible = false;
+      aura.material.color.set(t > 0.82 ? '#dbffa7' : '#dcc17f');
     }, finish);
   }
 
@@ -852,47 +803,27 @@ export function createRoom(canvas, tiles, markers, onShelf) {
   function animate(previous, next, settled, duration, signal) {
     const fromAngle = previous.facing * Math.PI / 2;
     const turn = (next.facing - previous.facing + 6) % 4 - 2;
-    const shelf = shelfBooks.get(settled);
-    if (shelf) {
-      movingBook.children.forEach((book, index) => { book.visible = index === level.shelves[settled]; });
-    }
-    function bookArc(t, target) {
-      target.set(T.MathUtils.lerp(cargoOrigin.x, next.x + 0.22, t),
-        T.MathUtils.lerp(cargoOrigin.y, 0.36, t) + 0.67 * Math.sin(t * Math.PI),
-        T.MathUtils.lerp(cargoOrigin.z, next.y - 0.36, t));
-    }
+    const ring = shelfBooks.get(settled);
+    const code = level.shelves[settled];
     return play(duration, signal, t => {
-      const movement = settled ? Math.min(1, t / 0.41) : t;
-      const ease = movement * movement * (3 - 2 * movement);
+      const movement = settled ? Math.min(1, t / 0.43) : t;
+      const ease = T.MathUtils.smoothstep(movement, 0, 1);
       pose(T.MathUtils.lerp(previous.x, next.x, ease), T.MathUtils.lerp(previous.y, next.y, ease),
-        fromAngle + turn * Math.PI / 2 * ease, Math.sin(movement * Math.PI) * 0.095);
-      if (!renderer || !shelf || t < 0.38) return;
-      const flight = Math.min(1, (t - 0.38) / 0.29);
-      stacks.travel(level.shelves[settled],level.positions.get(settled),T.MathUtils.smoothstep(t,.47,.98));
-      const delivered = cargo.get(level.shelves[settled]);
-      delivered.getWorldPosition(cargoOrigin);
-      delivered.visible = false;
-      aura.material.color.set('#d5ffad');
-      movingBook.visible = flight < 1;
-      bookArc(flight, movingBook.position);
-      movingBook.rotation.set(0.16 * Math.sin(flight * Math.PI), flight * Math.PI * 2, 0.27 * Math.sin(flight * Math.PI));
-      shelf.restored.visible = flight >= 1;
-      for (let i = 0; i < 14; i++) {
-        const spark = sparks[i];
-        const tail = flight - i * 0.038;
-        spark.visible = tail >= 0 && flight < 1;
-        if (!spark.visible) continue;
-        bookArc(tail, spark.position);
-        spark.position.x += Math.sin(i * 2.42) * i * 0.008;
-        spark.position.y += Math.cos(i * 2.42) * i * 0.011;
-        spark.scale.setScalar(0.036 - i * 0.0015);
-        spark.rotation.z = t * 5 + i;
-      }
-      if (flight >= 1) {
-        const pulse = T.MathUtils.smoothstep(t,.67,1);
-        shelf.ring.scale.setScalar(0.23 + pulse * 0.44);
-        shelf.ring.material.opacity = (1 - pulse) * 0.89;
-      }
+        fromAngle + turn * Math.PI / 2 * ease, Math.sin(movement * Math.PI) * 0.070);
+      if (!renderer) return;
+      syncCargo(settled);
+      if (!ring) return;
+      const unload = T.MathUtils.smoothstep(t, 0.43, 0.98);
+      const tray = cargoPosition(code);
+      stacks.deposit(code, tray, robot.rotation.y, next, unload);
+      const slide = T.MathUtils.smoothstep(unload, 0, 0.86);
+      liftPosition.set(next.x, 0.34, next.y - 0.36).lerp(tray, 1 - slide);
+      liftPosition.y += Math.sin(Math.PI * slide) * 0.18;
+      if (unload > 0 && unload < 0.93) positionLift(liftPosition, robot.rotation.y * (1 - slide));
+      else lift.visible = liftArm.visible = false;
+      const glow = Math.sin(Math.PI * T.MathUtils.smoothstep(t, 0.59, 1));
+      ring.scale.setScalar(0.28 + 0.40 * t);
+      ring.material.opacity = glow * 0.86;
     }, () => paint(next, false, false));
   }
 
@@ -911,7 +842,7 @@ export function createRoom(canvas, tiles, markers, onShelf) {
     if (robot) robot.visible=aura.visible=arrow.visible=true;
   }
 
-  function readingMorning(duration,signal) {
+  function readingNight(duration,signal) {
     storyShot=3;
     markStep();
     if (!renderer) { fallbackScenery(fallback,3,true); layout(); return Promise.resolve(); }
@@ -932,12 +863,12 @@ export function createRoom(canvas, tiles, markers, onShelf) {
     arrow.visible=aura.visible=false;
     const from=robot.position.clone();
     const seat=new T.Vector3(x-.98,.064,z+.44);
-    const warm=new T.Color('#ffdfab'), daylight=new T.Color('#fff0c6');
+    const warm = new T.Color('#ffdfab'), lamplight = new T.Color('#ffd399');
     return play(duration,signal,t=>{
       if (!renderer) return;
       endFocus=T.MathUtils.smootherstep(t,0,.80);
-      props.daylight(T.MathUtils.smoothstep(t,.14,.76));
-      key.color.lerpColors(warm,daylight,endFocus);
+      props.nightfall(T.MathUtils.smoothstep(t,.14,.76));
+      key.color.lerpColors(warm, lamplight, endFocus);
       robot.position.lerpVectors(from,seat,endFocus);
       robot.rotation.y=.36*(1-endFocus);
       props.unfold(T.MathUtils.smootherstep(t,.40,.84));
@@ -945,7 +876,7 @@ export function createRoom(canvas, tiles, markers, onShelf) {
     },()=>layout());
   }
 
-  function endMorning() {
+  function endReadingClub() {
     leaveStory();
     paint(state);
     layout();
@@ -972,7 +903,7 @@ export function createRoom(canvas, tiles, markers, onShelf) {
       destinations.forEach(([id, { x, y }], index) => {
         const phase = Math.max(0, Math.min(1, (t - index * 0.042) / 0.71));
         const strength = Math.sin(phase * Math.PI);
-        const ring = shelfBooks.get(id).ring;
+        const ring = shelfBooks.get(id);
         ring.material.opacity = strength * 0.95;
         ring.scale.setScalar(0.2 + 0.56 * phase);
         for (let j = 0; j < 6; j++) {
@@ -988,5 +919,5 @@ export function createRoom(canvas, tiles, markers, onShelf) {
       });
     }, () => paint(state)).finally(() => board.classList.remove('celebrating'));
   }
-  return { hasCargo: code => loaded.has(code), setLevel, opening, introduceRobot, openEncyclopedia, handoff, pullBack, paint, animate, celebrate, markStep, readingMorning, endMorning, target };
+  return { hasCargo: code => loaded.has(code), setLevel, opening, introduceRobot, openEncyclopedia, handoff, pullBack, paint, animate, celebrate, markStep, readingNight, endReadingClub, target };
 }

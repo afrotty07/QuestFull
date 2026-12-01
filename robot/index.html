@@ -6,15 +6,14 @@
   <meta name="theme-color" content="#122b32">
   <title>お片づけロボット｜星あかりの図書館</title>
   <link rel="icon" href="assets/owl.webp">
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
   <script src="vendor/blockly_compressed.js" defer></script>
   <script src="vendor/ja.js" defer></script>
-  <script type="module" src="game.js?v=5"></script>
+  <script type="module" src="game.js?v=6"></script>
 </head>
 <body>
 <header class="site-header">
   <div class="brand"><span class="emblem" aria-hidden="true">✦</span><div><span>星あかりの図書館</span><h1>お片づけロボット</h1></div></div>
-  <a href="../story/">3Dストーリー版 <span aria-hidden="true">↗</span></a>
 </header>
 <main id="game" class="opening-view entry-layout">
   <div class="reveal-row">
@@ -43,11 +42,11 @@
         <canvas id="room" aria-hidden="true"></canvas>
         <div id="tiles" aria-hidden="true"></div>
         <div id="markers" aria-label="本棚"></div>
-        <p id="scene-time">読書会の前日<span>夕ぐれの図書館</span></p>
+        <p id="scene-time">読書会まであと少し<span>夕ぐれの図書館</span></p>
         <section id="opening" aria-labelledby="story-title">
           <div class="story-character"><img id="story-portrait" src="../assets/bookrin-worried.webp" alt="" width="55" height="55"><strong id="story-speaker">ぶっくりん</strong></div>
-          <h2 id="story-title">明日の読書会がピンチ！</h2>
-          <p id="story-line" aria-live="polite">わっ、くずれる！ 明日の読書会の机に、まだ300冊もあるよ。これじゃ、本を開く場所がないよ！</p>
+          <h2 id="story-title">今夜の読書会がピンチ！</h2>
+          <p id="story-line" aria-live="polite">わっ、くずれる！ もうすぐ星あかりの読書会なのに、机にまだ300冊もあるよ。このままじゃ本を開く場所がないよ！</p>
           <button type="button" class="primary" id="opening-next" disabled>リベルくんに相談する →</button>
         </section>
       </div>
@@ -56,10 +55,11 @@
           <div class="status-panel">
             <p id="status" role="status">図書館を開いています…</p>
             <dl class="counts">
-              <div><dt>届けた見本</dt><dd id="returned"></dd></div>
+              <div><dt>たなに届けた本</dt><dd id="returned"></dd></div>
+              <div><dt>ロボットの荷物</dt><dd id="on-tray"></dd></div>
               <div><dt>机にのこった本</dt><dd id="remaining"></dd></div>
             </dl>
-            <details id="bag" open><summary>この部屋の見本と行き先</summary><ul id="bag-list"></ul></details>
+            <details id="bag" open><summary>運ぶ本と行き先</summary><ul id="bag-list"></ul></details>
           </div>
         </div>
       </div>
@@ -103,10 +103,10 @@
     <button type="button" data-choice="1"><b>1類　哲学</b><span>心や考え方</span></button>
     <button type="button" data-choice="2"><b>2類　歴史</b><span>むかしのこと</span></button>
   </div>
-  <button type="button" id="class-send" class="primary" hidden>2類の本をロボットにのせる →</button>
+  <button type="button" id="class-send" class="primary" hidden>1類と2類の本を積みこむ →</button>
 </dialog>
 <dialog id="compare" aria-labelledby="compare-title">
-  <p class="librarian">リベルくん</p><h2 id="compare-title">2冊とも、とどいた！</h2>
+  <p class="librarian">リベルくん</p><h2 id="compare-title">1類も2類も、とどいた！</h2>
   <p>きみの「前へ進む → 前へ進む」で大成功！　同じ道を、もっと短い書き方でも走れるよ。</p>
   <p><strong>for（フォー）</strong> は「くり返す」。スタートにもどって、ブロックを組みなおそう。</p>
   <button type="button" class="primary" id="try-loop">同じ道を for で試す →</button>
@@ -116,6 +116,12 @@
   <h2 id="complete-title"></h2>
   <p id="complete-line"></p>
   <div id="complete-learning"><strong>リベルくん</strong><p></p></div>
+  <button type="button" id="gift" class="primary" hidden>お礼のキーワードを受け取る ✦</button>
+  <div id="prize" hidden tabindex="-1">
+    <small>ぶっくりんからのお礼のキーワード</small>
+    <strong>グローバル</strong>
+    <span>キーワードをスタンプラリーに入力しよう！</span>
+  </div>
   <button type="button" id="continue" class="primary"></button>
   <form method="dialog"><button>片づいた部屋を見る</button></form>
 </dialog>

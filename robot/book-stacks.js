@@ -1,6 +1,6 @@
 // Volumes share three instanced meshes. Even the largest pile needs only three draws.
 import * as T from '../flight/vendor/three-r187.min.js';
-import { companions } from './levels.js?v=5';
+import { bookCounts } from './levels.js?v=6';
 
 export function makeBookStacks(level, room, colors, tabletop) {
   const groups = new Map();
@@ -24,10 +24,10 @@ export function makeBookStacks(level, room, colors, tabletop) {
     const x = center + (col - (columns - 1) / 2) * stepX + (row - 0.5) * stepX * 0.35;
     const z = first.y + (row ? 0.206 : -0.202);
     const items = [];
-    for (let i = 0; i < companions[code]; i++) {
+    for (let i = 0; i < bookCounts[code]; i++) {
       const seed = (i + 3) * (code + 9);
       const lean =
-        (0.075 * Math.sin(code * 1.82 + 0.7) * i) / companions[code] + 0.035 * Math.sin(i * 0.19 + code);
+        (0.075 * Math.sin(code * 1.82 + 0.7) * i) / bookCounts[code] + 0.035 * Math.sin(i * 0.19 + code);
       const item = {
         id: books.length,
         x: x + lean + 0.026 * Math.sin(seed * 0.88),
@@ -43,7 +43,8 @@ export function makeBookStacks(level, room, colors, tabletop) {
     }
     groups.set(code, {
       items,
-      top: new T.Vector3(items.at(-1).x, tabletop + items.length * stepHeight + 0.05, z),
+      base: new T.Vector3(x, tabletop, z),
+      top: new T.Vector3(items.at(-1).x, items.at(-1).y, items.at(-1).z),
     });
   }
   const unit = new T.BoxGeometry();
@@ -58,8 +59,8 @@ export function makeBookStacks(level, room, colors, tabletop) {
   const tint = new T.Color();
   const bindings = ['#22545a', '#bc6654', '#334d73', '#d29444', '#75455e', '#577046', '#7b6b96'];
   for (const [code, group] of groups) {
-    for (const item of group.items) {
-      const base = item.id % 4 ? bindings[(item.id + code) % bindings.length] : colors[code];
+    for (const [index, item] of group.items.entries()) {
+      const base = index < group.items.length - 1 && item.id % 4 ? bindings[(item.id + code) % bindings.length] : colors[code];
       parts[0].setColorAt(item.id, tint.set(base));
     }
   }
@@ -81,28 +82,58 @@ export function makeBookStacks(level, room, colors, tabletop) {
   function touch() {
     for (const mesh of parts) mesh.instanceMatrix.needsUpdate = true;
   }
-  function travel(code, goal, progress) {
-    const group = groups.get(code);
-    for (const [i, item] of group.items.entries()) {
-      // The top books leave first, following the guide volume in short waves.
-      const delay = ((group.items.length - 1 - i) / group.items.length) * 0.4;
-      const t = T.MathUtils.smootherstep(progress, delay, delay + 0.6);
-      const shelfX = goal.x - 0.35 + (i % 15) * 0.05;
-      const shelfY = 0.65 + item.w * 0.32;
-      const shelfZ = goal.y - 0.49 + Math.floor(i / 15) * 0.12;
-      const arc = Math.sin(Math.PI * t);
-      place(
-        item,
-        T.MathUtils.lerp(item.x, shelfX, t) + arc * 0.11 * Math.sin(i * 2),
-        T.MathUtils.lerp(item.y, shelfY, t) + arc * (0.78 + (i % 4) * 0.1),
-        T.MathUtils.lerp(item.z, shelfZ, t) + arc * 0.14 * Math.cos(i),
-        T.MathUtils.lerp(item.yaw, Math.PI, t) + arc * 0.8,
-        (t * Math.PI) / 2,
-        1 - 0.36 * t,
-      );
+  const offsetInLoad = new T.Vector3();
+  const moving = new T.Vector3();
+  const station = new T.Vector3();
+
+  function packedPosition(center, yaw, index) {
+    const x = (index % 2 - 0.5) * 0.078;
+    const z = (Math.floor(index / 2) % 2 - 0.5) * 0.092;
+    const y = 0.007 + Math.floor(index / 4) * 0.020;
+    offsetInLoad.set(x, y, z);
+    offsetInLoad.applyAxisAngle(T.Object3D.DEFAULT_UP, yaw);
+    return moving.copy(center).add(offsetInLoad);
+  }
+
+  function inspect(code, visible, position = groups.get(code).top) {
+    const book = groups.get(code).items.at(-1);
+    place(book, position.x, position.y, position.z, book.yaw, 0, visible ? 1 : 0);
+    touch();
+  }
+
+  function load(code, tray, yaw, progress) {
+    const { items } = groups.get(code);
+    for (const [index, item] of items.entries()) {
+      const packed = packedPosition(tray, yaw, index);
+      place(item, T.MathUtils.lerp(item.x, packed.x, progress),
+        T.MathUtils.lerp(item.y, packed.y, progress) + Math.sin(Math.PI * progress) * 0.17,
+        T.MathUtils.lerp(item.z, packed.z, progress),
+        T.MathUtils.lerp(item.yaw, yaw, progress), 0, T.MathUtils.lerp(1, 0.30, progress));
     }
     touch();
   }
+
+  function deposit(code, tray, yaw, goal, progress) {
+    const { items } = groups.get(code);
+    // Raise the entire load out of the tray, then lower it into the labeled bay.
+    const slide = T.MathUtils.smoothstep(progress, 0, 0.86);
+    const shelving = T.MathUtils.smoothstep(progress, 0.80, 1);
+    station.set(goal.x, 0.34, goal.y - 0.36);
+    station.lerp(tray, 1 - slide);
+    station.y += Math.sin(Math.PI * slide) * 0.18;
+    for (const [index, item] of items.entries()) {
+      const packed = packedPosition(station, yaw * (1 - slide), index);
+      const shelfX = goal.x - 0.36 + (index % 15) * 0.051;
+      const row = Math.floor(index / 15);
+      const shelfY = 0.20 + (row % 2) * 0.21;
+      const shelfZ = goal.y - 0.39 + Math.floor(row / 2) * 0.09;
+      place(item, T.MathUtils.lerp(packed.x, shelfX, shelving),
+        T.MathUtils.lerp(packed.y, shelfY, shelving), T.MathUtils.lerp(packed.z, shelfZ, shelving),
+        yaw * (1 - slide), shelving * Math.PI / 2, T.MathUtils.lerp(0.30, 0.43, shelving));
+    }
+    touch();
+  }
+
   function reset() {
     for (const b of books) place(b, b.x, b.y, b.z, b.yaw, 0, 1);
     touch();
@@ -119,7 +150,10 @@ export function makeBookStacks(level, room, colors, tabletop) {
   return {
     sway,
     top: (code) => groups.get(code).top,
-    travel,
+    base: (code) => groups.get(code).base,
+    inspect,
+    load,
+    deposit,
     reset,
     dispose() {
       for (const mesh of parts) {

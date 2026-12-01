@@ -387,3 +387,22 @@ h2 { font-size: 1.22rem; line-height: 1.25; }
 #map:has(.fallback-scene:not([hidden])) #markers { visibility: hidden; }
 #scene-time { z-index: 2; }
 @media(max-width:700px) { .fallback-scene { height: calc(100% - 242px); } }
+.counts { grid-template-columns: repeat(3,minmax(0,1fr)); }
+#prize {
+  margin: 12px 0;
+  padding: 11px 14px;
+  display: grid;
+  gap: 2px;
+  text-align: center;
+  border: 1px solid #ac7935;
+  border-radius: 8px;
+  color: #3c2915;
+  background: linear-gradient(145deg, #fff4d4, #ffd77c);
+}
+#prize strong { font-size: clamp(1.95rem,4vw,3.2rem); line-height: 1.24; letter-spacing: .05em; }
+#prize span { font-size: .94rem; }
+#gift { display: block; margin: 0 0 8px; }
+#complete.finale { max-height: calc(100dvh - 42px); }
+@media (max-width:700px) {
+  #complete.finale { max-height: 55dvh; }
+}
