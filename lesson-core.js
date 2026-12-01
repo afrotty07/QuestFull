@@ -27,6 +27,26 @@
     [96, 94],
   ];
   const homeShelf = 3;
+  const classes = [
+    { name: '百科事典など', titles: ['こども百科事典', '図書館のひみつ', 'ものしり事典'] },
+    { name: '考え方・心', titles: ['心ってなんだろう', '考えるって何だろう', '生き方のヒント'] },
+    { name: '歴史・地理', titles: ['昔のくらし', '日本の歴史', '世界の地図'] },
+    { name: '社会のしくみ', titles: ['町のしくみ', '選挙のしくみ', 'お金のしくみ', '学校のきまり', '世界のくらし', '仕事の図鑑', 'みんなの法律', '市役所の仕事', '税金のひみつ', 'お店のしくみ', '世界の学校', '子どもの権利', 'みんなの福祉'] },
+    { name: '自然・科学', titles: ['星空の図鑑', '植物のひみつ', '数のふしぎ'] },
+    { name: '技術・ものづくり', titles: ['橋はどう作る', 'ロボット工作', '電気のしくみ'] },
+    { name: '産業・仕事', titles: ['お米ができるまで', '魚をとる仕事', '電車と運輸'] },
+    { name: '芸術・スポーツ', titles: ['絵をかこう', '楽器の図鑑', 'サッカー入門'] },
+    { name: 'ことば', titles: ['ことわざ事典', '漢字のひみつ', 'はじめての英語'] },
+    { name: '文学・物語', titles: ['雨の日の冒険', '森の郵便屋さん', '虹のむこうの町'] },
+  ];
+  const readingShelves = [1, 2, 3, 9];
+  const classOfShelf = (shelf) => shelf % classes.length;
+  const classLabel = (code) => code + '類';
+  const shelfLabel = (shelf) => classLabel(classOfShelf(shelf));
+  const shelfName = (shelf) => shelfLabel(shelf) + 'のたな' +
+    (shelf === homeShelf ? '（読書会）' : ' ' + String.fromCharCode(65 + Math.floor((shelf - 1) / 10)));
+  // A 3類 book must start in a different class. Shelf 83 also belongs to 3類.
+  const classifiedRoutes = misplaced.map(([place, shelf]) => [place, shelf === 83 ? 85 : shelf]);
   const lessons = [
     { key: 'scan', line: 'どのたなを見る？ scan(1) で、まず1番のたなをえらぼう。' },
     {
@@ -43,20 +63,27 @@
     { key: 'range', line: 'scan の数字を2に変えてみよう。同じ for と if で、今度は1番と2番のたなを調べるよ。' },
     { key: 'sendhome', line: 'sendhome は「元のたなへ戻す」。これも if の中だから、まいごの本だけが帰るよ！' },
   ];
-  function makeLibrary() {
+  function makeLibrary({ classified = false } = {}) {
     const places = ['森', '海', '空', '月', '虹', '風', '雲', '花', '雨', '光'];
     const things = ['冒険', '手紙', '地図', '旅', '物語', '日記', '教室', '約束', '散歩', '発明'];
     const records = Array.from({ length: 10000 }, (_, index) => {
       const home = Math.floor(index / 100) + 1;
+      const category = classOfShelf(home);
+      const subject = classes[category].titles;
       return {
         id: index + 1,
         home,
         shelf: home,
-        title:
-          places[(home - 1) % 10] + 'の' + things[Math.floor(index / 10) % 10] + ' 第' + (index + 1) + '巻',
+        title: classified
+          ? subject[(index + Math.floor(index / 100)) % subject.length] + ' 第' + (index + 1) + '巻'
+          : places[(home - 1) % 10] + 'の' + things[Math.floor(index / 10) % 10] + ' 第' + (index + 1) + '巻',
       };
     });
-    for (const [position, shelf] of misplaced) records[(homeShelf - 1) * 100 + position - 1].shelf = shelf;
+    (classified ? classifiedRoutes : misplaced).forEach(([position, shelf], index) => {
+      const book = records[(homeShelf - 1) * 100 + position - 1];
+      book.shelf = shelf;
+      if (classified) book.title = classes[classOfShelf(homeShelf)].titles[index];
+    });
     return records;
   }
 
@@ -80,7 +107,7 @@
       })();
     }
     function isLost(book) {
-      if (book.home === book.shelf) return false;
+      if ((book.labelClass ?? book.home) === (book.shelfClass ?? book.shelf)) return false;
       result.found.push(book.id);
       return true;
     }
@@ -116,6 +143,13 @@
   globalThis.LibraryQuestLesson = Object.freeze({
     titles,
     homeShelf,
+    classes,
+    readingShelves,
+    classOfShelf,
+    classLabel,
+    shelfLabel,
+    shelfName,
+    classifiedRoutes,
     lessons,
     makeLibrary,
     validScope,

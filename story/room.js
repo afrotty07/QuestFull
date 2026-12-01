@@ -1,10 +1,11 @@
 import * as T from '../flight/vendor/three-r187.min.js';
-import { buildLibrary, v } from '../flight/library.js?v=hall1';
+import { buildLibrary, v } from '../flight/library.js?v=classes1';
 import { makeFlight, duration } from '../flight/flight.js?v=homecoming1';
 
-import { buildStacks, hallView } from './stacks.js';
+import { buildStacks, hallView } from './stacks.js?v=classes1';
 import { loadGuides } from './guides.js?v=stars1';
 
+const { classes, readingShelves, classifiedRoutes, classOfShelf, shelfLabel, shelfName } = globalThis.LibraryQuestLesson;
 const ease = T.MathUtils.smoothstep;
 const homecomingSeconds = 8.2;
 const covers = ['#355e53', '#714756', '#354f76', '#785231', '#61436d', '#3a6353', '#804d42', '#35616c'];
@@ -33,45 +34,27 @@ function box(parent, color, x, y, z, w, h, d) {
   parent.add(mesh);
   return mesh;
 }
-function spinePaint(book) {
-  return ink(768, 82, (c, w, h) => {
-    c.fillStyle = covers[book.id - 1];
-    c.fillRect(0, 0, w, h);
-    c.strokeStyle = '#e8c781';
-    c.lineWidth = 3;
-    c.strokeRect(5, 5, w - 10, h - 10);
-    c.fillStyle = '#ffefc7';
-    c.fillRect(18, 10, 60, h - 20);
-    c.fillStyle = '#24382f';
-    c.font = 'bold 47px sans-serif';
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.fillText(book.home, 48, h / 2 + 2);
-    c.textAlign = 'left';
-    c.fillStyle = '#fff5dc';
-    c.font = 'bold 50px sans-serif';
-    c.fillText(book.title, 98, h / 2 + 2, w - 139);
-    c.fillStyle = '#cfa869';
-    c.fillRect(w - 21, 9, 3, h - 18);
-  });
-}
 const counterZ = 6.7;
+const bookWidth = 0.58;
+const bookHeight = 1.09;
 function counterPosition(shelf, rank, tall) {
-  if (tall) return v(0, 0.9 + (4 - shelf) * 1.68 + rank * 0.405, counterZ);
-  return v(shelf % 2 ? -2.02 : 2.02, (shelf <= 2 ? 2.38 : 0.7) + 0.2 + 0.405 * rank, counterZ);
+  const section = readingShelves.indexOf(shelf);
+  const x = (tall ? 0 : section % 2 ? 2.03 : -2.03) + (rank - 1) * 1.13;
+  const base = tall ? 0.65 + (3 - section) * 1.68 : section < 2 ? 2.34 : 0.68;
+  return v(x, base + bookHeight / 2, counterZ);
 }
 function readingCounter(scene, books, tall) {
   const root = new T.Group();
   scene.add(root);
   const wood = '#744c3b',
     brass = '#bd9557';
-  for (const shelf of [1, 2, 3, 4]) {
-    const pos = counterPosition(shelf, 0, tall);
-    const base = pos.y - 0.205;
+  for (const shelf of readingShelves) {
+    const pos = counterPosition(shelf, 1, tall);
+    const base = pos.y - bookHeight / 2;
     box(root, '#363738', pos.x, base + 0.71, counterZ - 0.76, 3.96, 1.49, 0.11);
     box(root, wood, pos.x, base - 0.09, counterZ, 4.05, 0.18, 1.62);
     box(root, brass, pos.x, base - 0.065, counterZ + 0.815, 4.01, 0.024, 0.022);
-    const label = ink(285, 65, (c, w, h) => {
+    const label = ink(680, 65, (c, w, h) => {
       c.fillStyle = '#19383d';
       c.fillRect(0, 0, w, h);
       c.strokeStyle = '#e7c47d';
@@ -80,10 +63,10 @@ function readingCounter(scene, books, tall) {
       c.fillStyle = '#fff0c2';
       c.textAlign = 'center';
       c.textBaseline = 'middle';
-      c.font = 'bold 45px sans-serif';
-      c.fillText(shelf + '番のたな', w / 2, h / 2 + 2);
+      c.font = 'bold 43px sans-serif';
+      c.fillText(shelfLabel(shelf) + '  ' + classes[classOfShelf(shelf)].name, w / 2, h / 2 + 2, w - 35);
     });
-    panel(root, 1.22, 0.25, label, pos.x, base + 1.35, counterZ + 0.85);
+    panel(root, 2.65, 0.28, label, pos.x, base + 1.35, counterZ + 0.85);
   }
   const rise = tall ? 3.36 : 0,
     span = tall ? 4.24 : 8.4;
@@ -95,21 +78,48 @@ function readingCounter(scene, books, tall) {
   box(root, brass, 0, 4.02 + rise, counterZ, span - 0.15, 0.035, 1.68);
   box(root, wood, 0, 0.36, counterZ, span - 0.02, 0.3, 1.69);
   const sort = (book) => (book.shelf === book.home ? 0 : 1);
-  for (const shelf of [1, 2, 3, 4]) {
+  for (const shelf of readingShelves) {
     const residents = books.filter((b) => b.shelf === shelf).sort((a, b) => sort(a) - sort(b));
     residents.forEach((book, index) => {
       const group = new T.Group();
       group.position.copy(counterPosition(shelf, index, tall));
       root.add(group);
-      box(group, '#eedbb0', 0, 0, -0.025, 3.26, 0.295, 1.2);
-      for (const sign of [-1, 1]) box(group, covers[book.id - 1], 0, sign * 0.168, 0, 3.39, 0.042, 1.31);
-      box(group, covers[book.id - 1], 0, 0, 0.625, 3.38, 0.349, 0.085);
-      panel(group, 3.37, 0.353, spinePaint(book), 0, 0, 0.671);
+      const cover = covers[(book.id - 1) % covers.length];
+      box(group, '#eedbb0', 0, 0, -0.04, bookWidth - 0.10, bookHeight - 0.10, 1.04);
+      for (const side of [-1, 1]) {
+        box(group, cover, side * (bookWidth / 2 - 0.026), 0, 0, 0.052, bookHeight, 1.16);
+      }
+      box(group, cover, 0, 0, 0.55, bookWidth, bookHeight, 0.085);
+      panel(group, bookWidth, bookHeight, readingSpine(book, cover), 0, 0, 0.60);
       book.mesh = group;
       book.rest = group.position.clone();
     });
   }
   return root;
+}
+function readingSpine(book, cover) {
+  return ink(260, 490, (c, w, h) => {
+    c.fillStyle = cover;
+    c.fillRect(0, 0, w, h);
+    c.strokeStyle = '#eacb89';
+    c.lineWidth = 7;
+    c.strokeRect(8, 8, w - 16, h - 16);
+    const letters = [...book.title];
+    const step = Math.min(54, 356 / letters.length);
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillStyle = '#fff5dc';
+    c.font = 'bold ' + step + 'px sans-serif';
+    letters.forEach((letter, index) => {
+      const smallKana = 'ぁぃぅぇぉっゃゅょァィゥェォッャュョ'.includes(letter);
+      c.fillText(letter, w / 2 + (smallKana ? step * 0.15 : 0), 24 + (index + 0.5) * step);
+    });
+    c.fillStyle = '#fff8e3';
+    c.fillRect(22, h - 88, 120, 66);
+    c.fillStyle = '#193332';
+    c.font = 'bold 53px sans-serif';
+    c.fillText(shelfLabel(book.home), 82, h - 53, 107);
+  });
 }
 function uprightPaint(title, home, visitor) {
   return ink(132, 540, (c, w, h) => {
@@ -129,7 +139,7 @@ function uprightPaint(title, home, visitor) {
     c.fillRect(15, h - 107, w - 30, 84);
     c.fillStyle = '#1e3430';
     c.font = 'bold 72px sans-serif';
-    c.fillText(home, w / 2, h - 61);
+    c.fillText(shelfLabel(home), w / 2, h - 61, 94);
   });
 }
 function markerMap() {
@@ -172,7 +182,11 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(36, 1, 0.08, 450);
   const guidesReady = loadGuides(scene);
-  const library = buildLibrary(scene, buildStacks),
+  const library = buildLibrary(scene, buildStacks, {
+      bookRoutes: classifiedRoutes,
+      movingTitles: classifiedRoutes.map(([place]) => catalogue[200 + place - 1].title),
+      destinationLabel: '3類',
+    }),
     flight = makeFlight(scene, camera, library, hallView);
   const tall = canvas.clientWidth < 610 && canvas.clientHeight > canvas.clientWidth;
   const counter = readingCounter(scene, smallBooks, tall);
@@ -231,11 +245,11 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
       if (starLabels.has(number)) continue;
       const label = document.createElement('li');
       label.dataset.shelf = number;
-      label.setAttribute('aria-label', number + '番のたな、' + count + '冊');
+      label.setAttribute('aria-label', shelfName(number) + '、' + count + '冊');
       const tag = document.createElement('span');
-      tag.append(String(number));
+      tag.append(String(classOfShelf(number)));
       const suffix = document.createElement('small');
-      suffix.textContent = '番';
+      suffix.textContent = '類';
       tag.append(suffix);
       label.append(tag);
       shelfStars.append(label);
@@ -313,7 +327,6 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
   }
   for (const book of library.moving) {
     book.id = 200 + book.place;
-    catalogue[book.id - 1].title = book.title + ' 第' + book.place + '巻';
     const pair = [];
     for (const position of [book.origin, book.goal]) {
       const m = new T.Sprite(
@@ -382,7 +395,7 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
     b.type = 'button';
     b.className = 'pick';
     b.dataset.id = book.id;
-    b.setAttribute('aria-label', book.shelf + '番のたな。' + book.title + '、ラベル' + book.home + '番');
+    b.setAttribute('aria-label', shelfLabel(book.shelf) + 'のたな。' + book.title + '、ラベル' + shelfLabel(book.home));
     b.addEventListener('click', () => pick(book));
     buttons.append(b);
     book.button = b;
@@ -470,11 +483,11 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
       const pos = book.mesh.position;
       lower
         .copy(pos)
-        .add(screen.set(-1.69, -0.19, 0.68))
+        .add(screen.set(-bookWidth / 2, -bookHeight / 2, 0.60))
         .project(camera);
       upper
         .copy(pos)
-        .add(screen.set(1.69, 0.19, 0.68))
+        .add(screen.set(bookWidth / 2, bookHeight / 2, 0.60))
         .project(camera);
       const el = book.button;
       el.style.left = ((lower.x + upper.x + 2) * width) / 4 + 'px';

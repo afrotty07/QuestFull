@@ -1,5 +1,6 @@
 import * as T from '../flight/vendor/three-r187.min.js';
-import { routes, v } from '../flight/library.js?v=hall1';
+import { v } from '../flight/library.js?v=classes1';
+const { shelfLabel } = globalThis.LibraryQuestLesson;
 
 // Shelf 3 is the ornate reading-room shelf, built around its 100 landing places.
 const columns = [-6, 6, -10.4, 10.4, -14.8, 14.8, -19.2, 19.2, -23.6, 23.6];
@@ -16,7 +17,7 @@ function numberPlates(scene, plates) {
     indices = [];
   c.textAlign = 'center';
   c.textBaseline = 'middle';
-  c.font = 'bold 48px Georgia, serif';
+  c.font = 'bold 45px sans-serif';
   for (const { number, x, y, z } of plates) {
     const col = (number - 1) % 10,
       row = Math.floor((number - 1) / 10);
@@ -28,7 +29,7 @@ function numberPlates(scene, plates) {
     c.lineWidth = 4;
     c.strokeRect(u + 4, w + 4, 120, 56);
     c.fillStyle = '#fff1bf';
-    c.fillText(number, u + 64, w + 34);
+    c.fillText(shelfLabel(number), u + 64, w + 34);
     const i = points.length / 3;
     points.push(x - 0.5, y - 0.24, z, x + 0.5, y - 0.24, z, x + 0.5, y + 0.24, z, x - 0.5, y + 0.24, z);
     const a = (u + 1) / 1280,
@@ -47,7 +48,7 @@ function numberPlates(scene, plates) {
   scene.add(new T.Mesh(geo, new T.MeshBasicMaterial({ map, toneMapped: false })));
 }
 
-export function buildStacks(scene) {
+export function buildStacks(scene, routes) {
   const sourceSlots = new Map(),
     shelfBooks = new Map(),
     fronts = new Map(),
