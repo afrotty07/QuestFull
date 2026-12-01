@@ -328,6 +328,12 @@ export function fallbackScenery(canvas, shot, opened = false) {
         }
       }
     }
+    if (shot === 4) {
+      character('../assets/bookrin-thanks.webp', 448, 238, 153);
+      character('../assets/libel.webp', 699, 238, 157);
+      character('./assets/owl.webp', 531, 224, 217);
+      return;
+    }
     character(
       '../assets/' + (night ? 'bookrin-thanks' : 'bookrin-worried') + '.webp',
       night ? 155 : 320,

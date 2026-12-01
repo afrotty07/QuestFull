@@ -491,3 +491,80 @@ h2 { font-size: 1.22rem; line-height: 1.25; }
   .program-match-line code { white-space: pre-wrap; overflow-wrap: anywhere; }
   #javascript .story-character img { width: 38px; height: 38px; }
 }
+
+.title-view .board {
+  height: max(420px, calc(100svh - 38px));
+  border-block: 0;
+  background: #132c36;
+}
+.title-view #map::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(90deg, #0d2029 0%, #112832f5 25%, #132a33ca 39%, #1427343d 63%, transparent 81%);
+  pointer-events: none;
+}
+#title-screen {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: clamp(30px, 6.2vw, 88px);
+  transform: translateY(-50%);
+  max-width: 54%;
+  color: #fff1d2;
+  text-shadow: 0 2px 2px #101c26;
+}
+.title-library {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 17px;
+  color: #ffdf91;
+  letter-spacing: .13em;
+}
+.title-library span { font-size: 1.23em; }
+#game-title {
+  margin: 0;
+  font-family: 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  font-size: clamp(2.1rem, 4.25vw, 4.3rem);
+  font-weight: 800;
+  line-height: 1.27;
+  letter-spacing: .01em;
+}
+#game-title span { display: block; }
+#game-title span:last-child { color: #ffdf97; }
+.title-mission { margin: 16px 0 24px; font-size: clamp(.97rem, 1.43vw, 1.25rem); line-height: 1.65; }
+.title-start,
+.title-start:hover:not(:disabled) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3.3ch;
+  min-height: 49px;
+  padding: 10px 19px;
+  border: 1px solid #ffe6ac;
+  background: #f7d68c;
+  color: #342813;
+  box-shadow: 0 4px 0 #876c41;
+  font-size: 1.14rem;
+  font-weight: 850;
+  text-shadow: none;
+}
+.title-start:hover:not(:disabled) { background: #ffe8ae; }
+.title-start:focus-visible { outline-color: #fff5d0; }
+#story-title:focus { outline: none; }
+@media (max-width:700px) {
+  .title-view .board { height: max(565px, calc(100svh - 38px)); }
+  .title-view #room,
+  .title-view .fallback-scene { height: calc(100% - 285px); }
+  .title-view #map::after {
+    background: linear-gradient(0deg, #122a34 0%, #122a34 30%, #122a3400 62%);
+  }
+  #title-screen { inset: auto 20px 22px; transform: none; max-width: none; }
+  .title-library { margin-bottom: 9px; }
+  #game-title { font-size: clamp(1.72rem, 6vw, 2.5rem); }
+  .title-mission { margin: 9px 0 13px; font-size: .98rem; }
+  .title-mission br { display: none; }
+  .title-start { min-height: 43px; }
+}

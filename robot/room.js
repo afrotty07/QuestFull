@@ -2,7 +2,7 @@ import * as T from '../flight/vendor/three-r187.min.js';
 import { GLTFLoader } from '../flight/vendor/gltf-loader-r187.min.js';
 import { category } from './levels.js?v=6';
 import { makeBookStacks } from './book-stacks.js?v=6';
-import { makeStoryProps, fallbackScenery } from './story-props.js?v=6';
+import { makeStoryProps, fallbackScenery } from './story-props.js?v=title-1';
 
 const colors = {
   0: '#a76f37', 1: '#9171a8', 2: '#4877ad', 3: '#ab654c', 4: '#53926b',
@@ -347,7 +347,13 @@ export function createRoom(canvas, tiles, markers, onShelf) {
       let half = Math.max((level.map[0].length + 0.8) / (2 * aspect), (level.map.length * 0.9 + 0.95) / 2);
       camera.position.set(gameX, 15.2, midY + 10.4);
       look.set(midX, 0.19, midY);
-      if (storyShot === 3) {
+      if (storyShot === 4) {
+        const wide = innerWidth > 700;
+        half = Math.max(1.52, (wide ? 2.75 : 1.64) / aspect);
+        const focus = wide ? 4.04 : 5.18;
+        camera.position.set(focus + 0.42, 3.35, 8.8);
+        look.set(focus, 1.14, 1.87);
+      } else if (storyShot === 3) {
         const center = level.table[Math.floor(level.table.length / 2)];
         const wide = innerWidth > 700;
         // Leave room beside the last shot for Bookrin's dialogue.
@@ -389,11 +395,11 @@ export function createRoom(canvas, tiles, markers, onShelf) {
       position(label, x, y - (renderer ? 0.36 : 0.17), renderer ? 0.92 : 0);
       const stepWidth = renderer ? board.clientWidth / (camera.right - camera.left) : board.clientWidth / level.map[0].length;
       label.style.setProperty('--label-width', Math.floor(stepWidth - 5) + 'px');
-      label.hidden = storyShot === 1 || storyShot === 3;
+      label.hidden = storyShot === 1 || storyShot >= 3;
       label.tabIndex = storyShot ? -1 : 0;
     }
     placeStep();
-    direction.hidden = storyShot === 1 || storyShot === 3;
+    direction.hidden = storyShot === 1 || storyShot >= 3;
     if (render) draw();
   }
   new ResizeObserver(() => layout()).observe(canvas);
@@ -628,22 +634,50 @@ export function createRoom(canvas, tiles, markers, onShelf) {
     }
   }
 
+  function lightLibraryAtDusk() {
+    props.scenery.visible = true;
+    props.scenery.position.set(3.5, 1.91, -.65);
+    props.scenery.scale.set(1, .47, 1);
+    props.nightfall(0);
+    key.color.set('#ffd09d');
+    arrow.visible = aura.visible = false;
+    routeMarks.forEach(mark => { mark.visible = false; });
+  }
+
+  function showTitle() {
+    storyShot = 4;
+    if (!renderer) {
+      fallbackScenery(fallback, 4);
+    } else {
+      lightLibraryAtDusk();
+      robot.visible = libel.visible = bookrin.visible = true;
+      robot.position.set(5.22, .025, 2.80);
+      robot.rotation.set(0, -.14, 0);
+      robot.scale.setScalar(1.76);
+      libel.position.set(6.15, .026, 2.08);
+      libel.rotation.set(0, -.23, 0);
+      libel.scale.setScalar(1.08);
+      poseLibel('Introduce', 0.9);
+      bookrin.position.set(4.06, .025, 2.13);
+      bookrin.rotation.set(0, .13, -.05);
+      bookrin.scale.setScalar(1.04);
+    }
+    layout();
+  }
+
   function opening(reduced) {
     storyShot = 1;
     storyReveal = 0;
-    if (!renderer) fallbackScenery(fallback,1);
+    if (!renderer) fallbackScenery(fallback, 1);
     if (renderer) {
-      props.scenery.visible = true;
-      props.scenery.position.set(3.5,1.91,-.65);
-      props.scenery.scale.set(1,.47,1);
-      props.nightfall(0);
-      key.color.set('#ffd09d');
-      arrow.visible = false;
-      robot.visible = false;
-      aura.visible = false;
-      routeMarks.forEach(mark => { mark.visible = false; });
-      robot.rotation.y = 0;
+      lightLibraryAtDusk();
+      robot.scale.setScalar(1);
+      robot.rotation.set(0, 0, 0);
+      robot.visible = libel.visible = false;
       bookrin.visible = true;
+      bookrin.scale.setScalar(1);
+      libel.scale.setScalar(1);
+      poseLibel('Introduce', 0);
       const began = performance.now();
       let last = -Infinity;
       const worry = now => {
@@ -990,5 +1024,5 @@ export function createRoom(canvas, tiles, markers, onShelf) {
       });
     }, () => paint(state)).finally(() => board.classList.remove('celebrating'));
   }
-  return { hasCargo: code => loaded.has(code), setLevel, opening, introduceRobot, openEncyclopedia, handoff, pullBack, paint, animate, celebrate, markStep, readingNight, endReadingClub, target };
+  return { hasCargo: code => loaded.has(code), setLevel, showTitle, opening, introduceRobot, openEncyclopedia, handoff, pullBack, paint, animate, celebrate, markStep, readingNight, endReadingClub, target };
 }
