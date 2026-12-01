@@ -42,7 +42,7 @@ let levelIndex = -1, level, state, start, activeRun = null, loading = false;
 let classified = false, comparing = false, markedBlock = null, executionStep = 0;
 const programs = new Map();
 const cleared = new Set();
-let finalProgram = [];
+let finalProgram;
 const room = createRoom($('room'), $('tiles'), $('markers'), showShelf);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 new ResizeObserver(() => {
@@ -292,12 +292,10 @@ function showSuccess() {
     '1類と2類が片づいたよ！ あと7つのたなに届けよう。角を曲がった先にもたながあるよ。',
     '窓に星が見えてきたよ。300冊を片づけてくれたおかげで、今夜の読書会に間に合ったよ！ ありがとう。きみにお礼のキーワードを教えるね。',
   ][levelIndex];
-  $('complete-learning').hidden = levelIndex === 0;
-  $('complete-learning').querySelector('p').textContent = last
-    ? 'きみの指示でロボットが走ったね。プログラミングを学ぶと、自分で考えた動きをゲームやアニメにできるよ！'
-    : '「前へ進む」を2つつないでも、for で2回くり返しても、ロボットは同じ2マスを進むんだね。';
+  $('complete-learning').hidden = levelIndex !== 1;
+  $('complete-learning').querySelector('p').textContent =
+    '「前へ進む」を2つつないでも、for で2回くり返しても、ロボットは同じ2マスを進むんだね。';
   $('gift').hidden = !last;
-  $('show-javascript').hidden = !last;
   $('prize').hidden = true;
   $('continue').hidden = last;
   $('continue').textContent = levelIndex === 0 ? '次へ　1類と2類 →' : '次へ　3類から9類 →';
@@ -319,44 +317,95 @@ function blockProgram(first) {
 }
 
 const javascriptActions = {
-  forward: ['robot.forward()', '前へ1マス進む'],
-  left: ['robot.left()', '左を向く'],
-  right: ['robot.right()', '右を向く'],
+  forward: ['robot.forward();', '前へ1マス進む', '向いているほうへ、1マス進むよ。'],
+  left: ['robot.left();', '左を向く', 'その場で左を向くよ。まだ前には進まないよ。'],
+  right: ['robot.right();', '右を向く', 'その場で右を向くよ。まだ前には進まないよ。'],
 };
 
-function javascriptLines(commands, depth = 0) {
-  const indent = '  '.repeat(depth);
-  const counter = ['i', 'j', 'k'][depth] ?? 'i' + depth;
-  return commands.flatMap(command => {
-    if (command.type !== 'repeat_route') {
-      return [indent + javascriptActions[command.type][0] + ';'];
+function programComparison(commands) {
+  const root = start.getSvgRoot();
+  const bounds = root.getBBox();
+  const originY = start.getRelativeToSurfaceXY().y;
+  const padding = 10;
+  const yOffset = padding - bounds.y;
+  const rows = [];
+  function append(block, offset, code, label, explanation, depth = 0) {
+    const y = block.getRelativeToSurfaceXY().y - originY + yOffset + offset;
+    rows.push({ y, code, label, explanation, depth });
+  }
+  append(start, (start.height - 8) / 2, '// ここからスタート', 'スタート',
+    'スタートにつないだ指示を、上から順に実行するよ。');
+  function read(sequence, depth) {
+    const counter = ['i', 'j', 'k'][depth] ?? 'i' + depth;
+    for (const command of sequence) {
+      const block = workspace.getBlockById(command.id);
+      if (command.type === 'repeat_route') {
+        const count = command.count;
+        const header = block.getInput('DO').connection.getOffsetInBlock().y;
+        append(block, header / 2, `for (let ${counter} = 0; ${counter} < ${count}; ${counter}++) {`,
+          count + '回くり返す', `「${counter} < ${count}」は${count}回のしるし。ブロックのわくと同じように、{ } の中の指示を上からくり返すよ。`, depth);
+        read(command.body, depth + 1);
+        append(block, block.height - 20, '}', 'くり返しの終わり',
+          'ここまでがくり返す指示だよ。ぜんぶくり返したら、次のブロックへ進むよ。', depth);
+      } else {
+        append(block, (block.height - 8) / 2, ...javascriptActions[command.type], depth);
+      }
     }
-    return [
-      indent + `for (let ${counter} = 0; ${counter} < ${command.count}; ${counter}++) {`,
-      ...javascriptLines(command.body, depth + 1),
-      indent + '}',
-    ];
-  });
+  }
+  read(commands, 0);
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'blocklySvg comparison-blocks');
+  svg.setAttribute('aria-hidden', 'true');
+  const width = Math.ceil(bounds.width) + padding * 2;
+  const height = Math.ceil(bounds.height) + padding * 2;
+  svg.setAttribute('width', width);
+  svg.setAttribute('height', height);
+  svg.setAttribute('viewBox', `${bounds.x - padding} ${bounds.y - padding} ${width} ${height}`);
+  const diagram = root.cloneNode(true);
+  diagram.removeAttribute('transform');
+  for (const element of diagram.querySelectorAll('[id]')) element.removeAttribute('id');
+  svg.append(diagram);
+  return { rows, svg, width, height };
 }
 
-$('show-javascript').addEventListener('click', () => {
-  const lines = javascriptLines(finalProgram);
-  $('javascript-code').textContent = lines.join('\n');
-  $('javascript-commands').replaceChildren(...Object.values(javascriptActions).map(([example, meaning]) => {
-    const item = document.createElement('div');
-    const label = document.createElement('dt');
-    const code = document.createElement('code');
-    code.textContent = example;
-    label.append(code);
-    const gloss = document.createElement('dd');
-    gloss.textContent = meaning;
-    item.append(label, gloss);
-    return item;
-  }));
+function showProgramComparison() {
+  const { rows, svg, width, height } = finalProgram;
+  const diagram = $('program-match-diagram');
+  $('program-match-content').style.setProperty('--block-column', Math.max(192, width) + 'px');
+  diagram.style.height = height + 'px';
+  const buttons = rows.map(({ y, code, label, depth }, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'program-match-line';
+    button.style.top = y + 'px';
+    button.setAttribute('aria-label', label + '、' + code);
+    button.setAttribute('aria-pressed', 'false');
+    const arrow = document.createElement('span');
+    arrow.className = 'program-match-arrow';
+    arrow.setAttribute('aria-hidden', 'true');
+    arrow.textContent = '→';
+    const text = document.createElement('code');
+    text.textContent = code;
+    text.style.marginInlineStart = depth * 1.05 + 'em';
+    button.append(arrow, text);
+    button.addEventListener('click', () => select(index));
+    return button;
+  });
+  let selected;
+  function select(index) {
+    selected?.setAttribute('aria-pressed', 'false');
+    selected = buttons[index];
+    selected.setAttribute('aria-pressed', 'true');
+    $('match-explanation').textContent = rows[index].explanation;
+  }
+  diagram.replaceChildren(...buttons, svg);
+  select(0);
   $('javascript').showModal();
   $('javascript').scrollTop = 0;
-  $('javascript-code').parentElement.scrollTop = 0;
-});
+  diagram.parentElement.parentElement.scrollTo(0, 0);
+}
+$('javascript').addEventListener('cancel', event => event.preventDefault());
+$('javascript').addEventListener('close', showSuccess);
 
 function hasRepeatedMove(instructions, repeated = false) {
   return instructions.some(command => command.body
@@ -396,7 +445,7 @@ async function runProgram() {
     return;
   }
 
-  if (levelIndex === levels.length - 1) finalProgram = program;
+  if (levelIndex === levels.length - 1) finalProgram = programComparison(program);
   clearStep();
   executionStep = 0;
   let blocked = false;
@@ -493,7 +542,7 @@ async function finishReadingClub(signal = new AbortController().signal) {
   $('scene-time').hidden = false;
   window.scrollTo({top:0,behavior:'instant'});
   await room.readingNight(reducedMotion.matches ? 1 : 3100,signal);
-  if (!signal.aborted) showSuccess();
+  if (!signal.aborted) showProgramComparison();
 }
 $('complete').addEventListener('close',() => {
   if (!$('game').classList.contains('reading-club-view')) return;
