@@ -1,5 +1,5 @@
-import { levels, category, shelfDetail, newExploration, perform } from './levels.js?v=4';
-import { createRoom } from './room.js?v=4';
+import { levels, companions, category, shelfDetail, newExploration, perform } from './levels.js?v=5';
+import { createRoom } from './room.js?v=5';
 
 const $ = id => document.getElementById(id);
 const B = window.Blockly;
@@ -39,6 +39,7 @@ const workspace = B.inject($('blockly'), {
 });
 
 let levelIndex = -1, level, state, start, activeRun = null, loading = false;
+let classified = false, comparing = false, markedBlock = null, executionStep = 0;
 const programs = new Map();
 const cleared = new Set();
 const room = createRoom($('room'), $('tiles'), $('markers'), showShelf);
@@ -47,7 +48,24 @@ new ResizeObserver(() => {
   B.svgResize(workspace);
   positionStarterSlot();
 }).observe($('blockly'));
-workspace.addChangeListener(updateStarterGuide);
+workspace.addChangeListener(event => {
+  updateStarterGuide();
+  if (!activeRun && markedBlock && !event.isUiEvent &&
+      [B.Events.BLOCK_MOVE, B.Events.BLOCK_CHANGE, B.Events.BLOCK_DELETE, B.Events.BLOCK_CREATE].includes(event.type)) clearStep();
+});
+
+function clearStep() {
+  markedBlock?.classList.remove('route-step', 'route-error');
+  markedBlock = null;
+  room.markStep();
+}
+
+function indicate(id,x,y,blocked=false) {
+  clearStep();
+  markedBlock=workspace.getBlockById(id)?.getSvgRoot();
+  markedBlock?.classList.add(blocked ? 'route-error' : 'route-step');
+  room.markStep(x,y,blocked ? '×' : String(executionStep),blocked);
+}
 
 function positionStarterSlot() {
   if ($('starter-slot').hidden || !start) return;
@@ -101,7 +119,12 @@ function showShelf(id) {
 
 function showState() {
   $('returned').textContent = state.returned.size + ' / ' + level.books.length + '冊';
-  $('remaining').textContent = (level.books.length - state.returned.size) + '冊';
+  const delivered = new Set([...state.returned].map(id => level.shelves[id]));
+  const onDesk = level.queued.reduce((sum, code) => {
+    if (delivered.has(code)) return sum;
+    return sum + companions[code] + (room.hasCargo(code) ? 0 : 1);
+  }, 0);
+  $('remaining').textContent = onDesk + '冊';
   $('bag-list').replaceChildren(...level.books.map(book => {
     const code = level.shelves[book.home];
     const row = document.createElement('li');
@@ -139,6 +162,8 @@ function drawLevelNav() {
 async function openLevel(index, opening = false) {
   stopRun();
   if (levelIndex >= 0) programs.set(levelIndex, B.serialization.workspaces.save(workspace));
+  comparing = false;
+  $('compare-guide').hidden = true;
   levelIndex = index;
   level = levels[index];
   state = newExploration(level);
@@ -173,8 +198,36 @@ async function openLevel(index, opening = false) {
     room.opening(reducedMotion.matches);
     return;
   }
+  if (index === 1 && !classified) await chooseClass();
   await loadCargo(false);
 }
+
+function chooseClass() {
+  loading = true;
+  drawLevelNav();
+  $('run').disabled = $('reset').disabled = true;
+  const card = $('classify');
+  card.showModal();
+  return new Promise(resolve => {
+    $('class-send').addEventListener('click', () => {
+      classified = true;
+      card.close();
+      resolve();
+    }, { once: true });
+  });
+}
+$('classify').addEventListener('cancel',event=>event.preventDefault());
+$('classify').querySelectorAll('[data-choice]').forEach(button => button.addEventListener('click', () => {
+  if (button.dataset.choice === '1') {
+    $('class-hint').textContent = '哲学は「どう考える？」をあつかうよ。このページには、むかしの町のようすが書いてあるね。';
+    return;
+  }
+  $('class-hint').textContent = 'ぴったり！ 『日本の歴史』は、むかしのことがわかる2類の本だよ。';
+  $('classify').querySelector('.shelf-choices').hidden = true;
+  $('class-send').hidden = false;
+  $('class-send').focus();
+  room.target('B');
+}));
 
 async function loadCargo(story) {
   loading = true;
@@ -187,8 +240,10 @@ async function loadCargo(story) {
     tell('本をのせたよ。0類のたなまでの道を見てみよう。');
     const game = $('game');
     game.classList.add('fade-dialogue');
+    $('scene-time').hidden = true;
     await room.pullBack(reducedMotion.matches ? 1 : 1550, () => game.classList.remove('opening-view'));
     $('opening').hidden = true;
+    $('scene-time').hidden = true;
     game.classList.remove('entry-layout', 'fade-dialogue');
     $('program-panel').inert = false;
   }
@@ -197,12 +252,15 @@ async function loadCargo(story) {
   $('run').disabled = false;
   $('reset').disabled = false;
   drawLevelNav();
-  tell('本をのせたよ。ロボットは右向き。「前へ進む」1個で1マス動くよ。');
+  tell(levelIndex === 1 ? '『日本の歴史』の行き先は、光っている2類のたな。とちゅうで1類の本も届けよう。' : '本をのせたよ。ロボットは右向き。「前へ進む」1個で1マス動くよ。');
+  if (levelIndex === 1) room.target('B');
   updateStarterGuide();
+  showState();
   if (story) $('program-title').focus({ preventScroll: true });
 }
 
-function stopRun() {
+function stopRun(keepMark = false) {
+  if (!keepMark) clearStep();
   activeRun?.abort();
   activeRun = null;
   workspace.highlightBlock(null);
@@ -211,7 +269,7 @@ function stopRun() {
   $('clear').disabled = false;
   $('run').textContent = '▶ 実行する';
   $('run').setAttribute('aria-pressed', 'false');
-  $('loop-progress').textContent = 'for は、わくの中の指示をくり返すよ。';
+  if (!keepMark) $('loop-progress').textContent = 'for は、わくの中の指示をくり返すよ。';
 }
 
 function completed() {
@@ -222,16 +280,16 @@ function showSuccess() {
   cleared.add(levelIndex);
   drawLevelNav();
   const last = levelIndex === levels.length - 1;
-  $('complete-title').textContent = last ? '明日の読書会、開けるよ！' : '本がぴったりのたなに入ったよ！';
+  $('complete-title').textContent = last ? '星あかりの読書会、はじまるよ！' : '本がぴったりのたなに入ったよ！';
   $('complete-line').textContent = [
-    'ありがとう！ 次は哲学と歴史の本。リベルくん、同じ動きをまとめる方法はある？',
+    '見本の『こども百科事典』に、0類の本が' + companions[0] + '冊もついてきた！ 1回の配達で' + (companions[0]+1) + '冊。次の2冊は、どのたなかな？',
     '2冊とも片づいたよ！ 残りの7冊は、曲がった先にもたながあるんだ。お手伝い、もう少しお願い！',
-    'ありがとう！ 0類から9類まで片づいたよ。明日は、みんなで好きな本を広げられるね。',
+    'きのうは300冊も積んであった机だよ。今日はここで本を開けるね。きみが届けてくれた百科事典、いっしょに読もう！',
   ][levelIndex];
   $('complete-learning').hidden = levelIndex === 0;
   $('complete-learning').querySelector('p').textContent = last
     ? 'まっすぐは for でくり返して、角では向きを変えたね。きみが考えた道を、ロボットが走ったんだ！'
-    : 'for の中に指示を1つ入れるだけで、同じ動きを2回できたね。';
+    : '「前へ進む」を2つつないでも、for で2回くり返しても、ロボットは同じ2マスを進むんだね。';
   $('continue').hidden = last;
   $('continue').textContent = levelIndex === 0 ? '次へ　1類と2類 →' : '次へ　3類から9類 →';
   $('complete').classList.toggle('finale', last);
@@ -266,8 +324,13 @@ async function runProgram() {
     tell('とめたよ。今の位置から、次の指示を出せるよ。');
     return;
   }
+  if (levelIndex === 1 && state.returned.size === level.books.length && !state.usedFor) {
+    $('compare').showModal();
+    return;
+  }
   if (completed()) {
-    showSuccess();
+    if (levelIndex === 2) await finishMorning();
+    else showSuccess();
     return;
   }
   const program = blockProgram(start.getNextBlock());
@@ -279,16 +342,19 @@ async function runProgram() {
     tell('はなれているブロックがあるよ。実行するものは「スタート」につなげてね。');
     return;
   }
-  if (levelIndex > 0 && !state.usedFor && !hasRepeatedMove(program)) {
+  if ((levelIndex === 2 || comparing) && !state.usedFor && !hasRepeatedMove(program)) {
     tell('「前へ進む」を for のわくの中に入れて、2回以上くり返す指示を作ろう。');
     return;
   }
 
+  clearStep();
+  executionStep = 0;
+  let blocked = false;
   const controller = new AbortController();
   activeRun = controller;
   const { signal } = controller;
   const stepDuration = reducedMotion.matches ? 25 : $('speed').value === '2' ? 125 : 280;
-  const shelfDuration = reducedMotion.matches ? 45 : $('speed').value === '2' ? 450 : 820;
+  const shelfDuration = reducedMotion.matches ? 45 : $('speed').value === '2' ? 740 : 1580;
   let remaining = 240;
   const repeatedMoves = new Set();
   $('blockly').inert = true;
@@ -316,12 +382,17 @@ async function runProgram() {
           if (!(await execute(command.body, repeated || command.count > 1))) return false;
         }
       } else {
+        executionStep++;
         const previous = { x: state.x, y: state.y, facing: state.facing };
         const result = perform(level, state, command.type);
         if (result.error) {
-          tell(result.error);
+          blocked = true;
+          indicate(command.id,result.x,result.y,true);
+          tell(executionStep + '手目でストップ。' + result.error + '「×」と同じ色のブロックを見直そう。');
+          $('loop-progress').textContent = executionStep + '手目でストップ。地図の × が進もうとしたマスだよ。';
           return false;
         }
+        indicate(command.id,state.x,state.y);
         if (repeated && command.type === 'forward') {
           if (repeatedMoves.has(command.id)) state.usedFor = true;
           repeatedMoves.add(command.id);
@@ -330,7 +401,7 @@ async function runProgram() {
         if (signal.aborted) return false;
         if (result.text) tell(result.text);
         showState();
-        if (completed()) return false;
+        if (state.returned.size === level.books.length) return false;
       }
     }
     return true;
@@ -342,19 +413,59 @@ async function runProgram() {
     if (completed()) {
       tell('この部屋の本は、ぜんぶ片づいたよ！');
       await room.celebrate(reducedMotion.matches ? 80 : levelIndex === levels.length - 1 ? 1750 : 950, signal);
-      if (!signal.aborted) showSuccess();
+      if (!signal.aborted) {
+        if (levelIndex === 2) await finishMorning(signal);
+        else showSuccess();
+      }
+    } else if (state.returned.size === level.books.length && levelIndex === 1) {
+      tell('2冊とも届けたよ！ 次は同じ道を for で試そう。');
+      $('compare').showModal();
+    } else if (state.returned.size === level.books.length) {
+      tell('全部とどいたね。「ロボットをもどす」を押して、まっすぐ進むところを for でまとめてみよう。');
+      $('reset').focus({preventScroll:true});
     } else if (finished) {
-      tell(state.returned.size === level.books.length
-        ? '本はぜんぶそろったよ。最後に、同じ「前へ進む」を for で2回くり返してみよう。'
-        : '指示をさいごまで実行したよ。残りの本を、今の位置から届けよう。');
+      tell('指示をさいごまで実行したよ。残りの本を、今の位置から届けよう。');
     }
   } finally {
     if (activeRun === controller) {
-      stopRun();
+      stopRun(blocked);
       updateStarterGuide();
     }
   }
 }
+
+async function finishMorning(signal = new AbortController().signal) {
+  loading = true;
+  clearStep();
+  $('game').classList.add('entry-layout','opening-view','morning-view');
+  $('program-panel').inert = true;
+  $('scene-time').innerHTML = '読書会の日<span>朝の図書館</span>';
+  $('scene-time').hidden = false;
+  window.scrollTo({top:0,behavior:'instant'});
+  await room.readingMorning(reducedMotion.matches ? 1 : 2600,signal);
+  if (!signal.aborted) showSuccess();
+}
+$('complete').addEventListener('close',() => {
+  if (!$('game').classList.contains('morning-view')) return;
+  loading = false;
+  $('game').classList.remove('entry-layout','opening-view','morning-view');
+  $('scene-time').hidden = true;
+  $('program-panel').inert = false;
+  room.endMorning();
+  drawLevelNav();
+  B.svgResize(workspace);
+  $('run').focus({preventScroll:true});
+});
+$('compare').addEventListener('cancel',event=>event.preventDefault());
+$('try-loop').addEventListener('click',() => {
+  $('compare').close();
+  comparing = true;
+  $('reset').click();
+  $('clear').click();
+  $('compare-guide').hidden = false;
+  tell('同じ2冊、同じ道でためすよ。for の回数は2。中に「前へ進む」を入れてね。');
+  $('program-title').focus({preventScroll:true});
+});
 
 $('run').addEventListener('click', runProgram);
 $('reset').addEventListener('click', () => {
@@ -385,7 +496,17 @@ $('continue').addEventListener('click', async () => {
 
 $('opening-next').addEventListener('click', async () => {
   const next = $('opening-next');
-  if (next.dataset.ready) {
+  if (next.dataset.ready === 'book') {
+    next.disabled = true;
+    $('story-title').textContent = '1冊の中に、こんなにたくさん！';
+    $('story-line').textContent = 'どうぶつ、星、乗りもの……いろんなことを調べられる『こども百科事典』は、0類「総記」のたなへ届けよう。';
+    await room.openEncyclopedia(reducedMotion.matches ? 1 : 1050);
+    next.textContent = '本をロボットに渡す →';
+    next.dataset.ready = 'deliver';
+    next.disabled = false;
+    return;
+  }
+  if (next.dataset.ready === 'deliver') {
     next.disabled = true;
     next.textContent = 'ロボットに本を渡しています…';
     await loadCargo(true);
@@ -395,10 +516,10 @@ $('opening-next').addEventListener('click', async () => {
   $('story-portrait').src = '../assets/libel.webp';
   $('story-speaker').textContent = 'リベルくん';
   $('story-title').textContent = 'ぼくのロボットだよ！';
-  $('story-line').textContent = 'まずは、山の一番上の『こども百科事典』を光っている0類のたなへ。これをロボットに渡そう。';
-  next.textContent = '本をロボットに渡す →';
+  $('story-line').textContent = 'ぼくのお片づけロボだよ！ 見本を1冊たなに届けると、同じ類の本も飛んでいくんだ。上の本を開いてみて！';
+  next.textContent = '百科事典をひらく →';
   await room.introduceRobot(reducedMotion.matches ? 1 : 1100);
-  next.dataset.ready = 'true';
+  next.dataset.ready = 'book';
   next.disabled = false;
 });
 

@@ -336,3 +336,54 @@ h2 { font-size: 1.22rem; line-height: 1.25; }
   h1 { font-size: 1.15rem; letter-spacing: 0; }
   .site-header a { font-size: .78rem; padding-inline: 6px; }
 }
+#scene-time {
+  position: absolute; z-index: 1; top: clamp(10px,2vw,26px); left: clamp(10px,2vw,26px);
+  padding: 7px 15px 8px 12px; border-left: 3px solid #ecc87b; border-radius: 0 5px 5px 0;
+  background: #132b34ec; color: #ffe5ab; font-size: .85rem; letter-spacing: .09em;
+  pointer-events: none;
+}
+#scene-time span { display: block; color: #fff5dc; font-size: 1.05rem; }
+.step-mark {
+  position: absolute; translate: -50% -50%; display: grid; place-items: center;
+  width: clamp(21px,2vw,32px); aspect-ratio: 1; border-radius: 50%;
+  background: #12695a; color: #fff9d7; border: 2px solid #d4ffe4;
+  box-shadow: 0 0 0 2px #164c46; font-size: .95rem; font-weight: 850;
+}
+.step-mark.blocked { background: #ffd177; color: #502e11; border-color: #593216; font-size: 1.3rem; }
+.route-step > .blocklyPath { stroke: #164d45 !important; stroke-width: 4px !important; fill: #a9eac3 !important; }
+.route-error > .blocklyPath { stroke: #603618 !important; stroke-width: 4px !important; fill: #ffd177 !important; }
+.route-step > .blocklyText, .route-error > .blocklyText { fill: #173c36 !important; }
+#classify, #compare {
+  max-width: min(460px,calc(100vw - 26px)); width: 100%; padding: clamp(16px,2.4vw,28px);
+  border-radius: 14px; border: 1px solid #ba994d; color: var(--ink); background: #fff8e5;
+  box-shadow: 0 18px 62px #102b3280;
+}
+#classify::backdrop, #compare::backdrop { background: #102a37a6; }
+.librarian { margin-bottom: 5px; color: #37614d; font-size: .92rem; }
+#classify h2, #compare h2 { font-size: clamp(1.35rem,2.2vw,1.7rem); }
+.sample-spread { display: grid; grid-template-columns: .85fr 1.15fr; margin-block: 15px;
+  background: #fff0c5; border: 5px solid #345868; border-radius: 4px 8px 8px 4px; box-shadow: 0 4px 0 #bbab80; overflow: hidden; }
+.sample-spread > div:last-child { padding: 15px 12px; border-left: 1px solid #c9ad78; background: linear-gradient(90deg,#e4cc94,#fff3cc 13%); }
+.sample-spread small { font-size: .78rem; color: #795530; }
+.sample-spread p { margin-top: 5px; font-family: 'Hiragino Mincho ProN','Yu Mincho',serif; font-size: 1.04rem; line-height: 1.7; }
+.castle-page { position: relative; background: radial-gradient(circle at 72% 30%,#ffa16f 0 12%,transparent 12.5%),linear-gradient(#b5d1cc 0 58%,#a0b894 70%,#668d7e 89%); overflow: hidden; }
+.castle-page i, .castle-page b { position: absolute; left: 12%; right: 12%; bottom: 24%; height: 44%; background: repeating-linear-gradient(to top,#2b5354 0 5%,#f7e4b6 6% 21%); clip-path: polygon(4% 100%,8% 74%,0 74%,26% 54%,18% 54%,36% 36%,30% 36%,50% 8%,70% 36%,64% 36%,82% 54%,74% 54%,100% 74%,92% 74%,96% 100%); }
+.castle-page b { bottom: 14%; height: 11%; background: #776e58; clip-path: polygon(14% 0,87% 0,100% 100%,0 100%); }
+.shelf-choices { display: flex; gap: 9px; margin-top: 12px; }
+.shelf-choices button { flex: 1; display: grid; padding: 9px 5px; }
+.shelf-choices span { font-size: .88rem; }
+#class-send, #compare .primary { margin-top: 12px; }
+#compare > p:not(.librarian) { margin-top: 12px; }
+#compare-guide { padding: 9px 12px; background: #ffedbd; }
+#complete.finale { position: fixed; margin: 0; left: auto; top: auto; right: max(3vw,calc((100vw - 1450px)/2)); bottom: 4vh; width: min(36vw,445px); padding: clamp(14px,2vw,24px); }
+#complete.finale::backdrop { background: transparent; }
+@media(max-width:700px) {
+  #complete.finale { bottom: 8px; right: 9px; width: calc(100% - 18px); max-height: 52dvh; }
+  #complete.finale .story-character { margin-bottom: 2px; }
+  #complete.finale .story-character img { width: 37px; height: 37px; }
+  #complete.finale p { font-size: .96rem; line-height: 1.45; margin: 5px 0 8px; }
+}
+.fallback-scene { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #213842; pointer-events: none; }
+#map:has(.fallback-scene:not([hidden])) #markers { visibility: hidden; }
+#scene-time { z-index: 2; }
+@media(max-width:700px) { .fallback-scene { height: calc(100% - 242px); } }
