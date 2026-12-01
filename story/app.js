@@ -9,15 +9,16 @@ let room,
   scope = 1,
   worker = null,
   triedRange = false;
+const readingTitle = '町のおまつり';
 const small = readingShelves.flatMap((home, index) =>
-  classes[classOfShelf(home)].titles.slice(0, 2).map((title, n) => ({
+  (home === 3 ? [readingTitle, '町の安全'] : classes[classOfShelf(home)].titles.slice(0, 2)).map((title, n) => ({
     id: index * 2 + n + 1,
     title,
     home,
     shelf: home,
   })),
 );
-const misplaced = small[Math.floor(Math.random() * small.length)];
+const misplaced = small.find((book) => book.title === readingTitle);
 const otherShelves = readingShelves.filter((shelf) => shelf !== misplaced.home);
 misplaced.shelf = otherShelves[Math.floor(Math.random() * otherShelves.length)];
 $('class-guide').replaceChildren(...classes.map(({ name }, code) => {
@@ -105,7 +106,7 @@ async function choose(book) {
   );
   chapter('manual-done');
   caption('8冊、ぜんぶ正しいたなにそろった！');
-  sayBook('見つけてくれてありがとう！ 奥の本棚にも、ちがう類の本が見えるよ。', true);
+  sayBook('見つけてくれてありがとう！ 読書会で使うほかの3類の本も、別のたなにまぎれているかも。', true);
   next('別の本棚も見てみよう！');
 }
 
@@ -178,7 +179,7 @@ function present() {
     : '矢印のわくに、見本と同じ小文字を打とう。';
   $('run').disabled = false;
   $('run').textContent = key === 'sendhome' ? '✦ 13冊をたなに戻す' : '実行する ↵';
-  if (step === 0) sayLibel('scan(1) は、入口から本棚を1台えらぶ命令。まず1類のたなを見よう。');
+  if (step === 0) sayLibel('scan(1) で、まず入口から本棚を1台えらぶよ。1類のたなにまぎれた3類の本を見つけよう。');
   else if (triedRange && range) sayLibel('星が浮かんだたなに、まいごの本がいるよ。100台ぜんぶ調べてみよう！');
   else if (range) sayLibel('scan(2) にすると、入口から2台を調べるよ。見つかる本は何冊になるかな？');
   else if (key === 'if') sayLibel('if（イフ）は「もし〜なら」。本のラベルと、今いるたなの類がちがうときだけ、{ } の中に進むよ。', '1類のたななら…\nラベル1類はそのまま。ラベル3類はまいご！');
@@ -276,7 +277,7 @@ async function result(data) {
     scan: '1類のたなをえらんだよ。',
     for: 'for で1冊ずつ、' + data.checked + '冊を数えたよ。',
     if: data.checked + '冊のうち、if で類がちがった' + data.found.length + '冊が光ったよ！',
-    mark: '1類のたなの上に星が出たよ。見つけた本は3冊！',
+    mark: '星に、見つけた3類の本の題名が出たよ！',
   };
   if ((key === 'for' || key === 'range') && !reduced.matches) {
     caption('本を1冊ずつ調べているよ…');
@@ -314,6 +315,7 @@ async function homecoming() {
   $('workspace').before($('dialogue'));
   $('ending').hidden = true;
   $('prize').hidden = true;
+  $('programming-message').hidden = true;
   $('records').open = false;
   $('gift').hidden = false;
   $('editor').hidden = true;
@@ -341,7 +343,9 @@ $('gift').addEventListener('click', () => {
   if (phase !== 'done') return;
   $('gift').hidden = true;
   $('prize').hidden = false;
+  $('programming-message').hidden = false;
   $('prize').focus({ preventScroll: true });
+  $('programming-message').scrollIntoView({ block: 'nearest', behavior: reduced.matches ? 'instant' : 'smooth' });
 });
 $('next').addEventListener('click', () => {
   if (phase === 'welcome') {
@@ -349,7 +353,7 @@ $('next').addEventListener('click', () => {
     room.setView('manual');
     next('');
     caption('調べたい本のタイトルをクリック！');
-    sayBook('1冊だけ、ちがうたなにいるよ。本の白いラベルと、たなの「類」を見くらべてね。');
+    sayBook('『' + readingTitle + '』は3類の本だよ。白いラベルと、今いるたなの「類」を見くらべてね。');
     $('book-buttons').querySelector('button').focus({ preventScroll: true });
   } else if (phase === 'manual-done') inspect(1);
   else if (phase === 'inspect-1') inspect(2);
@@ -368,7 +372,7 @@ async function startGame() {
   $('start-status').textContent = '図書館を開いています…';
   $('game').hidden = false;
   try {
-    const { openRoom } = await import('./room.js?v=classes1');
+    const { openRoom } = await import('./room.js?v=reading1');
     room = await openRoom($('scene'), $('book-buttons'), small, catalogue, choose);
     if (phase !== 'loading') {
       room.stop();
@@ -376,7 +380,7 @@ async function startGame() {
     }
     $('loading').hidden = true;
     chapter('welcome');
-    sayBook('ぼくはぶっくりん。本は、ないようごとに0類から9類に分けてあるよ。読書会の本をいっしょに見てくれる？');
+    sayBook('たいへん！ 3類「社会のしくみ」の本で読書会をするのに、『' + readingTitle + '』が見つからないよ〜。いっしょにさがしてくれる？');
     revealGame();
     next('8冊の本を見てみよう');
   } catch (error) {
