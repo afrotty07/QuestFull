@@ -6,30 +6,38 @@
   <meta name="theme-color" content="#122b32">
   <title>お片づけロボット｜星あかりの図書館</title>
   <link rel="icon" href="assets/owl.webp">
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
   <script src="vendor/blockly_compressed.js" defer></script>
   <script src="vendor/ja.js" defer></script>
-  <script type="module" src="game.js?v=3"></script>
+  <script type="module" src="game.js?v=4"></script>
 </head>
 <body>
 <header class="site-header">
   <div class="brand"><span class="emblem" aria-hidden="true">✦</span><div><span>星あかりの図書館</span><h1>お片づけロボット</h1></div></div>
   <a href="../story/">3Dストーリー版 <span aria-hidden="true">↗</span></a>
 </header>
-<main class="opening-view">
-  <section class="mission" aria-label="ミッション">
-    <nav id="levels" aria-label="ミッションを選ぶ"></nav>
-    <div class="briefing">
-      <img src="../assets/libel.webp" alt="" width="48" height="48">
-      <div><strong>リベルくん</strong><p id="intro"></p></div>
-      <img class="robot-portrait" src="assets/owl.webp" alt="リベルくんが作ったフクロウ型ロボット" width="66" height="58">
+<main id="game" class="opening-view entry-layout">
+  <div class="reveal-row">
+    <div class="reveal-inner">
+      <section class="mission" aria-label="ミッション">
+        <nav id="levels" aria-label="ミッションを選ぶ"></nav>
+        <div class="briefing">
+          <img src="../assets/libel.webp" alt="" width="48" height="48">
+          <div><strong>リベルくん</strong><p id="intro"></p></div>
+          <img class="robot-portrait" src="assets/owl.webp" alt="リベルくんが作ったフクロウ型ロボット" width="66" height="58">
+        </div>
+      </section>
     </div>
-  </section>
+  </div>
   <div class="playground">
     <section class="map-panel" aria-labelledby="objective">
-      <div class="map-heading">
-        <div><p id="level-count"></p><h2 id="objective"></h2></div>
-        <div class="compass"><span aria-hidden="true">↑</span> 北</div>
+      <div class="reveal-row">
+        <div class="reveal-inner">
+          <div class="map-heading">
+            <div><p id="level-count"></p><h2 id="objective"></h2></div>
+            <div class="compass"><span aria-hidden="true">↑</span> 北</div>
+          </div>
+        </div>
       </div>
       <div id="map" class="board">
         <canvas id="room" aria-hidden="true"></canvas>
@@ -42,21 +50,31 @@
           <button type="button" class="primary" id="opening-next" disabled>リベルくんに相談する →</button>
         </section>
       </div>
-      <div class="status-panel">
-        <p id="status" role="status">図書館を開いています…</p>
-        <dl class="counts">
-          <div><dt>片づけた本</dt><dd id="returned"></dd></div>
-          <div><dt>のこり</dt><dd id="remaining"></dd></div>
-        </dl>
-        <details id="bag" open><summary>この部屋の本と行き先</summary><ul id="bag-list"></ul></details>
+      <div class="reveal-row">
+        <div class="reveal-inner">
+          <div class="status-panel">
+            <p id="status" role="status">図書館を開いています…</p>
+            <dl class="counts">
+              <div><dt>片づけた本</dt><dd id="returned"></dd></div>
+              <div><dt>のこり</dt><dd id="remaining"></dd></div>
+            </dl>
+            <details id="bag" open><summary>この部屋の本と行き先</summary><ul id="bag-list"></ul></details>
+          </div>
+        </div>
       </div>
     </section>
-    <section class="program-panel" aria-labelledby="program-title">
+    <section id="program-panel" class="program-panel" aria-labelledby="program-title" inert>
       <div class="program-heading">
-        <div><h2 id="program-title">ロボットへの指示</h2><p>ブロックをつなぎ、色つきの棚まで案内しよう。</p></div>
+        <div><h2 id="program-title" tabindex="-1">ロボットへの指示</h2><p>ブロックをつなぎ、色つきの棚まで案内しよう。</p></div>
         <button type="button" id="run" class="primary" aria-pressed="false" disabled>▶ 実行する</button>
       </div>
-      <div id="blockly" aria-label="ブロックプログラム"></div>
+      <aside id="starter-guide" hidden>
+        <div class="delivery"><strong id="delivery-book"></strong><span id="delivery-destination"></span></div>
+        <p id="starter-instruction">「前へ進む」を「スタート」のすぐ下につなごう。</p>
+      </aside>
+      <div id="blockly" aria-label="ブロックプログラム">
+        <span id="starter-slot" aria-hidden="true" hidden>ここにつなぐ</span>
+      </div>
       <div id="for-note" hidden><p id="loop-progress">for は、わくの中の指示をくり返すよ。</p></div>
       <div class="controls">
         <button type="button" id="undo">1つもどす</button>
