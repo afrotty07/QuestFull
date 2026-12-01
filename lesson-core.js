@@ -62,9 +62,21 @@
   const shelfLabel = (shelf) => classLabel(classOfShelf(shelf));
   const shelfName = (shelf) => shelfLabel(shelf) + 'のたな' +
     (shelf === homeShelf ? '（読書会）' : ' ' + String.fromCharCode(65 + Math.floor((shelf - 1) / 10)));
-  // Retain the first two discoveries. Spread the rest across the previously marked shelves.
+  // Retain the first discoveries and spread the other books across the library's ten aisles.
   const classifiedRoutes = misplaced.map(([place, shelf]) => [place, shelf === 83 ? 85 : shelf]);
-  const distantShelves = [28, 30, 38, 46, 58, 72, 85, 94];
+  const distantShelves = [
+    15, 18, 21,
+    22, 28, 30, 31,
+    35, 38, 39,
+    45, 46, 49,
+    54, 57, 58,
+    62, 65, 69,
+    72, 76, 79,
+    82, 85, 89,
+    94, 97, 100,
+  ];
+  const seededShelves = new Set(classifiedRoutes.map(([, shelf]) => shelf));
+  const remainingSources = distantShelves.filter((shelf) => !seededShelves.has(shelf)).concat(distantShelves);
   const emptyPlaces = new Set(classifiedRoutes.map(([place]) => place));
   const booksPerRow = 25;
   const gapsPerRow = 15;
@@ -75,7 +87,7 @@
     // Consecutive gaps make the empty space apparent from across the library.
     const candidates = places.slice(5).concat(places.slice(0, 5));
     for (const place of candidates.filter((candidate) => !emptyPlaces.has(candidate)).slice(0, additional)) {
-      const sourceShelf = distantShelves[(classifiedRoutes.length - misplaced.length) % distantShelves.length];
+      const sourceShelf = remainingSources[classifiedRoutes.length - misplaced.length];
       classifiedRoutes.push([place, sourceShelf]);
       emptyPlaces.add(place);
     }

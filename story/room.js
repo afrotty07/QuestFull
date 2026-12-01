@@ -237,6 +237,7 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
   scene.add(outlines);
   const shelfStars = document.getElementById('shelf-stars');
   const shelfResults = document.getElementById('shelf-results');
+  const shelfResultTitles = document.getElementById('shelf-result-titles');
   const booksOnShelfAtStart = booksPerShelf - library.moving.length;
   const starLabels = new Map();
   function updateStars(byShelf) {
@@ -246,33 +247,35 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
         starLabels.delete(number);
       }
     }
-    for (const [number, books] of byShelf) {
-      if (starLabels.has(number)) continue;
+    const shelves = [...byShelf].sort(([a], [b]) => a - b);
+    const headingInterval = Math.ceil(shelves.length / 6);
+    for (const [i, [number, books]] of shelves.entries()) {
+      const showTitle = i % headingInterval === 0;
+      if (starLabels.has(number)) {
+        starLabels.get(number).classList.toggle('show-title', showTitle);
+        continue;
+      }
       const label = document.createElement('li');
       label.dataset.shelf = number;
+      label.classList.toggle('show-title', showTitle);
       const category = shelfLabel(books[0].home);
-      const compact = books.length > 3;
-      const tag = document.createElement(compact ? 'button' : 'div');
+      const tag = document.createElement('button');
+      tag.type = 'button';
       tag.className = 'shelf-tag';
+      tag.setAttribute('aria-haspopup', 'dialog');
+      tag.setAttribute('aria-label', category + '・' + books.map((book) => book.title).join('、') + 'の題名を見る');
       const badge = document.createElement('strong');
       badge.textContent = category;
       const titles = document.createElement('span');
-      if (compact) {
-        titles.append(books[0].title, document.createElement('br'), 'ほか' + (books.length - 1) + '冊 ▸');
-        tag.type = 'button';
-        tag.setAttribute('aria-haspopup', 'dialog');
-        tag.addEventListener('click', () => {
-          const list = document.getElementById('shelf-result-titles');
-          list.replaceChildren(...books.map(({ title }) => {
-            const item = document.createElement('li');
-            item.textContent = title;
-            return item;
-          }));
-          shelfResults.showModal();
-        });
-      } else {
-        titles.textContent = books.map((book) => book.title).join('\n');
-      }
+      titles.textContent = books.map((book) => book.title).join('\n');
+      tag.addEventListener('click', () => {
+        shelfResultTitles.replaceChildren(...books.map(({ title }) => {
+          const item = document.createElement('li');
+          item.textContent = title;
+          return item;
+        }));
+        shelfResults.showModal();
+      });
       tag.append(badge, titles);
       label.append(tag);
       shelfStars.append(label);
