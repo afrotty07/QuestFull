@@ -243,6 +243,7 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
   let starsNeedLayout = true;
   function updateStars(byShelf) {
     starsNeedLayout = true;
+    shelfStars.classList.toggle('many-titles', byShelf.size > 12);
     for (const [number, label] of starLabels) {
       if (!byShelf.has(number)) {
         label.remove();
@@ -250,16 +251,10 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
       }
     }
     const shelves = [...byShelf].sort(([a], [b]) => a - b);
-    const headingInterval = Math.ceil(shelves.length / 6);
-    for (const [i, [number, books]] of shelves.entries()) {
-      const showTitle = i % headingInterval === 0;
-      if (starLabels.has(number)) {
-        starLabels.get(number).classList.toggle('show-title', showTitle);
-        continue;
-      }
+    for (const [number, books] of shelves) {
+      if (starLabels.has(number)) continue;
       const label = document.createElement('li');
       label.dataset.shelf = number;
-      label.classList.toggle('show-title', showTitle);
       const category = shelfLabel(books[0].home);
       const tag = document.createElement('button');
       tag.type = 'button';
@@ -284,6 +279,35 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
       starLabels.set(number, label);
     }
   }
+  function placeStar({ label, x, y }, dx, rise) {
+    const tag = label.firstElementChild;
+    tag.style.visibility = '';
+    label.style.left = x + 'px';
+    label.style.top = y + 'px';
+    label.style.setProperty('--dx', dx + 'px');
+    label.style.setProperty('--rise', rise + 'px');
+    const stemRise = rise < -tag.offsetHeight ? rise + tag.offsetHeight : rise;
+    label.style.setProperty('--stem', Math.hypot(dx, stemRise) + 'px');
+    label.style.setProperty('--angle', Math.atan2(dx, stemRise) + 'rad');
+  }
+  function placeStarsInColumns(projected, top, bottom) {
+    // On narrow screens, reserve a row for each label while keeping its pointer on the shelf.
+    projected.sort((a, b) => a.x - b.x);
+    const middle = Math.ceil(projected.length / 2);
+    const columns = [projected.slice(0, middle), projected.slice(middle)];
+    for (const [index, column] of columns.entries()) {
+      column.sort((a, b) => a.y - b.y);
+      const totalHeight = column.reduce((sum, { label }) => sum + label.firstElementChild.offsetHeight, 0);
+      const gap = Math.max(3, (bottom - top - totalHeight) / (column.length + 1));
+      const center = width * (index === 0 ? 0.25 : 0.75);
+      let cursor = top + gap;
+      for (const star of column) {
+        cursor += star.label.firstElementChild.offsetHeight;
+        placeStar(star, center - star.x, star.y - cursor);
+        cursor += gap;
+      }
+    }
+  }
   function positionStars() {
     const blocked = [];
     const stageBox = shelfStars.getBoundingClientRect();
@@ -304,9 +328,14 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
       if (!label.hidden)
         projected.push({ label, x: ((screen.x + 1) * width) / 2, y: ((1 - screen.y) * height) / 2 });
     }
+    if (width < 480 && starLabels.size > 12) {
+      placeStarsInColumns(projected, blocked[0].bottom + 6, (blocked[1]?.top ?? height) - 6);
+      return;
+    }
     // Keep each pointer on its cabinet. Move the tag when neighbouring tags would touch.
     projected.sort((a, b) => a.y - b.y || a.x - b.x);
-    for (const { label, x, y } of projected) {
+    for (const star of projected) {
+      const { label, x, y } = star;
       const tag = label.firstElementChild,
         w = tag.offsetWidth,
         h = tag.offsetHeight;
@@ -350,15 +379,8 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
         label.style.setProperty('--stem', '0px');
         continue;
       }
-      tag.style.visibility = '';
       blocked.push({ left: x + dx - w / 2, right: x + dx + w / 2, top: y - rise - h, bottom: y - rise });
-      label.style.left = x + 'px';
-      label.style.top = y + 'px';
-      label.style.setProperty('--dx', dx + 'px');
-      label.style.setProperty('--rise', rise + 'px');
-      const stemRise = rise < -h ? rise + h : rise;
-      label.style.setProperty('--stem', Math.hypot(dx, stemRise) + 'px');
-      label.style.setProperty('--angle', Math.atan2(dx, stemRise) + 'rad');
+      placeStar(star, dx, rise);
     }
   }
   function showScope() {
@@ -452,13 +474,19 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
     camera.aspect = aspect;
     camera.updateProjectionMatrix();
   }
-  function resize() {
-    width = Math.max(1, canvas.clientWidth);
-    height = Math.max(1, canvas.clientHeight);
+  function measureStage() {
+    const nextWidth = Math.max(1, canvas.clientWidth);
+    const nextHeight = Math.max(1, canvas.clientHeight);
+    if (nextWidth === width && nextHeight === height) return false;
+    width = nextWidth;
+    height = nextHeight;
     aspect = width / height;
     frameCamera();
     starsNeedLayout = true;
-    invalidate();
+    return true;
+  }
+  function resize() {
+    if (measureStage()) invalidate();
   }
   function setView(next, n = 1) {
     if (next !== view) shelfStars.classList.remove('stars-ready');
@@ -627,6 +655,8 @@ export async function openRoom(canvas, buttons, smallBooks, catalogue, pick) {
         resolve();
       }
     } else {
+      // On a narrow screen the results change the stage height before ResizeObserver runs.
+      if (view === 'wide') measureStage();
       targets();
       const blend = cut || reduced.matches || view === 'tour' ? 1 : 1 - Math.exp(-dt * 7);
       eye.lerp(desired, blend);
