@@ -412,9 +412,12 @@ h2 { font-size: 1.22rem; line-height: 1.25; }
 
 .complete-actions { display: flex; flex-wrap: wrap; gap: 7px; }
 #javascript { max-width: min(744px, calc(100vw - 26px)); max-height: calc(100dvh - 32px); }
+#javascript[open] { display: flex; flex-direction: column; }
+#javascript > :not(.program-match) { flex: none; }
 #javascript > p:not(#match-explanation) { margin: 7px 0 12px; }
 #javascript .story-character img { background: #f6ebc8; border: 1px solid #ba994d; border-radius: 50%; }
 .program-match {
+  min-height: 100px;
   max-height: min(49dvh, 430px);
   overflow: auto;
   border: 1px solid #b0bca8;
