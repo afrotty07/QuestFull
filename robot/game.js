@@ -565,15 +565,15 @@ $('opening-next').addEventListener('click', async () => {
     next.disabled = true;
     next.textContent = '44冊まとめて積んでいます…';
     $('story-title').textContent = '44冊を荷台に積みこむよ！';
-    $('story-line').textContent = 'ロボットのリフトで、0類の本をまとめて持ち上げるよ。';
+    $('story-line').textContent = 'ロボットが0類の本をまとめて積むよ。きみはブロックをつないで、たなまでの道を教えてね！';
     await loadCargo(true);
     return;
   }
   next.disabled = true;
   $('story-portrait').src = '../assets/libel.webp';
   $('story-speaker').textContent = 'リベルくん';
-  $('story-title').textContent = 'ぼくのロボットだよ！';
-  $('story-line').textContent = 'ぼくの力もちロボットだよ！ スタートのすぐ後ろが本の机。類ごとに荷台にまとめて運べるよ。いちばん上の本を開いてみよう！';
+  $('story-title').textContent = 'ロボットに手伝ってもらおう！';
+  $('story-line').textContent = 'ぼくが作ったお片づけロボットだよ。プログラミングで進み方を教えて、片づけを手伝ってもらおう！ まずは本を開いて、どのたなに運ぶかたしかめよう。';
   next.textContent = '百科事典をひらく →';
   await room.introduceRobot(reducedMotion.matches ? 1 : 2000);
   next.dataset.ready = 'book';
