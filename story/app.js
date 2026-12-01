@@ -137,7 +137,7 @@ function inspect(n) {
   );
   $('titles').hidden = false;
   if (n === 1) {
-    sayBook('ここは1類「考え方・心」のたな。3類「社会のしくみ」の本が3冊もあるよ！');
+    sayBook('ここは1類「考え方・心」のたな。3類の本が3冊もあるよ！');
     next('2類のたなも見る');
   } else {
     sayBook('2類「歴史・地理」のたなにも3類が2冊！ 図書館には1万冊もあるのに、どうしよう！');
@@ -393,7 +393,7 @@ async function startGame() {
     }
     $('loading').hidden = true;
     chapter('welcome');
-    sayBook('明日は3類「社会のしくみ」の本で読書会！ でも『' + readingTitle + '』が見つからないよ〜。いっしょにさがしてくれる？');
+    sayBook('明日は3類「社会科学（社会のしくみ）」の本で読書会！ でも『' + readingTitle + '』が見つからないよ〜。いっしょにさがしてくれる？');
     revealGame();
     next('8冊の本を見てみよう');
   } catch (error) {
