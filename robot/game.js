@@ -1,5 +1,5 @@
 import { levels, bookCounts, category, shelfDetail, newExploration, perform } from './levels.js?v=6';
-import { createRoom } from './room.js?v=7';
+import { createRoom } from './room.js?v=8';
 
 const $ = id => document.getElementById(id);
 const B = window.Blockly;
@@ -449,7 +449,7 @@ async function finishReadingClub(signal = new AbortController().signal) {
   $('scene-time').innerHTML = '星あかりの読書会<span>その日の夜</span>';
   $('scene-time').hidden = false;
   window.scrollTo({top:0,behavior:'instant'});
-  await room.readingNight(reducedMotion.matches ? 1 : 2600,signal);
+  await room.readingNight(reducedMotion.matches ? 1 : 3100,signal);
   if (!signal.aborted) showSuccess();
 }
 $('complete').addEventListener('close',() => {
@@ -512,7 +512,7 @@ $('opening-next').addEventListener('click', async () => {
     next.disabled = true;
     $('story-title').textContent = '1冊の中に、こんなにたくさん！';
     $('story-line').textContent = 'どうぶつ、星、乗りもの……いろんなことを調べられる『こども百科事典』は、0類「総記」のたなへ届けよう。';
-    await room.openEncyclopedia(reducedMotion.matches ? 1 : 1050);
+    await room.openEncyclopedia(reducedMotion.matches ? 1 : 1670);
     next.textContent = '0類の44冊を積みこむ →';
     next.dataset.ready = 'deliver';
     next.disabled = false;
@@ -532,7 +532,7 @@ $('opening-next').addEventListener('click', async () => {
   $('story-title').textContent = 'ぼくのロボットだよ！';
   $('story-line').textContent = 'ぼくの力もちロボットだよ！ スタートのすぐ後ろが本の机。類ごとに荷台にまとめて運べるよ。いちばん上の本を開いてみよう！';
   next.textContent = '百科事典をひらく →';
-  await room.introduceRobot(reducedMotion.matches ? 1 : 1100);
+  await room.introduceRobot(reducedMotion.matches ? 1 : 2000);
   next.dataset.ready = 'book';
   next.disabled = false;
 });
