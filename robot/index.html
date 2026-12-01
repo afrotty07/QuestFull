@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#122b32">
+  <title>ロボット探検隊｜星あかりの図書館</title>
+  <link rel="icon" href="assets/owl.webp">
+  <link rel="stylesheet" href="style.css?v=1">
+  <script src="vendor/blockly_compressed.js" defer></script>
+  <script src="vendor/ja.js" defer></script>
+  <script type="module" src="game.js?v=1"></script>
+</head>
+<body>
+<header class="site-header">
+  <div class="brand"><span class="emblem" aria-hidden="true">✦</span><div><span>星あかりの図書館</span><h1>ロボット探検隊</h1></div></div>
+  <a href="../story/">3Dストーリー版 <span aria-hidden="true">↗</span></a>
+</header>
+<main>
+  <section class="mission" aria-label="ミッション">
+    <nav id="levels" aria-label="探検する部屋"></nav>
+    <div class="briefing">
+      <img src="../assets/libel.webp" alt="" width="48" height="48">
+      <div><strong>リベルくん</strong><p id="intro"></p></div>
+      <img class="robot-portrait" src="assets/owl.webp" alt="リベルくんが作ったフクロウ型ロボット" width="66" height="58">
+    </div>
+  </section>
+  <div class="playground">
+    <section class="map-panel" aria-labelledby="map-title">
+      <div class="map-heading">
+        <div><h2 id="map-title">図書館の地図</h2><p>茶色の通路を進んで、たなの色つきマスに立とう。</p></div>
+        <div class="compass"><span aria-hidden="true">↑</span> 北</div>
+      </div>
+      <div id="map" class="board">
+        <canvas id="room" aria-hidden="true"></canvas>
+        <div id="tiles" aria-hidden="true"></div>
+        <div id="markers" aria-label="本棚"></div>
+      </div>
+      <div class="status-panel">
+        <p id="status" role="status">図書館を開いています…</p>
+        <dl class="counts">
+          <div><dt>調べたたな</dt><dd id="checked"></dd></div>
+          <div><dt>あずかった本</dt><dd id="carried"></dd></div>
+          <div><dt>戻した本</dt><dd id="returned"></dd></div>
+        </dl>
+        <div id="bag" hidden><h3>あずかっている本と行き先</h3><ul id="bag-list"></ul></div>
+      </div>
+    </section>
+    <section class="program-panel" aria-labelledby="program-title">
+      <div class="program-heading">
+        <div><h2 id="program-title">ロボットへの指示</h2><p>ブロックをつなげると、今の位置から動くよ。</p></div>
+        <button type="button" id="run" class="primary" disabled>▶ 実行する</button>
+      </div>
+      <div id="blockly" aria-label="ブロックプログラム"></div>
+      <div class="controls">
+        <button type="button" id="undo">1つもどす</button>
+        <button type="button" id="reset">ロボットをもどす</button>
+        <button type="button" id="clear">ブロックを消す</button>
+      </div>
+      <div class="help">
+        <details><summary>道にまよったら</summary><p id="hint"></p></details>
+        <label for="speed">速さ</label>
+        <select id="speed"><option value="1">ふつう</option><option value="2">はやい</option></select>
+      </div>
+    </section>
+  </div>
+</main>
+<dialog id="complete" aria-labelledby="complete-title">
+  <img src="../assets/bookrin-thanks.webp" alt="" width="80" height="80">
+  <h2 id="complete-title">見回り成功！</h2>
+  <p id="complete-line"></p>
+  <button type="button" id="continue" class="primary">次の部屋へ</button>
+  <form method="dialog"><button>地図を見る</button></form>
+</dialog>
+<noscript>ゲームを遊ぶにはJavaScriptを有効にしてね。</noscript>
+</body>
+</html>
