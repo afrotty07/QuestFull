@@ -35,7 +35,7 @@ export function createRoom(canvas, tiles, markers, onShelf) {
   let libelMixer, libelAction;
   const libelClips = new Map();
   let libelCue = 'Introduce', libelProgress = 0;
-  let libelFaceMap, libelExpressions;
+  let libelFace, libelExpressions;
   const stepMark = document.createElement('span');
   stepMark.className = 'step-mark';
   stepMark.setAttribute('aria-hidden', 'true');
@@ -150,9 +150,9 @@ export function createRoom(canvas, tiles, markers, onShelf) {
         libelMixer = new T.AnimationMixer(model);
         for (const clip of animations) libelClips.set(clip.name, clip);
         const cues = model.getObjectByName('Libel_Rig')?.userData.libelExpressionCues;
-        const faceMap = model.getObjectByName('Libel')?.material?.map;
-        if (cues && faceMap) {
-          libelFaceMap = faceMap;
+        const face = model.getObjectByName('Libel');
+        if (cues && face?.material?.map) {
+          libelFace = face;
           libelExpressions = JSON.parse(cues);
         }
         poseLibel(libelCue, libelProgress);
@@ -171,7 +171,7 @@ export function createRoom(canvas, tiles, markers, onShelf) {
       });
     };
     if (name === 'libel') {
-      const animatedModel = new URL('./assets/libel-animated.glb?v=2', import.meta.url);
+      const animatedModel = new URL('./assets/libel-animated.glb?v=3', import.meta.url);
       loader.load(animatedModel.href, attach, undefined, () => {
         loader.load(staticModel.href, ({ scene }) => attach({ scene, animations: [] }), undefined, useIllustration);
       });
@@ -199,7 +199,12 @@ export function createRoom(canvas, tiles, markers, onShelf) {
     if (expression) {
       // The GLB packs the four expressions in a 2×2 texture atlas.
       const [, tile] = expression;
-      libelFaceMap.offset.set((tile % 2) * 0.5, Math.floor(tile / 2) * 0.5);
+      libelFace.material.map.offset.set((tile % 2) * 0.5, Math.floor(tile / 2) * 0.5);
+      const eyelids = libelFace.morphTargetDictionary;
+      if (eyelids?.Eyelid_R !== undefined && eyelids.Eyelid_L !== undefined) {
+        libelFace.morphTargetInfluences[eyelids.Eyelid_R] = Number(tile >= 1);
+        libelFace.morphTargetInfluences[eyelids.Eyelid_L] = Number(tile >= 2);
+      }
     }
   }
 
