@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#122b32">
   <title>お片づけロボット｜星あかりの図書館</title>
   <link rel="icon" href="assets/owl.webp">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
   <script src="vendor/blockly_compressed.js" defer></script>
   <script src="vendor/ja.js" defer></script>
-  <script type="module" src="game.js?v=4"></script>
+  <script type="module" src="game.js?v=5"></script>
 </head>
 <body>
 <header class="site-header">
@@ -43,10 +43,11 @@
         <canvas id="room" aria-hidden="true"></canvas>
         <div id="tiles" aria-hidden="true"></div>
         <div id="markers" aria-label="本棚"></div>
+        <p id="scene-time">読書会の前日<span>夕ぐれの図書館</span></p>
         <section id="opening" aria-labelledby="story-title">
           <div class="story-character"><img id="story-portrait" src="../assets/bookrin-worried.webp" alt="" width="55" height="55"><strong id="story-speaker">ぶっくりん</strong></div>
           <h2 id="story-title">明日の読書会がピンチ！</h2>
-          <p id="story-line" aria-live="polite">うわあ、机の上が本でいっぱい！ 明日までに片づけないと、読書会が開けないよ。どうしよう！</p>
+          <p id="story-line" aria-live="polite">わっ、くずれる！ 明日の読書会の机に、まだ300冊もあるよ。これじゃ、本を開く場所がないよ！</p>
           <button type="button" class="primary" id="opening-next" disabled>リベルくんに相談する →</button>
         </section>
       </div>
@@ -55,10 +56,10 @@
           <div class="status-panel">
             <p id="status" role="status">図書館を開いています…</p>
             <dl class="counts">
-              <div><dt>片づけた本</dt><dd id="returned"></dd></div>
-              <div><dt>のこり</dt><dd id="remaining"></dd></div>
+              <div><dt>届けた見本</dt><dd id="returned"></dd></div>
+              <div><dt>机にのこった本</dt><dd id="remaining"></dd></div>
             </dl>
-            <details id="bag" open><summary>この部屋の本と行き先</summary><ul id="bag-list"></ul></details>
+            <details id="bag" open><summary>この部屋の見本と行き先</summary><ul id="bag-list"></ul></details>
           </div>
         </div>
       </div>
@@ -72,6 +73,7 @@
         <div class="delivery"><strong id="delivery-book"></strong><span id="delivery-destination"></span></div>
         <p id="starter-instruction">「前へ進む」を「スタート」のすぐ下につなごう。</p>
       </aside>
+      <p id="compare-guide" hidden>さっきの道は「前へ進む → 前へ進む」。今度は for の中に「前へ進む」を1つ入れて、2回走らせよう。</p>
       <div id="blockly" aria-label="ブロックプログラム">
         <span id="starter-slot" aria-hidden="true" hidden>ここにつなぐ</span>
       </div>
@@ -89,6 +91,26 @@
     </section>
   </div>
 </main>
+<dialog id="classify" aria-labelledby="class-title">
+  <p class="librarian">リベルくん</p>
+  <h2 id="class-title">この本は、どっちのたな？</h2>
+  <div class="sample-spread" aria-label="本の見開き">
+    <div class="castle-page" aria-hidden="true"><i></i><b></b></div>
+    <div><small>本の中のひとこと</small><p>江戸時代、お城のまわりには、お店や家がならんでいました。</p></div>
+  </div>
+  <p id="class-hint" role="status">何について書いてあるか、読んでえらぼう。</p>
+  <div class="shelf-choices">
+    <button type="button" data-choice="1"><b>1類　哲学</b><span>心や考え方</span></button>
+    <button type="button" data-choice="2"><b>2類　歴史</b><span>むかしのこと</span></button>
+  </div>
+  <button type="button" id="class-send" class="primary" hidden>2類の本をロボットにのせる →</button>
+</dialog>
+<dialog id="compare" aria-labelledby="compare-title">
+  <p class="librarian">リベルくん</p><h2 id="compare-title">2冊とも、とどいた！</h2>
+  <p>きみの「前へ進む → 前へ進む」で大成功！　同じ道を、もっと短い書き方でも走れるよ。</p>
+  <p><strong>for（フォー）</strong> は「くり返す」。スタートにもどって、ブロックを組みなおそう。</p>
+  <button type="button" class="primary" id="try-loop">同じ道を for で試す →</button>
+</dialog>
 <dialog id="complete" aria-labelledby="complete-title">
   <div class="story-character"><img src="../assets/bookrin-thanks.webp" alt="" width="72" height="72"><strong>ぶっくりん</strong></div>
   <h2 id="complete-title"></h2>

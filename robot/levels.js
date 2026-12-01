@@ -2,6 +2,8 @@ export const directions = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 export const category = [
   '総記', '哲学', '歴史', '社会科学', '自然科学', '技術', '産業', '芸術', '言語', '文学',
 ];
+// One guide book per class plus these companions makes 300 volumes.
+export const companions = [43,21,36,17,32,24,35,19,33,30];
 export const shelfDetail = ['事典や本のこと', '心や考え方', 'むかしのこと', '社会のしくみ'];
 const forward = 'forward', repeat = 'repeat_route';
 
@@ -11,13 +13,13 @@ export const levels = [
     intro: '『こども百科事典』を1冊のせたよ。まずは「前へ進む」をつないで、0類（総記）のたなへ案内してね。',
     hint: 'ロボットは右を向いているよ。「前へ進む」を3つつなぐと、0類の色つきマスに着くよ。',
     actions: [forward],
-    map: ['########', '#TT....#', '#S..A..#', '#......#', '########'],
+    map: ['########', '#TTT...#', '#S..A..#', '#......#', '########'],
     shelves: { A: 0 },
     books: [{ title: 'こども百科事典', home: 'A' }],
   },
   {
     name: '1・2類をforで', objective: '哲学と歴史の2冊を片づける',
-    intro: '1類は哲学（心や考え方）、2類は歴史。どちらのたなも同じ道にあるね。for で同じ動きをくり返そう。',
+    intro: '1類は哲学（心や考え方）、2類は歴史。右へ1マスずつ進むと、順番に2冊を届けられるよ。',
     hint: 'for のわくの中に「前へ進む」を1つ入れて、回数を2にしよう。1マスずつ進んで、たなに着くたび本が入るよ。',
     actions: [forward, repeat],
     map: ['#######', '#TT...#', '#SAB..#', '#.....#', '#######'],
@@ -68,7 +70,7 @@ export function perform(level, state, command) {
   const x = state.x + dx, y = state.y + dy;
   const target = level.map[y]?.[x] ?? '#';
   if (target === '#' || target === 'T') {
-    return { error: 'ここから前へは進めないよ。地図で通路とロボットの向きを見てみよう。' };
+    return { x, y, error: target === 'T' ? '行く先に机があるよ。' : '行く先に本だながあるよ。' };
   }
   Object.assign(state, { x, y });
   const book = level.books.find(entry => entry.home === target && !state.returned.has(target));
