@@ -1,5 +1,5 @@
 import { levels, bookCounts, category, shelfDetail, newExploration, perform, keywordRoute } from './levels.js?v=9';
-import { createRoom } from './room.js?v=15';
+import { createRoom } from './room.js?v=16';
 
 const $ = id => document.getElementById(id);
 const B = window.Blockly;
@@ -635,9 +635,10 @@ $('route-code').addEventListener('submit', async event => {
       codeFeedback('まだ星のマスに着いていないよ。回数や向きを見直して、スタートからもう一度実行しよう。');
       return;
     }
-    codeFeedback('星のマスに到着！ ぶっくりんがお礼をわたすよ。');
-    await room.celebrateKeyword(reducedMotion.matches ? 45 : 850, signal);
-    $('complete-title').textContent = 'ロボット、来てくれてありがとう！';
+    codeFeedback('星のマスに到着！ ぶっくりんから手紙が届くよ。');
+    await room.sendKeywordLetter(reducedMotion.matches, signal);
+    $('complete').querySelector('.story-character strong').textContent = 'ぶっくりんからの手紙';
+    $('complete-title').textContent = 'お片付け、ありがとう！';
     $('complete-line').textContent = 'きみが書いたコードで、ロボットがここまで来たね！ プログラミングで、このゲームみたいにキャラクターを動かしたり、絵や音が変わる作品を作ったりできるよ。';
     $('prize').hidden = $('restart-game').hidden = false;
     $('complete').classList.remove('finale');

@@ -2,6 +2,8 @@
 import * as T from '../flight/vendor/three-r187.min.js';
 import { bookCounts } from './levels.js?v=6';
 
+export const encyclopediaCover = '#235f66';
+
 function illustration(w, h, draw) {
   const canvas = document.createElement('canvas');
   canvas.width = w;
@@ -202,6 +204,32 @@ function cutouts(ctx, type) {
   }
 }
 
+export function makeRewardLetter() {
+  const material = illustration(600, 384, ctx => {
+    const paper = ctx.createLinearGradient(0, 0, 0, 384);
+    paper.addColorStop(0, '#fff8dd');
+    paper.addColorStop(1, '#e5c58d');
+    ctx.fillStyle = paper;
+    ctx.beginPath();
+    ctx.roundRect(3, 3, 594, 378, 16);
+    ctx.fill();
+    const line = '#b79a61';
+    polygon(ctx, [[12, 371], [300, 154], [588, 371]], '#f8e5b9', line);
+    polygon(ctx, [[12, 14], [588, 14], [328, 219], [272, 219]], '#fff5d4', line);
+    ctx.strokeStyle = line;
+    ctx.lineWidth = 5;
+    ctx.strokeRect(17, 17, 566, 350);
+    ellipse(ctx, 300, 210, 49, 45, '#8c3936');
+    ellipse(ctx, 300, 208, 41, 38, '#a94e48');
+    star(ctx, 300, 208, 25, '#ffe6a9');
+    star(ctx, 76, 318, 13, '#b08945');
+    star(ctx, 526, 71, 13, '#b08945');
+  });
+  const mesh = new T.Mesh(new T.PlaneGeometry(1, .64), material);
+  mesh.visible = false;
+  return { mesh, image: material.map.image.toDataURL('image/png') };
+}
+
 export function makeStoryProps() {
   const plane = new T.PlaneGeometry(1, 1);
   const dusk = illustration(1536, 512, (c) => windowPainting(c, false));
@@ -217,7 +245,7 @@ export function makeStoryProps() {
   });
   const book = new T.Group();
   const block = new T.BoxGeometry();
-  const cloth = new T.MeshStandardMaterial({ color: '#235f66' });
+  const cloth = new T.MeshStandardMaterial({ color: encyclopediaCover });
   const leaf = new T.MeshStandardMaterial({ color: '#ffedb8' });
   const gilding = new T.MeshBasicMaterial({ color: '#d59d4c' });
   const halves = [-1, 1].map((side) => {
@@ -320,7 +348,7 @@ export function fallbackScenery(canvas, shot, opened = false) {
           ctx.save();
           ctx.translate(x, y);
           ctx.rotate(Math.sin(i * 5 + col) * 0.06);
-          ctx.fillStyle = bindings[(i + col) % 5];
+          ctx.fillStyle = col === 0 && i === bookCounts[0] - 1 ? encyclopediaCover : bindings[(i + col) % 5];
           ctx.fillRect(-18, -5, 58, 6);
           ctx.fillStyle = '#f7e2b8';
           ctx.fillRect(-15, -3, 47, 2);
@@ -345,7 +373,7 @@ export function fallbackScenery(canvas, shot, opened = false) {
       character('./assets/owl.webp', 22, 320, 109);
     }
     if (opened) {
-      ctx.fillStyle = '#235f66';
+      ctx.fillStyle = encyclopediaCover;
       ctx.fillRect(270, 300, 225, 18);
       ctx.fillStyle = '#fff1bf';
       ctx.fillRect(277, 296, 211, 15);
