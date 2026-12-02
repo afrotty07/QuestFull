@@ -61,9 +61,8 @@ function clearStep() {
 }
 
 function offerRestart(message) {
-  tell(message + '「スタートからやり直す」を押そう。ブロックはそのままだよ。');
+  tell(message + 'ブロックを直して「実行する」を押すと、スタートから動くよ。');
   $('retry-route').hidden = false;
-  $('retry-route').focus();
 }
 
 function indicate(id,x,y,blocked=false) {
@@ -335,11 +334,7 @@ async function runProgram() {
     stopRun();
     room.paint(state);
     showState();
-    tell('とめたよ。今の位置から、次の指示を出せるよ。');
-    return;
-  }
-  if (completed()) {
-    showSuccess();
+    tell('とめたよ。もう一度「実行する」を押すと、スタートから動くよ。');
     return;
   }
   const program = blockProgram(start.getNextBlock());
@@ -351,13 +346,14 @@ async function runProgram() {
     tell('はなれているブロックがあるよ。実行するものは「スタート」につなげてね。');
     return;
   }
-  if (levelIndex === 1 && !state.usedFor && !hasRepeatedMove(program)) {
+  if (levelIndex === 1 && !hasRepeatedMove(program)) {
     tell('「前へ進む」を for のわくの中に入れて、2回以上くり返す指示を作ろう。');
     return;
   }
 
   clearStep();
   $('retry-route').hidden = true;
+  resetRouteState();
   executionStep = 0;
   let blocked = false;
   const controller = new AbortController();
@@ -378,13 +374,13 @@ async function runProgram() {
     for (const command of instructions) {
       if (signal.aborted) return false;
       if (--remaining < 0) {
-        tell('指示が長すぎるよ。少しずつ実行してみよう。');
+        offerRestart('指示が長すぎるよ。回数やブロックの数を見直そう。');
         return false;
       }
       workspace.highlightBlock(command.id);
       if (command.body) {
         if (!command.body.length) {
-          tell('for のわくの中に、くり返したいブロックを入れてね。');
+          offerRestart('for のわくの中に、くり返したいブロックを入れてね。');
           return false;
         }
         for (let n = 0; n < command.count; n++) {
@@ -427,13 +423,13 @@ async function runProgram() {
     } else if (state.returned.size === level.books.length) {
       offerRestart('全部とどいたね。まっすぐ進むところを for でまとめてみよう。');
     } else if (finished) {
-      tell('指示をさいごまで実行したよ。残りの本を、今の位置から届けよう。');
-      $('retry-route').hidden = false;
+      offerRestart('まだ本が残っているよ。');
     }
   } finally {
     if (activeRun === controller) {
       stopRun(blocked);
       updateStarterGuide();
+      if (!$('retry-route').hidden) $('run').focus({ preventScroll: true });
     }
   }
 }
@@ -659,12 +655,16 @@ $('route-code').addEventListener('submit', async event => {
 });
 
 $('run').addEventListener('click', runProgram);
-function restartRoute() {
-  $('retry-route').hidden = true;
-  stopRun();
+function resetRouteState() {
   state = newExploration(level);
   room.paint(state);
   showState();
+}
+
+function restartRoute() {
+  $('retry-route').hidden = true;
+  stopRun();
+  resetRouteState();
   tell('ロボットと本がスタートにもどったよ。ブロックを直して、もう一度実行しよう。');
 }
 $('reset').addEventListener('click', restartRoute);
