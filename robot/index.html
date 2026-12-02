@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#122b32">
   <title>プログラミングでお片付けロボットを動かそう！｜星あかりの図書館</title>
   <link rel="icon" href="assets/owl.webp">
-  <link rel="stylesheet" href="style.css?v=keyword-route-1">
+  <link rel="stylesheet" href="style.css?v=code-mission-1">
   <script src="vendor/blockly_compressed.js" defer></script>
   <script src="vendor/ja.js" defer></script>
-  <script type="module" src="game.js?v=16"></script>
+  <script type="module" src="game.js?v=17"></script>
 </head>
 <body>
 <header class="site-header" id="game-header" hidden>
@@ -45,7 +45,7 @@
         <section id="title-screen" aria-labelledby="game-title">
           <p class="title-library"><span aria-hidden="true">✦</span> 星あかりの図書館</p>
           <h1 id="game-title"><span>プログラミングで</span><span>お片付けロボットを</span><span>動かそう！</span></h1>
-          <p class="title-mission">ブロックをつないでプログラミング。<br>ロボットを動かして、300冊の本をたなに届けよう。</p>
+          <p class="title-mission">ブロックとコードでプログラミング。<br>ロボットを動かして、300冊の本をたなに届けよう。</p>
           <button type="button" class="title-start" id="begin-game" disabled>はじめる <span aria-hidden="true">→</span></button>
         </section>
         <p id="scene-time" hidden>読書会まであと少し<span>夕ぐれの図書館</span></p>
@@ -80,7 +80,6 @@
         <div class="delivery"><strong id="delivery-book"></strong><span id="delivery-destination"></span></div>
         <p id="starter-instruction">「前へ進む」を「スタート」のすぐ下につなごう。</p>
       </aside>
-      <p id="compare-guide" hidden>さっきの道は「前へ進む → 前へ進む」。今度は for の中に「前へ進む」を1つ入れて、2回走らせよう。</p>
       <div id="blockly" aria-label="ブロックプログラム">
         <span id="starter-slot" aria-hidden="true" hidden>ここにつなぐ</span>
       </div>
@@ -96,31 +95,31 @@
         <select id="speed"><option value="1">ふつう</option><option value="2">はやい</option></select>
       </div>
     </section>
-    <form id="keyword-code" class="program-panel" aria-labelledby="keyword-code-title" hidden novalidate>
+    <form id="route-code" class="program-panel" aria-labelledby="route-code-title" hidden novalidate>
       <div class="program-heading">
-        <div><h2 id="keyword-code-title" tabindex="-1">ブロックを文字で書こう</h2>
+        <div><h2 id="route-code-title" tabindex="-1">ブロックを文字で書こう</h2>
           <p>見本を見ながら、わくに半角の小文字と数字を打とう。</p></div>
       </div>
       <div class="code-pairs">
         <h3>ブロック</h3><h3>JavaScript</h3>
         <div class="code-pair">
-          <span class="example-block loop">2回くり返す</span>
+          <span class="example-block loop" id="code-repeat-example"></span>
           <div class="source-line"><input id="code-for" aria-label="くり返しを始める言葉" maxlength="8" placeholder="for" spellcheck="false" autocapitalize="off" autocomplete="off"> (let i = 0; i &lt; <input id="code-count" class="code-number" aria-label="くり返す回数" maxlength="2" inputmode="numeric" placeholder="2" autocomplete="off">; i++) {</div>
           <span class="example-block move nested">前へ進む</span>
           <div class="source-line indented">robot.<input id="code-loop" aria-label="くり返しの中の命令" maxlength="12" placeholder="forward" spellcheck="false" autocapitalize="off" autocomplete="off">();</div>
           <span class="example-block loop-end" aria-label="くり返しのわくの終わり"></span>
           <div class="source-line">}</div>
         </div>
-        <div class="code-pair">
+        <div class="code-pair" id="code-turn-pair" hidden>
           <span class="example-block turn">左を向く</span>
           <div class="source-line">robot.<input id="code-turn" aria-label="向きを変える命令" maxlength="12" placeholder="left" spellcheck="false" autocapitalize="off" autocomplete="off">();</div>
         </div>
-        <div class="code-pair">
+        <div class="code-pair" id="code-last-pair" hidden>
           <span class="example-block move">前へ進む</span>
           <div class="source-line">robot.<input id="code-last" aria-label="最後に実行する命令" maxlength="12" placeholder="forward" spellcheck="false" autocapitalize="off" autocomplete="off">();</div>
         </div>
       </div>
-      <p class="code-note"><code>for</code> は { } の中をくり返すよ。<code>i &lt; 2</code> の「2」が回数。<code>left</code> では向きだけが変わるよ。</p>
+      <p class="code-note"><code>for</code> は { } の中をくり返すよ。<code>i &lt;</code> の右に回数を書こう。<span id="code-turn-note" hidden><code>left</code> では向きだけが変わるよ。</span></p>
       <p id="code-feedback" role="status"></p>
       <div class="controls"><button type="submit" id="run-code" class="primary">▶ コードで動かす</button></div>
     </form>
@@ -140,12 +139,6 @@
     <button type="button" data-choice="2"><b>2類　歴史</b><span>むかしのこと</span></button>
   </div>
   <button type="button" id="class-send" class="primary" hidden>1類と2類の本を積みこむ →</button>
-</dialog>
-<dialog id="compare" aria-labelledby="compare-title">
-  <p class="librarian">リベルくん</p><h2 id="compare-title">1類も2類も、とどいた！</h2>
-  <p>きみの「前へ進む → 前へ進む」で大成功！　同じ道を、もっと短い書き方でも走れるよ。</p>
-  <p><strong>for（フォー）</strong> は「くり返す」。スタートにもどって、ブロックを組みなおそう。</p>
-  <button type="button" class="primary" id="try-loop">同じ道を for で試す →</button>
 </dialog>
 <dialog id="complete" aria-labelledby="complete-title">
   <div class="story-character"><img src="../assets/bookrin-thanks.webp" alt="" width="72" height="72"><strong>ぶっくりん</strong></div>
