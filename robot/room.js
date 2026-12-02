@@ -47,6 +47,10 @@ export function createRoom(canvas, tiles, markers, onShelf) {
   const stepMark = document.createElement('span');
   stepMark.className = 'step-mark';
   stepMark.setAttribute('aria-hidden', 'true');
+  const restartMark = document.createElement('span');
+  restartMark.className = 'restart-mark';
+  restartMark.setAttribute('aria-hidden', 'true');
+  restartMark.hidden = true;
   let stepSquare = null;
   function markStep(x, y, text, blocked = false) {
     stepSquare = text ? { x, y, blocked } : null;
@@ -408,6 +412,7 @@ export function createRoom(canvas, tiles, markers, onShelf) {
       label.tabIndex = storyShot ? -1 : 0;
     }
     placeStep();
+    if (!restartMark.hidden) placeRestartMark();
     if (level.goal) {
       const { x, y } = level.goal;
       position(keywordGoal, x, renderer ? y - 1.26 : y, renderer ? 1.55 : 0);
@@ -424,6 +429,7 @@ export function createRoom(canvas, tiles, markers, onShelf) {
     fallback.hidden = true;
     leaveStory();
     markStep();
+    restartMark.hidden = true;
     if (renderer) {
       if (room) scene.remove(room);
       stacks?.dispose();
@@ -596,7 +602,7 @@ export function createRoom(canvas, tiles, markers, onShelf) {
       }
     }
     tiles.replaceChildren(grid);
-    markers.replaceChildren(labels, bookLabel, direction, stepMark);
+    markers.replaceChildren(labels, bookLabel, direction, stepMark, restartMark);
     if (level.goal) markers.append(keywordGoal, goalPortrait);
     paint(state);
     layout();
@@ -964,6 +970,48 @@ export function createRoom(canvas, tiles, markers, onShelf) {
     }, () => paint(next, false, false));
   }
 
+  function placeRestartMark() {
+    const { x, y } = level.positions.get('S');
+    position(restartMark, x, y + (renderer ? .46 : 0), .12);
+  }
+
+  async function returnToStart(next, reduced, signal, onArrival) {
+    const [fromX, fromY, fromTurn] = currentPose;
+    const distance = Math.hypot(next.x - fromX, next.y - fromY);
+    const returnTurn = Math.atan2(next.y - fromY, next.x - fromX);
+    const startTurn = next.facing * Math.PI / 2;
+    const fullTurn = Math.PI * 2;
+    const shortTurn = (from, to) => T.MathUtils.euclideanModulo(to - from + Math.PI, fullTurn) - Math.PI;
+    restartMark.hidden = false;
+    restartMark.textContent = '↶ スタート';
+    restartMark.classList.remove('arrived');
+    placeRestartMark();
+    const arrive = () => {
+      paint(next);
+      restartMark.textContent = '✓ スタートに到着';
+      restartMark.classList.add('arrived');
+      onArrival();
+    };
+    try {
+      if (signal.aborted) return;
+      if (reduced || distance < .01) arrive();
+      else {
+        const duration = Math.min(1060, 630 + distance * 65);
+        await play(duration, signal, t => {
+          const glide = T.MathUtils.smoothstep(t, .12, .90);
+          const lift = .85 * T.MathUtils.smoothstep(t, 0, .22) * (1 - T.MathUtils.smoothstep(t, .67, 1));
+          const turn = fromTurn + shortTurn(fromTurn, returnTurn) * T.MathUtils.smoothstep(t, 0, .18)
+            + shortTurn(returnTurn, startTurn) * T.MathUtils.smoothstep(t, .71, 1);
+          pose(T.MathUtils.lerp(fromX, next.x, glide), T.MathUtils.lerp(fromY, next.y, glide), turn, lift);
+          if (renderer) syncCargo();
+        }, arrive);
+      }
+      await play(reduced ? 330 : 500, signal, () => {}, () => {});
+    } finally {
+      restartMark.hidden = true;
+    }
+  }
+
   function leaveStory() {
     cancelAnimationFrame(storyFrame);
     storyShot = 0;
@@ -1142,5 +1190,5 @@ export function createRoom(canvas, tiles, markers, onShelf) {
       });
     }, () => paint(state)).finally(() => board.classList.remove('celebrating'));
   }
-  return { hasCargo: code => loaded.has(code), setLevel, showTitle, opening, introduceRobot, openEncyclopedia, handoff, pullBack, paint, animate, celebrate, markStep, readingNight, beginKeywordRoute, sendKeywordLetter, target };
+  return { hasCargo: code => loaded.has(code), setLevel, showTitle, opening, introduceRobot, openEncyclopedia, handoff, pullBack, paint, animate, returnToStart, celebrate, markStep, readingNight, beginKeywordRoute, sendKeywordLetter, target };
 }
