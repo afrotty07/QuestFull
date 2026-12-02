@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#122b32">
   <title>プログラミングでお片付けロボットを動かそう！｜星あかりの図書館</title>
   <link rel="icon" href="assets/owl.webp">
-  <link rel="stylesheet" href="style.css?v=guided-code-1">
+  <link rel="stylesheet" href="style.css?v=guided-code-2">
   <script src="vendor/blockly_compressed.js" defer></script>
   <script src="vendor/ja.js" defer></script>
-  <script type="module" src="game.js?v=18"></script>
+  <script type="module" src="game.js?v=19"></script>
 </head>
 <body>
 <header class="site-header" id="game-header" hidden>
@@ -100,40 +100,21 @@
         <div><h2 id="route-code-title" tabindex="-1">ブロックを文字で書こう</h2>
           <p id="code-instruction"></p></div>
       </div>
-      <div id="text-coding" hidden>
-        <div class="text-code-grid">
-          <div class="text-code-example">
-            <h3>ブロックの見本</h3>
-            <span class="example-block loop">7回くり返す</span>
-            <span class="example-block move nested">前へ進む</span>
-            <span class="example-block loop-end" aria-label="くり返しのわくの終わり"></span>
-          </div>
-          <div class="text-code-editor">
-            <label for="code-text">JavaScript</label>
-            <textarea id="code-text" rows="5" maxlength="360" placeholder="ここに1行目から入力" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="text-code-hint"></textarea>
-          </div>
-        </div>
-        <div id="text-code-hint" class="code-hint">
-          <strong id="text-hint-label"></strong>
-          <code id="text-hint-example"></code>
-          <span id="text-hint-tip"></span>
-        </div>
-      </div>
-      <div class="code-pairs" id="blank-coding" hidden>
+      <div class="code-pairs" id="blank-coding">
         <h3>ブロック</h3><h3>JavaScript</h3>
         <div class="code-pair">
-          <span class="example-block loop">2回くり返す</span>
+          <span class="example-block loop" id="code-repeat-example"></span>
           <div class="source-line"><input id="code-for" aria-label="くり返しを始める言葉" maxlength="8" spellcheck="false" autocapitalize="off" autocomplete="off"> (let i = 0; i &lt; <input id="code-count" class="code-number" aria-label="くり返す回数" maxlength="2" inputmode="numeric" autocomplete="off">; i++) {</div>
           <span class="example-block move nested">前へ進む</span>
           <div class="source-line indented">robot.<input id="code-loop" aria-label="くり返しの中の命令" maxlength="12" spellcheck="false" autocapitalize="off" autocomplete="off">();</div>
           <span class="example-block loop-end" aria-label="くり返しのわくの終わり"></span>
           <div class="source-line">}</div>
         </div>
-        <div class="code-pair">
+        <div class="code-pair" id="code-turn-pair" hidden>
           <span class="example-block turn">左を向く</span>
           <div class="source-line">robot.<input id="code-turn" aria-label="向きを変える命令" maxlength="12" spellcheck="false" autocapitalize="off" autocomplete="off">();</div>
         </div>
-        <div class="code-pair">
+        <div class="code-pair" id="code-last-pair" hidden>
           <span class="example-block move">前へ進む</span>
           <div class="source-line">robot.<input id="code-last" aria-label="最後に実行する命令" maxlength="12" spellcheck="false" autocapitalize="off" autocomplete="off">();</div>
         </div>
@@ -142,7 +123,7 @@
       <p id="code-feedback" role="status"></p>
       <div class="controls">
         <button type="submit" id="run-code" class="primary">▶ コードで動かす</button>
-        <button type="button" id="show-code-hint" aria-controls="blank-code-hint" aria-expanded="false" hidden>ヒントを見る</button>
+        <button type="button" id="show-code-hint" aria-controls="blank-code-hint" aria-expanded="false">ヒントを見る</button>
       </div>
     </form>
   </div>
