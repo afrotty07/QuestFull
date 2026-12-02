@@ -29,11 +29,11 @@ export const levels = [
     ],
   },
   {
-    name: '3〜9類を回る', objective: '2つの通路を回り、3〜9類の本を届ける',
-    intro: '3類は社会科学（社会のしくみ）。3類から9類のたなを、for と向きを変えるブロックで回ろう。',
-    hint: '下の通路に4つ、上に3つのたながあるよ。下を右へ進むなら、4回進む → 左を向く → 2回進む → 左を向く → 3回進む、と分けられるよ。',
-    actions: [forward, 'left', 'right', repeat],
-    map: ['#########', '#.GFE...#', '#.###...#', '#SABCD..#', '#..TTT..#', '#########'],
+    name: '3〜9類を回る', objective: '7つならんだたなに、順番に本を届ける',
+    intro: '3類は社会科学（社会のしくみ）。3類から9類のたなが、まっすぐ7つならんでいるよ。さっきの for を使おう！',
+    hint: '「前へ進む」を for の中に1つ入れよう。たなは7つだから、回数を7にするとぜんぶ届くよ。',
+    actions: [forward, repeat],
+    map: ['##########', '#........#', '#SABCDEFG#', '#........#', '#...TTT..#', '##########'],
     shelves: { A: 3, B: 4, C: 5, D: 6, E: 7, F: 8, G: 9 },
     books: [
       { title: '町のしくみ', home: 'A' },
@@ -55,6 +55,13 @@ export const levels = [
   const queued = chapters.slice(index).flatMap(chapter => Object.values(chapter.shelves));
   return { ...level, positions, table, queued };
 });
+
+export const keywordRoute = {
+  map: ['#######', '#.....#', '#..K..#', '#S....#', '#######'],
+  positions: new Map([['S', { x: 1, y: 3 }]]),
+  goal: { x: 3, y: 2 },
+  shelves: {}, books: [], table: [], queued: [],
+};
 
 export function newExploration(level) {
   return { ...level.positions.get('S'), facing: 0, returned: new Set(), usedFor: false };

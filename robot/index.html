@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#122b32">
   <title>プログラミングでお片付けロボットを動かそう！｜星あかりの図書館</title>
   <link rel="icon" href="assets/owl.webp">
-  <link rel="stylesheet" href="style.css?v=title-1">
+  <link rel="stylesheet" href="style.css?v=keyword-route-1">
   <script src="vendor/blockly_compressed.js" defer></script>
   <script src="vendor/ja.js" defer></script>
-  <script type="module" src="game.js?v=15"></script>
+  <script type="module" src="game.js?v=16"></script>
 </head>
 <body>
 <header class="site-header" id="game-header" hidden>
@@ -60,7 +60,8 @@
         <div class="reveal-inner">
           <div class="status-panel">
             <p id="status" role="status">図書館を開いています…</p>
-            <dl class="counts">
+            <button type="button" id="retry-route" class="primary" hidden>↺ スタートからやり直す</button>
+            <dl class="counts" id="book-counts">
               <div><dt>たなに届けた本</dt><dd id="returned"></dd></div>
               <div><dt>ロボットの荷物</dt><dd id="on-tray"></dd></div>
               <div><dt>机にのこった本</dt><dd id="remaining"></dd></div>
@@ -86,7 +87,7 @@
       <div id="for-note" hidden><p id="loop-progress">for は、わくの中の指示をくり返すよ。</p></div>
       <div class="controls">
         <button type="button" id="undo">1つもどす</button>
-        <button type="button" id="reset">ロボットをもどす</button>
+        <button type="button" id="reset">↺ スタートからやり直す</button>
         <button type="button" id="clear">ブロックを消す</button>
       </div>
       <div class="help">
@@ -95,6 +96,34 @@
         <select id="speed"><option value="1">ふつう</option><option value="2">はやい</option></select>
       </div>
     </section>
+    <form id="keyword-code" class="program-panel" aria-labelledby="keyword-code-title" hidden novalidate>
+      <div class="program-heading">
+        <div><h2 id="keyword-code-title" tabindex="-1">ブロックを文字で書こう</h2>
+          <p>見本を見ながら、わくに半角の小文字と数字を打とう。</p></div>
+      </div>
+      <div class="code-pairs">
+        <h3>ブロック</h3><h3>JavaScript</h3>
+        <div class="code-pair">
+          <span class="example-block loop">2回くり返す</span>
+          <div class="source-line"><input id="code-for" aria-label="くり返しを始める言葉" maxlength="8" placeholder="for" spellcheck="false" autocapitalize="off" autocomplete="off"> (let i = 0; i &lt; <input id="code-count" class="code-number" aria-label="くり返す回数" maxlength="2" inputmode="numeric" placeholder="2" autocomplete="off">; i++) {</div>
+          <span class="example-block move nested">前へ進む</span>
+          <div class="source-line indented">robot.<input id="code-loop" aria-label="くり返しの中の命令" maxlength="12" placeholder="forward" spellcheck="false" autocapitalize="off" autocomplete="off">();</div>
+          <span class="example-block loop-end" aria-label="くり返しのわくの終わり"></span>
+          <div class="source-line">}</div>
+        </div>
+        <div class="code-pair">
+          <span class="example-block turn">左を向く</span>
+          <div class="source-line">robot.<input id="code-turn" aria-label="向きを変える命令" maxlength="12" placeholder="left" spellcheck="false" autocapitalize="off" autocomplete="off">();</div>
+        </div>
+        <div class="code-pair">
+          <span class="example-block move">前へ進む</span>
+          <div class="source-line">robot.<input id="code-last" aria-label="最後に実行する命令" maxlength="12" placeholder="forward" spellcheck="false" autocapitalize="off" autocomplete="off">();</div>
+        </div>
+      </div>
+      <p class="code-note"><code>for</code> は { } の中をくり返すよ。<code>i &lt; 2</code> の「2」が回数。<code>left</code> では向きだけが変わるよ。</p>
+      <p id="code-feedback" role="status"></p>
+      <div class="controls"><button type="submit" id="run-code" class="primary">▶ コードで動かす</button></div>
+    </form>
   </div>
 </main>
 <dialog id="classify" aria-labelledby="class-title">
@@ -123,7 +152,7 @@
   <h2 id="complete-title"></h2>
   <p id="complete-line"></p>
   <div id="complete-learning"><strong>リベルくん</strong><p></p></div>
-  <button type="button" id="gift" class="primary" hidden>お礼のキーワードを受け取る ✦</button>
+  <button type="button" id="meet-bookrin" class="primary" hidden>ロボットをぶっくりんに届ける →</button>
   <div id="prize" hidden tabindex="-1">
     <small>ぶっくりんからのお礼のキーワード</small>
     <strong>グローバル</strong>
@@ -132,22 +161,8 @@
   <div class="complete-actions">
     <button type="button" id="continue" class="primary"></button>
     <button type="button" id="restart-game" hidden>スタートに戻る</button>
-    <form method="dialog"><button>片づいた部屋を見る</button></form>
+    <form method="dialog" id="view-room"><button>片づいた部屋を見る</button></form>
   </div>
-</dialog>
-<dialog id="javascript" aria-labelledby="javascript-title">
-  <div class="story-character"><img src="../assets/libel.webp" alt="" width="48" height="48"><strong>リベルくん</strong></div>
-  <h2 id="javascript-title">きみのブロックは、こう書けるよ！</h2>
-  <p>左はきみが組んだブロック。右は同じ指示を文字で書いたJavaScript（ジャバスクリプト）だよ。見たい行を押してみよう。</p>
-  <div class="program-match" tabindex="0" aria-label="組んだブロックとJavaScriptの見くらべ">
-    <div id="program-match-content">
-      <div class="program-match-head"><h3>きみのブロック</h3><h3>JavaScript</h3></div>
-      <div id="program-match-diagram"></div>
-    </div>
-  </div>
-  <p id="match-explanation" role="status"></p>
-  <p class="creative-note">きみの指示でロボットが動いたね。プログラミングで、キャラクターを動かしたり、クリックで絵や音が変わる作品を作ったりできるよ！</p>
-  <form method="dialog"><button class="primary">ぶっくりんのところへ →</button></form>
 </dialog>
 <noscript>ゲームを遊ぶにはJavaScriptを有効にしてね。</noscript>
 </body>
