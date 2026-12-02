@@ -2,10 +2,10 @@ import * as T from '../flight/vendor/three-r187.min.js';
 import { GLTFLoader } from '../flight/vendor/gltf-loader-r187.min.js';
 import { category } from './levels.js?v=9';
 import { makeBookStacks } from './book-stacks.js?v=7';
-import { makeStoryProps, fallbackScenery } from './story-props.js?v=title-1';
+import { makeStoryProps, fallbackScenery, encyclopediaCover, makeRewardLetter } from './story-props.js?v=letter-1';
 
 const colors = {
-  0: '#a76f37', 1: '#9171a8', 2: '#4877ad', 3: '#ab654c', 4: '#53926b',
+  0: encyclopediaCover, 1: '#9171a8', 2: '#4877ad', 3: '#ab654c', 4: '#53926b',
   5: '#577e8e', 6: '#a16f43', 7: '#a5648d', 8: '#6f72ac', 9: '#938637',
 };
 
@@ -35,6 +35,7 @@ export function createRoom(canvas, tiles, markers, onShelf) {
   const loaded = new Set();
   const cargo = new Map();
   const sparks = [];
+  const letter = makeRewardLetter();
   let level, state, renderer, scene, camera, room, robot, carrier, lift, liftArm, bookrin, libel, aura, arrow, readingBook, key;
   let animation = 0, storyFrame = 0, storyShot = 0, targetShelf = null;
   let storyReveal = 0, pullbackProgress = 0, pullbackAspect = null;
@@ -289,7 +290,7 @@ export function createRoom(canvas, tiles, markers, onShelf) {
     scene.add(rim);
     camera = new T.OrthographicCamera(-5, 5, 4, -4, 0.1, 70);
     props = makeStoryProps();
-    scene.add(props.scenery, props.book);
+    scene.add(props.scenery, props.book, letter.mesh);
     props.scenery.visible = false;
     props.unfold(0);
     makeRobot();
@@ -1035,12 +1036,35 @@ export function createRoom(canvas, tiles, markers, onShelf) {
     layout();
   }
 
-  function celebrateKeyword(duration, signal) {
+  async function sendKeywordLetter(reduced, signal) {
+    const envelope = new Image();
+    envelope.src = letter.image;
+    envelope.alt = '';
+    envelope.className = 'reward-envelope';
+    await envelope.decode().catch(() => {});
     const { x, y } = level.goal;
-    return play(duration, signal, t => {
+    const start = new T.Vector3(x + .26, .59, y - .56);
+    const towardViewer = new T.Vector3();
+    const across = new T.Vector3();
+    const tilt = new T.Quaternion();
+    const letterAxis = new T.Vector3(0, 0, 1);
+    if (renderer) {
+      camera.getWorldDirection(towardViewer).negate();
+      across.set(1, 0, 0).applyQuaternion(camera.quaternion);
+    }
+    markStep();
+    await play(reduced ? 1 : 910, signal, t => {
       if (!renderer) return;
-      bookrin.position.y = .024 + .21 * Math.sin(Math.PI * t);
-      bookrin.rotation.z = -.13 * Math.sin(2 * Math.PI * t);
+      const hop = T.MathUtils.smoothstep(t, 0, .63);
+      bookrin.position.y = .024 + .15 * Math.sin(Math.PI * hop);
+      bookrin.rotation.z = -.14 * Math.sin(2 * Math.PI * hop);
+      const glide = T.MathUtils.smoothstep(t, .13, 1);
+      letter.mesh.visible = t >= .13;
+      letter.mesh.position.copy(start).addScaledVector(towardViewer, 3.2 * glide).addScaledVector(across, .78 * glide);
+      letter.mesh.position.y += .52 * glide + .78 * Math.sin(Math.PI * glide);
+      tilt.setFromAxisAngle(letterAxis, -.38 * (1 - glide) + .18 * Math.sin(Math.PI * glide));
+      letter.mesh.quaternion.copy(camera.quaternion).multiply(tilt);
+      letter.mesh.scale.setScalar(.16 + .74 * glide);
       for (const [index, spark] of sparks.slice(0, 12).entries()) {
         const angle = index * Math.PI / 6;
         spark.visible = t < 1;
@@ -1049,6 +1073,36 @@ export function createRoom(canvas, tiles, markers, onShelf) {
         spark.scale.setScalar(.105 * (1 - t));
       }
     }, () => paint(state));
+    if (signal.aborted || reduced) {
+      letter.mesh.visible = false;
+      draw();
+      return;
+    }
+    const frame = (renderer ? canvas : goalPortrait).getBoundingClientRect();
+    let fromX = frame.left + frame.width / 2;
+    let fromY = frame.top + frame.height / 2;
+    let fromWidth = Math.max(20, frame.width * .62);
+    if (renderer) {
+      screen.copy(letter.mesh.position).project(camera);
+      fromX = frame.left + (screen.x + 1) * frame.width / 2;
+      fromY = frame.top + (1 - screen.y) * frame.height / 2;
+      fromWidth = letter.mesh.scale.x * frame.width / (camera.right - camera.left);
+    }
+    const width = Math.min(450, window.innerWidth - 38, window.innerHeight * 1.2);
+    envelope.style.width = width + 'px';
+    document.body.append(envelope);
+    letter.mesh.visible = false;
+    draw();
+    const pose = (x, y, scale) => `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${scale})`;
+    try {
+      await envelope.animate([
+        { transform: pose(fromX, fromY, fromWidth / width) },
+        { transform: pose(window.innerWidth / 2, window.innerHeight / 2, 1), offset: .72 },
+        { transform: pose(window.innerWidth / 2, window.innerHeight / 2, 1) },
+      ], { duration: 860, easing: 'cubic-bezier(.2,.7,.24,1)', fill: 'forwards' }).finished;
+    } finally {
+      envelope.remove();
+    }
   }
 
   function target(id) {
@@ -1088,5 +1142,5 @@ export function createRoom(canvas, tiles, markers, onShelf) {
       });
     }, () => paint(state)).finally(() => board.classList.remove('celebrating'));
   }
-  return { hasCargo: code => loaded.has(code), setLevel, showTitle, opening, introduceRobot, openEncyclopedia, handoff, pullBack, paint, animate, celebrate, markStep, readingNight, beginKeywordRoute, celebrateKeyword, target };
+  return { hasCargo: code => loaded.has(code), setLevel, showTitle, opening, introduceRobot, openEncyclopedia, handoff, pullBack, paint, animate, celebrate, markStep, readingNight, beginKeywordRoute, sendKeywordLetter, target };
 }

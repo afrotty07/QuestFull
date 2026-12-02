@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#122b32">
   <title>プログラミングでお片付けロボットを動かそう！｜星あかりの図書館</title>
   <link rel="icon" href="assets/owl.webp">
-  <link rel="stylesheet" href="style.css?v=guided-code-2">
+  <link rel="stylesheet" href="style.css?v=reward-letter-1">
   <script src="vendor/blockly_compressed.js" defer></script>
   <script src="vendor/ja.js" defer></script>
-  <script type="module" src="game.js?v=19"></script>
+  <script type="module" src="game.js?v=20"></script>
 </head>
 <body>
 <header class="site-header" id="game-header" hidden>
@@ -104,19 +104,19 @@
         <h3>ブロック</h3><h3>JavaScript</h3>
         <div class="code-pair">
           <span class="example-block loop" id="code-repeat-example"></span>
-          <div class="source-line"><input id="code-for" aria-label="くり返しを始める言葉" maxlength="8" spellcheck="false" autocapitalize="off" autocomplete="off"> (let i = 0; i &lt; <input id="code-count" class="code-number" aria-label="くり返す回数" maxlength="2" inputmode="numeric" autocomplete="off">; i++) {</div>
+          <div class="source-line"><input id="code-for" placeholder="くり返す英語" aria-label="くり返しを始める言葉" maxlength="8" spellcheck="false" autocapitalize="off" autocomplete="off"> (let i = 0; i &lt; <input id="code-count" placeholder="数字" class="code-number" aria-label="くり返す回数" maxlength="2" inputmode="numeric" autocomplete="off">; i++) {</div>
           <span class="example-block move nested">前へ進む</span>
-          <div class="source-line indented">robot.<input id="code-loop" aria-label="くり返しの中の命令" maxlength="12" spellcheck="false" autocapitalize="off" autocomplete="off">();</div>
+          <div class="source-line indented">robot.<input id="code-loop" placeholder="前へ" aria-label="くり返しの中の命令" maxlength="12" spellcheck="false" autocapitalize="off" autocomplete="off">();</div>
           <span class="example-block loop-end" aria-label="くり返しのわくの終わり"></span>
           <div class="source-line">}</div>
         </div>
         <div class="code-pair" id="code-turn-pair" hidden>
           <span class="example-block turn">左を向く</span>
-          <div class="source-line">robot.<input id="code-turn" aria-label="向きを変える命令" maxlength="12" spellcheck="false" autocapitalize="off" autocomplete="off">();</div>
+          <div class="source-line">robot.<input id="code-turn" placeholder="左を向く" aria-label="向きを変える命令" maxlength="12" spellcheck="false" autocapitalize="off" autocomplete="off">();</div>
         </div>
         <div class="code-pair" id="code-last-pair" hidden>
           <span class="example-block move">前へ進む</span>
-          <div class="source-line">robot.<input id="code-last" aria-label="最後に実行する命令" maxlength="12" spellcheck="false" autocapitalize="off" autocomplete="off">();</div>
+          <div class="source-line">robot.<input id="code-last" placeholder="前へ" aria-label="最後に実行する命令" maxlength="12" spellcheck="false" autocapitalize="off" autocomplete="off">();</div>
         </div>
       </div>
       <p id="blank-code-hint" class="code-hint" role="status" hidden></p>
