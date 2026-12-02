@@ -1,7 +1,7 @@
 import * as T from '../flight/vendor/three-r187.min.js';
 import { GLTFLoader } from '../flight/vendor/gltf-loader-r187.min.js';
-import { category } from './levels.js?v=8';
-import { makeBookStacks } from './book-stacks.js?v=6';
+import { category } from './levels.js?v=9';
+import { makeBookStacks } from './book-stacks.js?v=7';
 import { makeStoryProps, fallbackScenery } from './story-props.js?v=title-1';
 
 const colors = {
@@ -398,8 +398,9 @@ export function createRoom(canvas, tiles, markers, onShelf) {
       camera.updateMatrixWorld();
     }
     for (const [id, label] of shelfButtons) {
-      const { x, y } = level.positions.get(id);
-      position(label, x, y - (renderer ? 0.36 : 0.17), renderer ? 0.92 : 0);
+      const { x, y, angle } = level.positions.get(id);
+      position(label, renderer ? x - 0.36 * Math.sin(angle) : x,
+        y - (renderer ? 0.36 * Math.cos(angle) : 0.17), renderer ? 0.92 : 0);
       const stepWidth = renderer ? board.clientWidth / (camera.right - camera.left) : board.clientWidth / level.map[0].length;
       label.style.setProperty('--label-width', Math.floor(stepWidth - 5) + 'px');
       label.hidden = storyShot === 1 || storyShot >= 3;
@@ -523,16 +524,20 @@ export function createRoom(canvas, tiles, markers, onShelf) {
           continue;
         } else if (code !== undefined) {
           box(room, mats[code], x, 0.012, y, 0.93, 0.045, 0.93);
+          const bay = new T.Group();
+          bay.position.set(x, 0, y);
+          bay.rotation.y = level.positions.get(cell).angle;
+          room.add(bay);
           for (const side of [-1, 1]) {
             box(room, brass, x + side * 0.43, 0.039, y, 0.012, 0.008, 0.87);
             box(room, brass, x, 0.039, y + side * 0.43, 0.87, 0.008, 0.012);
-            box(room, lacquer, x + side * 0.41, 0.33, y - 0.36, 0.066, 0.63, 0.31);
+            box(bay, lacquer, side * 0.41, 0.33, -0.36, 0.066, 0.63, 0.31);
           }
-          box(room, darkWood, x, 0.3, y - 0.47, 0.84, 0.59, 0.08);
-          box(room, lacquer, x, 0.13, y - 0.37, 0.84, 0.055, 0.31);
-          box(room, lacquer, x, 0.34, y - 0.37, 0.84, 0.035, 0.31);
-          box(room, lacquer, x, 0.62, y - 0.37, 0.9, 0.06, 0.34);
-          box(room, gold, x, 0.625, y - 0.19, 0.86, 0.022, 0.017);
+          box(bay, darkWood, 0, 0.3, -0.47, 0.84, 0.59, 0.08);
+          box(bay, lacquer, 0, 0.13, -0.37, 0.84, 0.055, 0.31);
+          box(bay, lacquer, 0, 0.34, -0.37, 0.84, 0.035, 0.31);
+          box(bay, lacquer, 0, 0.62, -0.37, 0.9, 0.06, 0.34);
+          box(bay, gold, 0, 0.625, -0.19, 0.86, 0.022, 0.017);
           const ring = new T.Mesh(arrivalRing, new T.MeshBasicMaterial({
             color: '#f7d27c', side: T.DoubleSide, transparent: true, opacity: 0, depthWrite: false, toneMapped: false,
           }));
@@ -944,9 +949,11 @@ export function createRoom(canvas, tiles, markers, onShelf) {
       if (!ring) return;
       const unload = T.MathUtils.smoothstep(t, 0.43, 0.98);
       const tray = cargoPosition(code);
-      stacks.deposit(code, tray, robot.rotation.y, next, unload);
+      const bay = level.positions.get(settled);
+      stacks.deposit(code, tray, robot.rotation.y, bay, unload);
       const slide = T.MathUtils.smoothstep(unload, 0, 0.86);
-      liftPosition.set(next.x, 0.34, next.y - 0.36).lerp(tray, 1 - slide);
+      liftPosition.set(bay.x - 0.36 * Math.sin(bay.angle), 0.34,
+        bay.y - 0.36 * Math.cos(bay.angle)).lerp(tray, 1 - slide);
       liftPosition.y += Math.sin(Math.PI * slide) * 0.18;
       if (unload > 0 && unload < 0.93) positionLift(liftPosition, robot.rotation.y * (1 - slide));
       else lift.visible = liftArm.visible = false;

@@ -497,19 +497,53 @@ h2 { font-size: 1.22rem; line-height: 1.25; }
   background: #fff1c8;
   color: #075b4b;
 }
-.source-line input::placeholder { color: #876c4c; opacity: 1; }
 .source-line input:focus { outline: 2px solid #ffcb68; outline-offset: 1px; }
 .source-line input[aria-invalid="true"] { background: #ffdfd1; border-color: #c14f31; }
 #code-for { width: 4ch; }
 .source-line .code-number { width: 3.3ch; text-align: center; }
-.code-note, #code-feedback { padding: 7px 12px 0; font-size: .92rem; }
-.code-note code { color: #205544; font-size: 1.05em; font-weight: 750; }
+.text-code-grid {
+  display: grid;
+  grid-template-columns: clamp(104px, 29%, 174px) minmax(0, 1fr);
+  margin: 0 12px;
+  border: 1px solid #acb5a1;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #f4ecdb;
+}
+.text-code-example { display: flex; flex-direction: column; }
+.text-code-example h3, .text-code-editor label { display: block; padding: 7px 10px; font-size: .93rem; font-weight: 800; }
+.text-code-example h3 { background: #e9e5d2; margin-bottom: 7px; }
+.text-code-example .example-block { min-height: 30px; }
+.text-code-example .loop-end { min-height: 13px; }
+.text-code-editor { background: #193832; color: #fff0c4; }
+.text-code-editor label { background: #25473c; }
+#code-text {
+  display: block;
+  width: 100%;
+  min-height: 128px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 0;
+  resize: vertical;
+  color: #fff5d2;
+  background: #193832;
+  font: 650 clamp(.82rem, 1.35vw, 1.08rem)/1.65 ui-monospace, Menlo, monospace;
+}
+#code-text:focus { outline: 2px solid #ffcb68; outline-offset: -2px; }
+#code-text::placeholder { color: #b0c9bf; opacity: 1; }
+#code-text[aria-invalid="true"] { border-color: #ff9974; }
+.text-code-editor.executing #code-text { background: #42634d; }
+.code-hint { margin: 9px 12px 0; padding: 7px 10px; border-radius: 6px; background: #f7eaca; font-size: .92rem; }
+.code-hint strong, #text-hint-tip { display: block; }
+.code-hint strong:empty { display: none; }
+.code-hint code { color: #205544; font-size: 1.06em; font-weight: 800; overflow-wrap: anywhere; }
+#code-feedback { padding: 7px 12px 0; font-size: .92rem; }
 #code-feedback { font-weight: 800; color: #6b4327; }
 #code-feedback:empty { padding: 0; }
 #route-code .controls { padding: 9px 12px 12px; }
 #run-code { min-height: 40px; }
 @media (max-width: 450px) {
-  .code-pairs { margin-inline: 6px; }
+  .code-pairs, .text-code-grid { margin-inline: 6px; }
   .source-line { font-size: .74rem; padding-inline: 4px; }
   .source-line.indented { padding-inline-start: 1.25em; }
 }
