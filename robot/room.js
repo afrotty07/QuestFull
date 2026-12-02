@@ -1,6 +1,6 @@
 import * as T from '../flight/vendor/three-r187.min.js';
 import { GLTFLoader } from '../flight/vendor/gltf-loader-r187.min.js';
-import { category } from './levels.js?v=7';
+import { category } from './levels.js?v=8';
 import { makeBookStacks } from './book-stacks.js?v=6';
 import { makeStoryProps, fallbackScenery } from './story-props.js?v=title-1';
 

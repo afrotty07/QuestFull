@@ -1,5 +1,5 @@
-import { levels, bookCounts, category, shelfDetail, newExploration, perform, keywordRoute } from './levels.js?v=7';
-import { createRoom } from './room.js?v=13';
+import { levels, bookCounts, category, shelfDetail, newExploration, perform, keywordRoute } from './levels.js?v=8';
+import { createRoom } from './room.js?v=14';
 
 const $ = id => document.getElementById(id);
 const B = window.Blockly;
@@ -39,7 +39,7 @@ const workspace = B.inject($('blockly'), {
 });
 
 let levelIndex = -1, level, state, start, activeRun = null, loading = false;
-let classified = false, comparing = false, markedBlock = null, executionStep = 0;
+let classified = false, markedBlock = null, executionStep = 0;
 const programs = new Map();
 const cleared = new Set();
 const room = createRoom($('room'), $('tiles'), $('markers'), showShelf);
@@ -166,15 +166,7 @@ function drawLevelNav() {
   }));
 }
 
-async function openLevel(index, opening = false) {
-  stopRun();
-  $('retry-route').hidden = true;
-  if (levelIndex >= 0) programs.set(levelIndex, B.serialization.workspaces.save(workspace));
-  comparing = false;
-  $('compare-guide').hidden = true;
-  levelIndex = index;
-  level = levels[index];
-  state = newExploration(level);
+function loadBlockWorkspace(index) {
   const saved = programs.get(index);
   B.Events.disable();
   try {
@@ -194,9 +186,22 @@ async function openLevel(index, opening = false) {
     B.Events.enable();
   }
   workspace.scroll(0, 0);
+}
+
+async function openLevel(index, opening = false) {
+  stopRun();
+  $('retry-route').hidden = true;
+  if (level && !level.code) programs.set(levelIndex, B.serialization.workspaces.save(workspace));
+  levelIndex = index;
+  level = levels[index];
+  state = newExploration(level);
+  $('program-panel').hidden = Boolean(level.code);
+  $('route-code').hidden = !level.code;
+  if (level.code) configureCodeEditor(false);
+  else loadBlockWorkspace(index);
   $('objective').textContent = level.objective;
   $('intro').textContent = level.intro;
-  $('hint').textContent = level.hint;
+  $('hint').textContent = level.hint ?? '';
   $('level-count').textContent = 'ミッション ' + (index + 1) + ' / ' + levels.length;
   $('for-note').hidden = index === 0;
   drawLevelNav();
@@ -242,6 +247,7 @@ async function loadCargo(story) {
   drawLevelNav();
   $('run').disabled = true;
   $('reset').disabled = true;
+  $('run-code').disabled = true;
   tell('ロボットが、机の本を荷台にまとめて積んでいるよ。');
   await room.handoff(reducedMotion.matches ? 30 : story ? 2150 : levelIndex === 2 ? 2450 : 1300, story);
   if (story) {
@@ -259,11 +265,12 @@ async function loadCargo(story) {
   loading = false;
   $('run').disabled = false;
   $('reset').disabled = false;
+  $('run-code').disabled = false;
   drawLevelNav();
   tell([
     '0類の44冊を積んだよ。「前へ進む」1個でロボットが1マス動くよ。',
-    '1類の22冊と2類の37冊を積んだよ。行き先のたなに順番に届けよう。',
-    '残り197冊を積んだよ。3類から9類のたなに届けよう。',
+    '1類の22冊と2類の37冊を積んだよ。前に2マス進んでから左を向こう。',
+    '残り197冊を積んだよ。7つのたなを数えて、コードで進む回数を決めよう。',
   ][levelIndex]);
   if (levelIndex === 1) room.target('B');
   updateStarterGuide();
@@ -294,12 +301,12 @@ function showSuccess() {
   $('complete-title').textContent = '本がぴったりのたなに入ったよ！';
   $('complete-line').textContent = [
     '44冊まとめて運べたね！ 次は1類の本と2類の本を積んで、順番に届けよう。',
-    '1類と2類が片づいたよ！ あと7つのたなが、まっすぐならんでいるよ。',
+    '1類と2類が片づいたよ！ 次は、ブロックを見本に文字でプログラムを書いてみよう。',
   ][levelIndex];
   $('complete-learning').hidden = levelIndex !== 1;
   $('complete-learning').querySelector('p').textContent =
-    '「前へ進む」を2つつないでも、for で2回くり返しても、ロボットは同じ2マスを進むんだね。';
-  $('continue').textContent = levelIndex === 0 ? '次へ　1類と2類 →' : '次へ　3類から9類 →';
+    'for で同じ指示をくり返せたね。「左を向く」で向きを変え、その次の「前へ進む」で2類に着いたよ。';
+  $('continue').textContent = levelIndex === 0 ? '次へ　1類と2類 →' : '次へ　コードで動かそう →';
   $('complete').showModal();
 }
 
@@ -331,13 +338,8 @@ async function runProgram() {
     tell('とめたよ。今の位置から、次の指示を出せるよ。');
     return;
   }
-  if (levelIndex === 1 && state.returned.size === level.books.length && !state.usedFor) {
-    $('compare').showModal();
-    return;
-  }
   if (completed()) {
-    if (levelIndex === 2) await finishReadingClub();
-    else showSuccess();
+    showSuccess();
     return;
   }
   const program = blockProgram(start.getNextBlock());
@@ -349,7 +351,7 @@ async function runProgram() {
     tell('はなれているブロックがあるよ。実行するものは「スタート」につなげてね。');
     return;
   }
-  if ((levelIndex === 2 || comparing) && !state.usedFor && !hasRepeatedMove(program)) {
+  if (levelIndex === 1 && !state.usedFor && !hasRepeatedMove(program)) {
     tell('「前へ進む」を for のわくの中に入れて、2回以上くり返す指示を作ろう。');
     return;
   }
@@ -420,14 +422,8 @@ async function runProgram() {
     if (signal.aborted) return;
     if (completed()) {
       tell('この部屋の本は、ぜんぶ片づいたよ！');
-      await room.celebrate(reducedMotion.matches ? 80 : levelIndex === levels.length - 1 ? 1750 : 950, signal);
-      if (!signal.aborted) {
-        if (levelIndex === 2) await finishReadingClub(signal);
-        else showSuccess();
-      }
-    } else if (state.returned.size === level.books.length && levelIndex === 1) {
-      tell('1類と2類を届けたよ！ 次は同じ道を for で試そう。');
-      $('compare').showModal();
+      await room.celebrate(reducedMotion.matches ? 80 : 950, signal);
+      if (!signal.aborted) showSuccess();
     } else if (state.returned.size === level.books.length) {
       offerRestart('全部とどいたね。まっすぐ進むところを for でまとめてみよう。');
     } else if (finished) {
@@ -446,7 +442,7 @@ async function finishReadingClub(signal = new AbortController().signal) {
   loading = true;
   clearStep();
   $('game').classList.add('entry-layout','opening-view','reading-club-view');
-  $('program-panel').inert = true;
+  $('route-code').hidden = true;
   $('scene-time').innerHTML = '星あかりの読書会<span>その日の夜</span>';
   $('scene-time').hidden = false;
   window.scrollTo({top:0,behavior:'instant'});
@@ -474,27 +470,38 @@ $('meet-bookrin').addEventListener('click', () => {
   $('program-panel').hidden = true;
   $('levels').hidden = $('book-counts').hidden = $('bag').hidden = $('scene-time').hidden = true;
   $('retry-route').hidden = true;
-  $('keyword-code').hidden = false;
+  configureCodeEditor(true);
+  $('route-code').hidden = false;
   $('objective').textContent = 'ロボットをぶっくりんまで届けよう';
   $('level-count').textContent = '最後のミッション';
-  $('intro').textContent = 'さっきまでのブロックは、文字でも書けるよ。今度は JavaScript（ジャバスクリプト）で、ロボットに道を教えよう。';
+  $('intro').textContent = 'こんどは曲がる道だよ。2つ目で使った「左を向く」と「前へ進む」も、JavaScript で書いてみよう。';
   tell('右へ2マス。そこで左を向いて、あと1マス進むと星のマスに着くよ。');
   room.beginKeywordRoute(keywordRoute, newExploration(keywordRoute));
   window.scrollTo({ top: 0, behavior: 'instant' });
-  $('keyword-code-title').focus({ preventScroll: true });
+  $('route-code-title').focus({ preventScroll: true });
 });
 
-const keywordInputs = [...$('keyword-code').querySelectorAll('input')];
-for (const input of keywordInputs) {
+const codeInputs = [...$('route-code').querySelectorAll('input')];
+for (const input of codeInputs) {
   input.addEventListener('input', () => input.removeAttribute('aria-invalid'));
+}
+
+function configureCodeEditor(toBookrin) {
+  $('code-repeat-example').textContent = (toBookrin ? '2' : '7') + '回くり返す';
+  $('code-count').placeholder = toBookrin ? '2' : '？';
+  $('code-turn-pair').hidden = $('code-last-pair').hidden = $('code-turn-note').hidden = !toBookrin;
+  if (toBookrin) $('route-code').reset();
+  for (const input of codeInputs) input.removeAttribute('aria-invalid');
+  $('run-code').textContent = '▶ コードで動かす';
+  codeFeedback('');
 }
 
 function codeFeedback(message) {
   $('code-feedback').textContent = message;
 }
 
-function readKeywordCode() {
-  const [loop, count, repeated, turn, last] = keywordInputs.map(input => input.value.trim());
+function readRouteCode(toBookrin) {
+  const [loop, count, repeated, turn, last] = codeInputs.map(input => input.value.trim());
   const checks = [
     [loop === 'for', 'くり返しは、いちばん上のわくに for と打とう。'],
     [/^(?:[1-9]|1[0-2])$/.test(count), 'くり返す回数は、1から12までの半角の数字で打とう。'],
@@ -502,30 +509,41 @@ function readKeywordCode() {
     [Object.hasOwn(actions, turn), '次の指示も文字で書こう。「左を向く」は left だよ。'],
     [Object.hasOwn(actions, last), 'さいごの指示も文字で書こう。「前へ進む」は forward だよ。'],
   ];
-  const invalid = checks.findIndex(([valid]) => !valid);
+  const invalid = checks.slice(0, toBookrin ? 5 : 3).findIndex(([valid]) => !valid);
   if (invalid !== -1) {
-    keywordInputs[invalid].setAttribute('aria-invalid', 'true');
-    keywordInputs[invalid].focus();
+    codeInputs[invalid].setAttribute('aria-invalid', 'true');
+    codeInputs[invalid].focus();
     codeFeedback(checks[invalid][1]);
     return null;
   }
-  return [...Array.from({ length: Number(count) }, () => ({ type: repeated, field: 'code-loop' })),
-    { type: turn, field: 'code-turn' }, { type: last, field: 'code-last' }];
+  const commands = Array.from({ length: Number(count) }, () => ({ type: repeated, field: 'code-loop' }));
+  if (toBookrin) commands.push({ type: turn, field: 'code-turn' }, { type: last, field: 'code-last' });
+  return commands;
 }
 
-$('keyword-code').addEventListener('submit', async event => {
+$('route-code').addEventListener('submit', async event => {
   event.preventDefault();
   const run = $('run-code');
   if (run.disabled) return;
-  const program = readKeywordCode();
+  const toBookrin = $('game').classList.contains('keyword-view');
+  const program = readRouteCode(toBookrin);
   if (!program) return;
 
   run.disabled = true;
+  if (!toBookrin) {
+    loading = true;
+    drawLevelNav();
+  }
   run.textContent = 'コードを実行中…';
-  for (const input of keywordInputs) input.readOnly = true;
-  const keywordState = newExploration(keywordRoute);
+  for (const input of codeInputs) input.readOnly = true;
+  const route = toBookrin ? keywordRoute : level;
+  const routeState = newExploration(route);
   room.markStep();
-  room.paint(keywordState);
+  room.paint(routeState);
+  if (!toBookrin) {
+    state = routeState;
+    showState();
+  }
   const { signal } = new AbortController();
   const duration = reducedMotion.matches ? 45 : 520;
   let activeLine, retry = false;
@@ -535,19 +553,35 @@ $('keyword-code').addEventListener('submit', async event => {
       activeLine?.classList.remove('executing');
       activeLine = $(field).closest('.source-line');
       activeLine.classList.add('executing');
-      const previous = { ...keywordState };
-      const result = perform(keywordRoute, keywordState, type);
+      const previous = { ...routeState };
+      const result = perform(route, routeState, type);
       if (result.error) {
         room.markStep(result.x, result.y, '×', true);
         retry = true;
         codeFeedback((index + 1) + '手目でストップ。' + result.error + 'コードを直して、スタートからもう一度実行しよう。');
         return;
       }
-      room.markStep(keywordState.x, keywordState.y, String(index + 1));
-      await room.animate(previous, keywordState, null, duration, signal);
+      room.markStep(routeState.x, routeState.y, String(index + 1));
+      const stepTime = result.settled && !reducedMotion.matches ? 820 : duration;
+      await room.animate(previous, routeState, result.settled, stepTime, signal);
+      if (result.settled) {
+        tell(result.text);
+        showState();
+      }
+    }
+    if (!toBookrin) {
+      if (routeState.returned.size !== route.books.length) {
+        retry = true;
+        codeFeedback('まだ本が残っているよ。たなの数と、くり返す回数を見くらべよう。');
+        return;
+      }
+      tell('この部屋の本は、ぜんぶ片づいたよ！');
+      await room.celebrate(reducedMotion.matches ? 80 : 1750, signal);
+      await finishReadingClub(signal);
+      return;
     }
     const { x, y } = keywordRoute.goal;
-    if (keywordState.x !== x || keywordState.y !== y) {
+    if (routeState.x !== x || routeState.y !== y) {
       retry = true;
       codeFeedback('まだ星のマスに着いていないよ。回数や向きを見直して、スタートからもう一度実行しよう。');
       return;
@@ -563,21 +597,14 @@ $('keyword-code').addEventListener('submit', async event => {
     $('prize').focus();
   } finally {
     activeLine?.classList.remove('executing');
-    for (const input of keywordInputs) input.readOnly = false;
+    for (const input of codeInputs) input.readOnly = false;
     run.disabled = false;
     run.textContent = retry ? '↺ スタートからもう一度実行' : '▶ コードで動かす';
+    if (!toBookrin && !$('route-code').hidden) {
+      loading = false;
+      drawLevelNav();
+    }
   }
-});
-
-$('compare').addEventListener('cancel',event=>event.preventDefault());
-$('try-loop').addEventListener('click',() => {
-  $('compare').close();
-  comparing = true;
-  $('reset').click();
-  $('clear').click();
-  $('compare-guide').hidden = false;
-  tell('同じ荷物を、同じ道で届けるよ。for の回数は2。中に「前へ進む」を入れてね。');
-  $('program-title').focus({preventScroll:true});
 });
 
 $('run').addEventListener('click', runProgram);
@@ -610,7 +637,7 @@ $('undo').addEventListener('click', () => workspace.undo(false));
 $('continue').addEventListener('click', async () => {
   $('complete').close();
   await openLevel(levelIndex + 1);
-  $('run').focus();
+  $(level.code ? 'route-code-title' : 'run').focus();
 });
 
 $('opening-next').addEventListener('click', async () => {

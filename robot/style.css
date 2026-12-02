@@ -355,14 +355,14 @@ h2 { font-size: 1.22rem; line-height: 1.25; }
 .route-step > .blocklyPath { stroke: #164d45 !important; stroke-width: 4px !important; fill: #a9eac3 !important; }
 .route-error > .blocklyPath { stroke: #603618 !important; stroke-width: 4px !important; fill: #ffd177 !important; }
 .route-step > .blocklyText, .route-error > .blocklyText { fill: #173c36 !important; }
-#classify, #compare {
+#classify {
   max-width: min(460px,calc(100vw - 26px)); width: 100%; padding: clamp(16px,2.4vw,28px);
   border-radius: 14px; border: 1px solid #ba994d; color: var(--ink); background: #fff8e5;
   box-shadow: 0 18px 62px #102b3280;
 }
-#classify::backdrop, #compare::backdrop { background: #102a37a6; }
+#classify::backdrop { background: #102a37a6; }
 .librarian { margin-bottom: 5px; color: #37614d; font-size: .92rem; }
-#classify h2, #compare h2 { font-size: clamp(1.35rem,2.2vw,1.7rem); }
+#classify h2 { font-size: clamp(1.35rem,2.2vw,1.7rem); }
 .sample-spread { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); margin-block: 15px;
   background: #fff0c5; border: 5px solid #345868; border-radius: 4px 8px 8px 4px; box-shadow: 0 4px 0 #bbab80; overflow: hidden; }
 .sample-spread > div:last-child { padding: 15px 12px; border-left: 1px solid #c9ad78; background: linear-gradient(90deg,#e4cc94,#fff3cc 13%); }
@@ -377,9 +377,7 @@ h2 { font-size: 1.22rem; line-height: 1.25; }
 .shelf-choices { display: flex; gap: 9px; margin-top: 12px; }
 .shelf-choices button { flex: 1; display: grid; padding: 9px 5px; }
 .shelf-choices span { font-size: .88rem; }
-#class-send, #compare .primary { margin-top: 12px; }
-#compare > p:not(.librarian) { margin-top: 12px; }
-#compare-guide { padding: 9px 12px; background: #ffedbd; }
+#class-send { margin-top: 12px; }
 #complete.finale { position: fixed; margin: 0; left: auto; top: auto; right: max(3vw,calc((100vw - 1450px)/2)); bottom: 4vh; width: min(36vw,445px); padding: clamp(14px,2vw,24px); }
 #complete.finale::backdrop { background: transparent; }
 @media(max-width:700px) {
@@ -508,7 +506,7 @@ h2 { font-size: 1.22rem; line-height: 1.25; }
 .code-note code { color: #205544; font-size: 1.05em; font-weight: 750; }
 #code-feedback { font-weight: 800; color: #6b4327; }
 #code-feedback:empty { padding: 0; }
-#keyword-code .controls { padding: 9px 12px 12px; }
+#route-code .controls { padding: 9px 12px 12px; }
 #run-code { min-height: 40px; }
 @media (max-width: 450px) {
   .code-pairs { margin-inline: 6px; }
