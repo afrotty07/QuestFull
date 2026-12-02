@@ -1,5 +1,5 @@
-import { levels, bookCounts, category, shelfDetail, newExploration, perform, keywordRoute } from './levels.js?v=8';
-import { createRoom } from './room.js?v=14';
+import { levels, bookCounts, category, shelfDetail, newExploration, perform, keywordRoute } from './levels.js?v=9';
+import { createRoom } from './room.js?v=15';
 
 const $ = id => document.getElementById(id);
 const B = window.Blockly;
@@ -269,8 +269,8 @@ async function loadCargo(story) {
   drawLevelNav();
   tell([
     '0類の44冊を積んだよ。「前へ進む」1個でロボットが1マス動くよ。',
-    '1類の22冊と2類の37冊を積んだよ。前に2マス進んでから左を向こう。',
-    '残り197冊を積んだよ。7つのたなを数えて、コードで進む回数を決めよう。',
+    '前へ3マスで1類のたな。そこから左を向いて、前へ1マスで2類のたなだよ。',
+    '残り197冊を積んだよ。右の入力欄に、ヒントを見ながら1行ずつコードを書こう。',
   ][levelIndex]);
   if (levelIndex === 1) room.target('B');
   updateStarterGuide();
@@ -474,24 +474,90 @@ $('meet-bookrin').addEventListener('click', () => {
   $('route-code').hidden = false;
   $('objective').textContent = 'ロボットをぶっくりんまで届けよう';
   $('level-count').textContent = '最後のミッション';
-  $('intro').textContent = 'こんどは曲がる道だよ。2つ目で使った「左を向く」と「前へ進む」も、JavaScript で書いてみよう。';
+  $('intro').textContent = 'こんどは曲がる道だよ。コードの空欄をうめて、ぶっくりんに届けよう。まよったら「ヒントを見る」を押してね。';
   tell('右へ2マス。そこで左を向いて、あと1マス進むと星のマスに着くよ。');
   room.beginKeywordRoute(keywordRoute, newExploration(keywordRoute));
   window.scrollTo({ top: 0, behavior: 'instant' });
   $('route-code-title').focus({ preventScroll: true });
 });
 
-const codeInputs = [...$('route-code').querySelectorAll('input')];
-for (const input of codeInputs) {
+const blankInputs = [...$('blank-coding').querySelectorAll('input')];
+const textEditor = $('code-text');
+const textHints = [
+  ['for (let i = 0; i < 7; i++) {', 'たなは7つ。「i <」の右にくり返す回数を書くよ。'],
+  ['  robot.forward();', '「前へ進む」を { } の中に書くよ。'],
+  ['}', 'この記号で、くり返す指示をここまでにするよ。'],
+];
+const blankHints = [
+  ['くり返す言葉', 'for / if'],
+  ['くり返す回数', '1 / 2 / 3'],
+  ['くり返す命令', 'forward / left / right'],
+  ['向きを変える命令', 'right / left'],
+  ['最後の命令', 'left / forward / right'],
+];
+let hintField;
+
+for (const input of blankInputs) {
   input.addEventListener('input', () => input.removeAttribute('aria-invalid'));
+  input.addEventListener('focus', () => {
+    hintField = input;
+    if (!$('blank-code-hint').hidden) showBlankHint();
+  });
 }
 
+function showBlankHint() {
+  const input = hintField ?? blankInputs.find(field => !field.value.trim()) ?? blankInputs[0];
+  const [label, candidates] = blankHints[blankInputs.indexOf(input)];
+  const code = document.createElement('code');
+  code.textContent = candidates;
+  $('blank-code-hint').replaceChildren(label + 'の候補　', code);
+  $('blank-code-hint').hidden = false;
+  $('show-code-hint').setAttribute('aria-expanded', 'true');
+}
+$('show-code-hint').addEventListener('click', () => {
+  if ($('blank-code-hint').hidden) showBlankHint();
+  else {
+    $('blank-code-hint').hidden = true;
+    $('show-code-hint').setAttribute('aria-expanded', 'false');
+  }
+});
+
+function inspectTextCode() {
+  const source = textEditor.value.trim();
+  const loop = source.match(/^for\s*\(\s*let\s+i\s*=\s*0\s*;\s*i\s*<\s*([1-9]|1[0-2])\s*;\s*i\s*\+\+\s*\)\s*\{/);
+  if (!loop) return { step: 0 };
+  const body = source.slice(loop[0].length).match(/^\s*robot\s*\.\s*(forward|left|right)\s*\(\s*\)\s*;?/);
+  if (!body) return { step: 1 };
+  if (source.slice(loop[0].length + body[0].length).trim() !== '}') return { step: 2 };
+  return { step: 3, count: Number(loop[1]), command: body[1] };
+}
+
+function updateTextHint() {
+  textEditor.removeAttribute('aria-invalid');
+  const { step } = inspectTextCode();
+  const [example, tip] = textHints[step] ?? ['', 'コードを書けたね。「コードで動かす」を押そう！'];
+  $('text-hint-label').textContent = step < textHints.length ? (step + 1) + '行目のヒント' : '';
+  $('text-hint-example').textContent = example;
+  $('text-hint-example').hidden = !example;
+  $('text-hint-tip').textContent = tip;
+}
+textEditor.addEventListener('input', updateTextHint);
+
 function configureCodeEditor(toBookrin) {
-  $('code-repeat-example').textContent = (toBookrin ? '2' : '7') + '回くり返す';
-  $('code-count').placeholder = toBookrin ? '2' : '？';
-  $('code-turn-pair').hidden = $('code-last-pair').hidden = $('code-turn-note').hidden = !toBookrin;
-  if (toBookrin) $('route-code').reset();
-  for (const input of codeInputs) input.removeAttribute('aria-invalid');
+  $('text-coding').hidden = toBookrin;
+  $('blank-coding').hidden = $('show-code-hint').hidden = !toBookrin;
+  $('blank-code-hint').hidden = true;
+  $('show-code-hint').setAttribute('aria-expanded', 'false');
+  $('code-instruction').textContent = toBookrin
+    ? 'ブロックを見ながら、空欄に半角の小文字や数字を打とう。'
+    : '左のブロックを、右にJavaScriptで書こう。ヒントは書き進めると変わるよ。';
+  if (toBookrin) {
+    for (const input of blankInputs) {
+      input.value = '';
+      input.removeAttribute('aria-invalid');
+    }
+    hintField = null;
+  } else updateTextHint();
   $('run-code').textContent = '▶ コードで動かす';
   codeFeedback('');
 }
@@ -500,25 +566,35 @@ function codeFeedback(message) {
   $('code-feedback').textContent = message;
 }
 
-function readRouteCode(toBookrin) {
-  const [loop, count, repeated, turn, last] = codeInputs.map(input => input.value.trim());
+function repeatedCommands(count, type, field) {
+  return Array.from({ length: count }, () => ({ type, field }));
+}
+
+function readTextCode() {
+  const { step, count, command } = inspectTextCode();
+  if (step === 3) return repeatedCommands(count, command, 'code-text');
+  textEditor.setAttribute('aria-invalid', 'true');
+  textEditor.focus();
+  codeFeedback((step + 1) + '行目をヒントと見くらべよう。半角の文字と記号を使ってね。');
+  return null;
+}
+
+function readBlankCode() {
+  const [loop, count, repeated, turn, last] = blankInputs.map(input => input.value.trim());
   const checks = [
-    [loop === 'for', 'くり返しは、いちばん上のわくに for と打とう。'],
-    [/^(?:[1-9]|1[0-2])$/.test(count), 'くり返す回数は、1から12までの半角の数字で打とう。'],
-    [Object.hasOwn(actions, repeated), 'くり返しの中も文字で書こう。「前へ進む」は forward だよ。'],
-    [Object.hasOwn(actions, turn), '次の指示も文字で書こう。「左を向く」は left だよ。'],
-    [Object.hasOwn(actions, last), 'さいごの指示も文字で書こう。「前へ進む」は forward だよ。'],
+    loop === 'for',
+    /^(?:[1-9]|1[0-2])$/.test(count),
+    ...[repeated, turn, last].map(command => Object.hasOwn(actions, command)),
   ];
-  const invalid = checks.slice(0, toBookrin ? 5 : 3).findIndex(([valid]) => !valid);
+  const invalid = checks.indexOf(false);
   if (invalid !== -1) {
-    codeInputs[invalid].setAttribute('aria-invalid', 'true');
-    codeInputs[invalid].focus();
-    codeFeedback(checks[invalid][1]);
+    blankInputs[invalid].setAttribute('aria-invalid', 'true');
+    blankInputs[invalid].focus();
+    codeFeedback('わくの文字を見直そう。まよったら「ヒントを見る」を押してね。');
     return null;
   }
-  const commands = Array.from({ length: Number(count) }, () => ({ type: repeated, field: 'code-loop' }));
-  if (toBookrin) commands.push({ type: turn, field: 'code-turn' }, { type: last, field: 'code-last' });
-  return commands;
+  return [...repeatedCommands(Number(count), repeated, 'code-loop'),
+    { type: turn, field: 'code-turn' }, { type: last, field: 'code-last' }];
 }
 
 $('route-code').addEventListener('submit', async event => {
@@ -526,7 +602,7 @@ $('route-code').addEventListener('submit', async event => {
   const run = $('run-code');
   if (run.disabled) return;
   const toBookrin = $('game').classList.contains('keyword-view');
-  const program = readRouteCode(toBookrin);
+  const program = toBookrin ? readBlankCode() : readTextCode();
   if (!program) return;
 
   run.disabled = true;
@@ -535,7 +611,9 @@ $('route-code').addEventListener('submit', async event => {
     drawLevelNav();
   }
   run.textContent = 'コードを実行中…';
-  for (const input of codeInputs) input.readOnly = true;
+  const editable = toBookrin ? blankInputs : [textEditor];
+  for (const input of editable) input.readOnly = true;
+  $('show-code-hint').disabled = true;
   const route = toBookrin ? keywordRoute : level;
   const routeState = newExploration(route);
   room.markStep();
@@ -551,7 +629,7 @@ $('route-code').addEventListener('submit', async event => {
     codeFeedback('コードの指示を、上から順に実行しているよ。');
     for (const [index, { type, field }] of program.entries()) {
       activeLine?.classList.remove('executing');
-      activeLine = $(field).closest('.source-line');
+      activeLine = $(field).closest('.source-line, .text-code-editor');
       activeLine.classList.add('executing');
       const previous = { ...routeState };
       const result = perform(route, routeState, type);
@@ -597,7 +675,8 @@ $('route-code').addEventListener('submit', async event => {
     $('prize').focus();
   } finally {
     activeLine?.classList.remove('executing');
-    for (const input of codeInputs) input.readOnly = false;
+    for (const input of editable) input.readOnly = false;
+    $('show-code-hint').disabled = false;
     run.disabled = false;
     run.textContent = retry ? '↺ スタートからもう一度実行' : '▶ コードで動かす';
     if (!toBookrin && !$('route-code').hidden) {

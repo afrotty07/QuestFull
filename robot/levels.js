@@ -10,18 +10,19 @@ export const levels = [
   {
     name: '0類の本を運ぶ', objective: '44冊を0類「総記」のたなへ',
     intro: '『こども百科事典』と同じ0類の本を、44冊まとめてのせたよ。まずは「前へ進む」をつないで、0類（総記）のたなへ案内してね。',
-    hint: 'ロボットは右を向いているよ。「前へ進む」を3つつなぐと、0類の色つきマスに着くよ。',
+    hint: 'ロボットは右を向いているよ。「前へ進む」を2つつなぐと、0類の色つきマスに着くよ。',
     actions: [forward],
-    map: ['########', '#TTT...#', '#S..A..#', '#......#', '########'],
+    map: ['########', '#TTT...#', '#S.A...#', '#......#', '########'],
     shelves: { A: 0 },
     books: [{ title: 'こども百科事典', home: 'A' }],
   },
   {
     name: '1・2類をforで', objective: '哲学と歴史の本を片づける',
-    intro: '1類は哲学（心や考え方）、2類は歴史。まず for で前に2マス。そこから左を向いて、前に1マス進もう。',
-    hint: 'for の中に「前へ進む」を入れて2回。そのわくの下に「左を向く」→「前へ進む」をつなごう。',
+    intro: 'まずは for で前に3マス。つきあたりの1類（哲学）に届けたら、左を向いて前へ1マス。つぎのつきあたりが2類（歴史）だよ。',
+    hint: 'for の中に「前へ進む」を入れて3回。そのわくの下に「左を向く」→「前へ進む」をつなごう。',
     actions: [forward, repeat, 'left'],
-    map: ['#######', '#TTT..#', '#..B..#', '#SA...#', '#######'],
+    map: ['#######', '#TTT###', '####B##', '#S..A##', '#######'],
+    shelfAngles: { A: -Math.PI / 2 },
     shelves: { A: 1, B: 2 },
     books: [
       { title: '考えるって何だろう', home: 'A' },
@@ -49,7 +50,8 @@ export const levels = [
   const table = [];
   level.map.forEach((row, y) => [...row].forEach((cell, x) => {
     if (cell === 'T') table.push({ x, y });
-    if (cell === 'S' || Object.hasOwn(level.shelves, cell)) positions.set(cell, { x, y });
+    if (cell === 'S') positions.set(cell, { x, y });
+    if (Object.hasOwn(level.shelves, cell)) positions.set(cell, { x, y, angle: level.shelfAngles?.[cell] ?? 0 });
   }));
   const queued = chapters.slice(index).flatMap(chapter => Object.values(chapter.shelves));
   return { ...level, positions, table, queued };

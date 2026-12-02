@@ -118,18 +118,20 @@ export function makeBookStacks(level, room, colors, tabletop) {
     // Raise the entire load out of the tray, then lower it into the labeled bay.
     const slide = T.MathUtils.smoothstep(progress, 0, 0.86);
     const shelving = T.MathUtils.smoothstep(progress, 0.80, 1);
-    station.set(goal.x, 0.34, goal.y - 0.36);
+    const direction = goal.angle ?? 0;
+    const sin = Math.sin(direction), cos = Math.cos(direction);
+    station.set(goal.x - 0.36 * sin, 0.34, goal.y - 0.36 * cos);
     station.lerp(tray, 1 - slide);
     station.y += Math.sin(Math.PI * slide) * 0.18;
     for (const [index, item] of items.entries()) {
       const packed = packedPosition(station, yaw * (1 - slide), index);
-      const shelfX = goal.x - 0.36 + (index % 15) * 0.051;
+      const column = -0.36 + (index % 15) * 0.051;
       const row = Math.floor(index / 15);
       const shelfY = 0.20 + (row % 2) * 0.21;
-      const shelfZ = goal.y - 0.39 + Math.floor(row / 2) * 0.09;
-      place(item, T.MathUtils.lerp(packed.x, shelfX, shelving),
-        T.MathUtils.lerp(packed.y, shelfY, shelving), T.MathUtils.lerp(packed.z, shelfZ, shelving),
-        yaw * (1 - slide), shelving * Math.PI / 2, T.MathUtils.lerp(0.30, 0.43, shelving));
+      const depth = -0.39 + Math.floor(row / 2) * 0.09;
+      place(item, T.MathUtils.lerp(packed.x, goal.x + column * cos + depth * sin, shelving),
+        T.MathUtils.lerp(packed.y, shelfY, shelving), T.MathUtils.lerp(packed.z, goal.y - column * sin + depth * cos, shelving),
+        yaw * (1 - slide) + direction * shelving, shelving * Math.PI / 2, T.MathUtils.lerp(0.30, 0.43, shelving));
     }
     touch();
   }
