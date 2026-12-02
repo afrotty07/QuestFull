@@ -352,6 +352,25 @@ h2 { font-size: 1.22rem; line-height: 1.25; }
   box-shadow: 0 0 0 2px #164c46; font-size: .95rem; font-weight: 850;
 }
 .step-mark.blocked { background: #ffd177; color: #502e11; border-color: #593216; font-size: 1.3rem; }
+.restart-mark {
+  position: absolute;
+  z-index: 2;
+  translate: -50% 32%;
+  white-space: nowrap;
+  padding: 2px 8px;
+  border: 1px solid #f6d783;
+  border-radius: 6px;
+  background: #183a36;
+  color: #fff2cf;
+  font-size: clamp(.79rem, 1.15vw, .98rem);
+  font-weight: 850;
+  box-shadow: 0 3px 10px #0b2228a6;
+}
+.restart-mark.arrived {
+  background: #f7dfa1;
+  color: #223b2d;
+  box-shadow: 0 0 15px #ffe09f8c;
+}
 .route-step > .blocklyPath { stroke: #164d45 !important; stroke-width: 4px !important; fill: #a9eac3 !important; }
 .route-error > .blocklyPath { stroke: #603618 !important; stroke-width: 4px !important; fill: #ffd177 !important; }
 .route-step > .blocklyText, .route-error > .blocklyText { fill: #173c36 !important; }

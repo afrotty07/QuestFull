@@ -1,5 +1,5 @@
 import { levels, bookCounts, category, shelfDetail, newExploration, perform, keywordRoute } from './levels.js?v=9';
-import { createRoom } from './room.js?v=16';
+import { createRoom } from './room.js?v=17';
 
 const $ = id => document.getElementById(id);
 const B = window.Blockly;
@@ -40,6 +40,7 @@ const workspace = B.inject($('blockly'), {
 
 let levelIndex = -1, level, state, start, activeRun = null, loading = false;
 let classified = false, markedBlock = null, executionStep = 0;
+let hasRunRoute = false;
 const programs = new Map();
 const cleared = new Set();
 const room = createRoom($('room'), $('tiles'), $('markers'), showShelf);
@@ -193,6 +194,7 @@ async function openLevel(index, opening = false) {
   if (level && !level.code) programs.set(levelIndex, B.serialization.workspaces.save(workspace));
   levelIndex = index;
   level = levels[index];
+  hasRunRoute = false;
   state = newExploration(level);
   $('program-panel').hidden = Boolean(level.code);
   $('route-code').hidden = !level.code;
@@ -353,7 +355,6 @@ async function runProgram() {
 
   clearStep();
   $('retry-route').hidden = true;
-  resetRouteState();
   executionStep = 0;
   let blocked = false;
   const controller = new AbortController();
@@ -368,7 +369,6 @@ async function runProgram() {
   $('clear').disabled = true;
   $('run').textContent = '■ とめる';
   $('run').setAttribute('aria-pressed', 'true');
-  tell('プログラムを実行中…');
 
   async function execute(instructions, repeated = false) {
     for (const command of instructions) {
@@ -414,6 +414,9 @@ async function runProgram() {
   }
 
   try {
+    await startFromBeginning(level, signal, tell);
+    if (signal.aborted) return;
+    tell('プログラムを実行中…');
     const finished = await execute(program);
     if (signal.aborted) return;
     if (completed()) {
@@ -472,6 +475,7 @@ $('meet-bookrin').addEventListener('click', () => {
   $('level-count').textContent = '最後のミッション';
   $('intro').textContent = 'こんどは曲がる道だよ。コードの空欄をうめて、ぶっくりんに届けよう。まよったら「ヒントを見る」を押してね。';
   tell('右へ2マス。そこで左を向いて、あと1マス進むと星のマスに着くよ。');
+  hasRunRoute = false;
   room.beginKeywordRoute(keywordRoute, newExploration(keywordRoute));
   window.scrollTo({ top: 0, behavior: 'instant' });
   $('route-code-title').focus({ preventScroll: true });
@@ -582,17 +586,12 @@ $('route-code').addEventListener('submit', async event => {
   for (const input of editable) input.readOnly = true;
   $('show-code-hint').disabled = true;
   const route = toBookrin ? keywordRoute : level;
-  const routeState = newExploration(route);
   room.markStep();
-  room.paint(routeState);
-  if (!toBookrin) {
-    state = routeState;
-    showState();
-  }
   const { signal } = new AbortController();
   const duration = reducedMotion.matches ? 45 : 520;
   let activeLine, retry = false;
   try {
+    const routeState = await startFromBeginning(route, signal, codeFeedback);
     codeFeedback('コードの指示を、上から順に実行しているよ。');
     for (const [index, { type, field }] of program.entries()) {
       activeLine?.classList.remove('executing');
@@ -655,16 +654,36 @@ $('route-code').addEventListener('submit', async event => {
 });
 
 $('run').addEventListener('click', runProgram);
-function resetRouteState() {
-  state = newExploration(level);
-  room.paint(state);
-  showState();
+async function startFromBeginning(route, signal, feedback) {
+  const initial = newExploration(route);
+  const updateCounts = () => {
+    if (route === level) {
+      state = initial;
+      showState();
+    }
+  };
+  const replay = hasRunRoute;
+  hasRunRoute = true;
+  if (replay) {
+    feedback('ロボットがスタートにもどっています…');
+    await room.returnToStart(initial, reducedMotion.matches, signal, () => {
+      updateCounts();
+      feedback('スタートに着いたよ。ここから指示どおりに動くよ！');
+    });
+  } else {
+    room.paint(initial);
+    updateCounts();
+  }
+  return initial;
 }
 
 function restartRoute() {
   $('retry-route').hidden = true;
   stopRun();
-  resetRouteState();
+  hasRunRoute = false;
+  state = newExploration(level);
+  room.paint(state);
+  showState();
   tell('ロボットと本がスタートにもどったよ。ブロックを直して、もう一度実行しよう。');
 }
 $('reset').addEventListener('click', restartRoute);
