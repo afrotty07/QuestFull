@@ -1,6 +1,6 @@
 import * as T from '../flight/vendor/three-r187.min.js';
 import { GLTFLoader } from '../flight/vendor/gltf-loader-r187.min.js';
-import { category } from './levels.js?v=6';
+import { category } from './levels.js?v=7';
 import { makeBookStacks } from './book-stacks.js?v=6';
 import { makeStoryProps, fallbackScenery } from './story-props.js?v=title-1';
 
@@ -24,6 +24,13 @@ export function createRoom(canvas, tiles, markers, onShelf) {
   bookLabel.setAttribute('aria-hidden', 'true');
   bookLabel.hidden = true;
   const shelfButtons = new Map();
+  const keywordGoal = document.createElement('span');
+  keywordGoal.className = 'keyword-goal';
+  keywordGoal.textContent = '★ ぶっくりん';
+  const goalPortrait = document.createElement('img');
+  goalPortrait.className = 'keyword-portrait';
+  goalPortrait.src = '../assets/bookrin-thanks.webp';
+  goalPortrait.alt = '';
   const shelfBooks = new Map();
   const loaded = new Set();
   const cargo = new Map();
@@ -399,6 +406,11 @@ export function createRoom(canvas, tiles, markers, onShelf) {
       label.tabIndex = storyShot ? -1 : 0;
     }
     placeStep();
+    if (level.goal) {
+      const { x, y } = level.goal;
+      position(keywordGoal, x, renderer ? y - 1.26 : y, renderer ? 1.55 : 0);
+      if (!renderer) position(goalPortrait, x, y - 1);
+    }
     direction.hidden = storyShot === 1 || storyShot >= 3;
     if (render) draw();
   }
@@ -413,6 +425,7 @@ export function createRoom(canvas, tiles, markers, onShelf) {
     if (renderer) {
       if (room) scene.remove(room);
       stacks?.dispose();
+      stacks = null;
       for (const ring of shelfBooks.values()) ring.material.dispose();
       room = new T.Group();
       scene.add(room);
@@ -425,7 +438,7 @@ export function createRoom(canvas, tiles, markers, onShelf) {
     if (bookrin) bookrin.visible = false;
     if (libel) libel.visible = false;
     bookLabel.hidden = true;
-    bookLabel.textContent = level.books[0].title;
+    bookLabel.textContent = level.books[0]?.title ?? '';
     loaded.clear();
     const codes = Object.values(level.shelves);
     const columns = Math.min(4, codes.length);
@@ -444,6 +457,7 @@ export function createRoom(canvas, tiles, markers, onShelf) {
         slot.className = cell === '#' ? 'wall' : cell === 'T' ? 'sorting-table' : 'tile';
         if (cell === 'T') slot.textContent = '仕分け机';
         if (cell === 'S') slot.classList.add('start-tile');
+        if (cell === 'K') slot.classList.add('keyword-tile');
         const code = level.shelves[cell];
         if (code !== undefined) {
           slot.style.background = colors[code];
@@ -533,19 +547,35 @@ export function createRoom(canvas, tiles, markers, onShelf) {
             box(room, inlay, x + side * 0.37, 0.018, y, 0.013, 0.005, 0.74);
             box(room, inlay, x, 0.018, y + side * 0.37, 0.74, 0.005, 0.013);
           }
-          if (cell !== 'S') continue;
+          if (cell !== 'S' && cell !== 'K') continue;
           const emblem = new T.Mesh(arrivalRing, brass);
           emblem.rotation.x = -Math.PI / 2;
           emblem.position.set(x, 0.024, y);
           emblem.scale.setScalar(0.42);
           room.add(emblem);
-          const tile = box(room, ink, x, 0.011, y, 0.32, 0.02, 0.32);
-          tile.rotation.y = Math.PI / 4;
+          if (cell === 'K') {
+            const star = new T.Shape();
+            for (let point = 0; point < 10; point++) {
+              const angle = Math.PI * (.5 + point / 5);
+              const radius = point % 2 ? .13 : .31;
+              const px = Math.cos(angle) * radius, py = Math.sin(angle) * radius;
+              if (point === 0) star.moveTo(px, py);
+              else star.lineTo(px, py);
+            }
+            star.closePath();
+            const sign = new T.Mesh(new T.ShapeGeometry(star), brass);
+            sign.rotation.x = -Math.PI / 2;
+            sign.position.set(x, .029, y);
+            room.add(sign);
+          } else {
+            const tile = box(room, ink, x, 0.011, y, 0.32, 0.02, 0.32);
+            tile.rotation.y = Math.PI / 4;
+          }
         }
       }
     }
     if (renderer) {
-      addSortingTable();
+      if (level.table.length) addSortingTable();
       if (level.shelves.A === 0) {
         const start = level.positions.get('S');
         const target = level.positions.get('A');
@@ -561,6 +591,7 @@ export function createRoom(canvas, tiles, markers, onShelf) {
     }
     tiles.replaceChildren(grid);
     markers.replaceChildren(labels, bookLabel, direction, stepMark);
+    if (level.goal) markers.append(keywordGoal, goalPortrait);
     paint(state);
     layout();
   }
@@ -981,10 +1012,36 @@ export function createRoom(canvas, tiles, markers, onShelf) {
     },()=>layout());
   }
 
-  function endReadingClub() {
-    leaveStory();
-    paint(state);
+  function beginKeywordRoute(route, initial) {
+    setLevel(route, initial);
+    if (renderer) {
+      const { x, y } = route.goal;
+      props.scenery.position.set(x, 2.32, -.58);
+      props.scenery.scale.set(1, .66, 1);
+      props.scenery.visible = true;
+      props.nightfall(1);
+      key.color.set('#ffd399');
+      bookrin.visible = true;
+      bookrin.position.set(x, .024, y - .71);
+      bookrin.rotation.set(0, .26, 0);
+    }
     layout();
+  }
+
+  function celebrateKeyword(duration, signal) {
+    const { x, y } = level.goal;
+    return play(duration, signal, t => {
+      if (!renderer) return;
+      bookrin.position.y = .024 + .21 * Math.sin(Math.PI * t);
+      bookrin.rotation.z = -.13 * Math.sin(2 * Math.PI * t);
+      for (const [index, spark] of sparks.slice(0, 12).entries()) {
+        const angle = index * Math.PI / 6;
+        spark.visible = t < 1;
+        spark.position.set(x + Math.cos(angle) * t * 1.1, .35 + t * 1.1 + index % 3 * .09,
+          y - .42 + Math.sin(angle) * t * .68);
+        spark.scale.setScalar(.105 * (1 - t));
+      }
+    }, () => paint(state));
   }
 
   function target(id) {
@@ -1024,5 +1081,5 @@ export function createRoom(canvas, tiles, markers, onShelf) {
       });
     }, () => paint(state)).finally(() => board.classList.remove('celebrating'));
   }
-  return { hasCargo: code => loaded.has(code), setLevel, showTitle, opening, introduceRobot, openEncyclopedia, handoff, pullBack, paint, animate, celebrate, markStep, readingNight, endReadingClub, target };
+  return { hasCargo: code => loaded.has(code), setLevel, showTitle, opening, introduceRobot, openEncyclopedia, handoff, pullBack, paint, animate, celebrate, markStep, readingNight, beginKeywordRoute, celebrateKeyword, target };
 }
